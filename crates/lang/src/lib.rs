@@ -241,6 +241,19 @@ pub const LANGS: &[Lang] = &[
         text_locale: None,
         readme: false,
     },
+    Lang {
+        code: "ar",
+        native: "العربية",
+        system: &["ar"],
+        system_scripts: &[],
+        keys: AccessKeys::InWord,
+        plural: Plural::OneOther,
+        text_locale: Some(TextLocale {
+            tag: "ar",
+            bare_counts: true,
+        }),
+        readme: false,
+    },
     // xtask i18n add inserts a new language above this line.
 ];
 

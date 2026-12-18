@@ -46,6 +46,8 @@ impl NameWords {
     /// `None` when it has none to find in a name: no text, or only words to leave out (`!old`).
     pub fn of(text: &str) -> Option<Self> {
         let text = exact_text(text);
+        // Folded as the names are ([`crate::arabic`]).
+        let text = crate::arabic::fold_query(&text);
         let pattern = Pattern::parse(&text, CaseMatching::Ignore, Normalization::Smart);
         let words: Vec<Word> = pattern
             .atoms
@@ -152,6 +154,8 @@ fn letters(text: &str) -> Vec<Letter> {
             let (folded, plain) = if c.is_ascii() {
                 (c.to_ascii_lowercase(), c.to_ascii_lowercase())
             } else {
+                // Folded as the search's text is ([`crate::arabic`]), one char for one.
+                let c = crate::arabic::fold_char(c);
                 (to_lower_case(c), to_lower_case(normalize(c)))
             };
             Letter {

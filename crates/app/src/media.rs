@@ -92,6 +92,38 @@ const DISK_CAP: u64 = 256 * 1024 * 1024;
 /// Time per frame for decoding compressed thumbnails on the UI thread (the rest go to the loader).
 const SYNC_DECODE: Duration = Duration::from_millis(3);
 
+/// Bytes of physical memory, 0 when it can't be read.
+#[cfg(windows)]
+fn total_physical_memory() -> u64 {
+    use windows::Win32::System::Memory::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+    let mut status = MEMORYSTATUSEX {
+        dwLength: std::mem::size_of::<MEMORYSTATUSEX>() as u32,
+        ..Default::default()
+    };
+    // SAFETY: `status` is a valid MEMORYSTATUSEX with its length set.
+    if unsafe { GlobalMemoryStatusEx(&mut status) }.is_ok() {
+        status.ullTotalPhys
+    } else {
+        0
+    }
+}
+
+#[cfg(not(windows))]
+fn total_physical_memory() -> u64 {
+    0
+}
+
+/// A cache's budget, halved on machines with little memory (8 GB laptops), where these caches are
+/// a real share of what Arke holds; a page of thumbnails decodes again in a few milliseconds.
+fn budget(full: usize) -> usize {
+    let total = total_physical_memory();
+    if total > 0 && total < 12 * 1024 * 1024 * 1024 {
+        full / 2
+    } else {
+        full
+    }
+}
+
 /// Thumbnails the background loader was asked for (tests).
 #[cfg(test)]
 pub(crate) static THUMBNAIL_LOADS: std::sync::atomic::AtomicUsize =
@@ -107,7 +139,7 @@ pub(crate) fn thumb_cache() -> &'static ThumbCache {
     static CACHE: OnceLock<ThumbCache> = OnceLock::new();
     CACHE.get_or_init(|| {
         let dir = crate::paths::thumbs_dir().filter(|_| !cfg!(test));
-        ThumbCache::new(COMPRESSED_BUDGET, dir.map(|d| (d, DISK_CAP)))
+        ThumbCache::new(budget(COMPRESSED_BUDGET), dir.map(|d| (d, DISK_CAP)))
     })
 }
 
@@ -1738,7 +1770,7 @@ impl MediaStore {
         });
         Self {
             services,
-            decoded: Decoded::new(CACHE_BUDGET),
+            decoded: Decoded::new(budget(CACHE_BUDGET)),
             pins: Pins::default(),
             thumbs,
             icons,

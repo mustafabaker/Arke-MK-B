@@ -1506,7 +1506,8 @@ impl Default for Settings {
             shortcuts: std::collections::BTreeMap::new(),
             recent_commands: Vec::new(),
             update_channel_choice: None,
-            update_auto: true,
+            // Personal build: never contact GitHub for update checks unless asked.
+            update_auto: false,
             update_checked: None,
             update_dismissed: None,
             update_route: String::new(),

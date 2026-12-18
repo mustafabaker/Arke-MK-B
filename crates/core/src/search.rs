@@ -511,19 +511,25 @@ fn is_path_query(query: &str) -> bool {
 
 /// What nucleo matches for the query's name text, as [`Query::names`] says.
 fn pattern_text(query: &Query) -> Cow<'_, str> {
-    match query.names {
+    let text: Cow<'_, str> = match query.names {
         NameMatch::Any => Cow::Borrowed(&query.text),
         NameMatch::Exact => Cow::Owned(exact_text(&query.text)),
         NameMatch::Similar => Cow::Owned(fuzzy_text(&query.text)),
+    };
+    // The names are folded when they go in ([`push_hit`]), so the query is folded too.
+    match crate::arabic::fold_query(&text) {
+        Cow::Borrowed(_) => text,
+        Cow::Owned(folded) => Cow::Owned(folded),
     }
 }
 
 /// `hits` (in score order) with the exact matches of `text` first, then the others, and how many
 /// the others are.
 fn exact_first(hits: Vec<Arc<SearchHit>>, text: &str) -> (Vec<Arc<SearchHit>>, usize) {
-    let path = is_path_query(text);
+    let text = crate::arabic::fold_query(text);
+    let path = is_path_query(&text);
     let pattern = nucleo::pattern::Pattern::parse(
-        &exact_text(text),
+        &exact_text(&text),
         CaseMatching::Ignore,
         Normalization::Smart,
     );
@@ -536,7 +542,8 @@ fn exact_first(hits: Vec<Arc<SearchHit>>, text: &str) -> (Vec<Arc<SearchHit>>, u
                 .is_some()
         } else {
             // A name with every term in its pinyin is an exact match too (#217).
-            crate::pinyin::name_score(&pattern, &hit.entry.name, &mut matcher, &mut buf).is_some()
+            let name = crate::arabic::fold(&hit.entry.name);
+            crate::pinyin::name_score(&pattern, &name, &mut matcher, &mut buf).is_some()
         }
     });
     let count = similar.len();
@@ -706,8 +713,11 @@ fn push_hit(injector: &Injector<Arc<SearchHit>>, progress: &Progress, hit: Searc
         progress.spelled.fetch_add(extra, Ordering::Relaxed);
     }
     injector.push(hit, |hit, cols| {
-        cols[COL_NAME] = hit.entry.name.as_ref().into();
-        cols[COL_PATH] = hit.rel.as_ref().into();
+        // Folded so an Arabic search meets a name whatever hamza or letter variant either has.
+        let name = crate::arabic::fold(&hit.entry.name);
+        cols[COL_NAME] = name.as_ref().into();
+        let rel = crate::arabic::fold(&hit.rel);
+        cols[COL_PATH] = rel.as_ref().into();
     });
 }
 
