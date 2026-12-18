@@ -8,6 +8,7 @@ _version: 2
 # ─── Window menu (right-click the title bar)
 window.minimize:
   en: Minimize
+  ar: "تصغير"
   zh-TW: 最小化
   zh-CN: 最小化
   de: Minimieren
@@ -24,6 +25,7 @@ window.minimize:
   uk: Згорнути
 window.maximize:
   en: Maximize
+  ar: "تكبير"
   zh-TW: 最大化
   zh-CN: 最大化
   de: Maximieren
@@ -40,6 +42,7 @@ window.maximize:
   uk: Розгорнути
 window.restore:
   en: Restore
+  ar: "استعادة"
   zh-TW: 還原
   zh-CN: 还原
   de: Wiederherstellen
@@ -56,6 +59,7 @@ window.restore:
   uk: Відновити
 window.close:
   en: Close window
+  ar: "إغلاق النافذة"
   zh-TW: 關閉視窗
   zh-CN: 关闭窗口
   de: Fenster schließen
@@ -73,6 +77,7 @@ window.close:
 # ─── Context bar
 ctx.paste:
   en: Paste
+  ar: "لصق"
   zh-TW: 貼上
   zh-CN: 粘贴
   de: Einfügen
@@ -89,6 +94,7 @@ ctx.paste:
   uk: Вставити
 ctx.new_folder:
   en: New folder
+  ar: "مجلد جديد"
   zh-TW: "新增資料夾"
   zh-CN: 新建文件夹
   de: Neuer Ordner
@@ -105,6 +111,7 @@ ctx.new_folder:
   uk: Нова папка
 ctx.new_folder_tip:
   en: New folder
+  ar: "مجلد جديد"
   zh-TW: 新增資料夾
   zh-CN: 新建文件夹
   de: Neuer Ordner
@@ -121,6 +128,7 @@ ctx.new_folder_tip:
   uk: Нова папка
 ctx.view_details:
   en: Details
+  ar: "التفاصيل"
   zh-TW: 詳細資料
   zh-CN: 详细信息
   de: Details
@@ -137,6 +145,7 @@ ctx.view_details:
   uk: Подробиці
 ctx.view_icons:
   en: Large icons
+  ar: "أيقونات كبيرة"
   zh-TW: 大圖示
   zh-CN: 大图标
   de: Große Symbole
@@ -153,6 +162,7 @@ ctx.view_icons:
   uk: Великі значки
 ctx.view_icons_xl:
   en: Extra large icons
+  ar: "أيقونات كبيرة جداً"
   zh-TW: 超大圖示
   zh-CN: 超大图标
   de: Extragroße Symbole
@@ -169,6 +179,7 @@ ctx.view_icons_xl:
   uk: Дуже великі значки
 ctx.view_icons_medium:
   en: Medium icons
+  ar: "أيقونات متوسطة"
   zh-TW: 中圖示
   zh-CN: 中图标
   de: Mittelgroße Symbole
@@ -185,6 +196,7 @@ ctx.view_icons_medium:
   uk: Середні значки
 ctx.view_icons_small:
   en: Small icons
+  ar: "أيقونات صغيرة"
   zh-TW: 小圖示
   zh-CN: 小图标
   de: Kleine Symbole
@@ -201,6 +213,7 @@ ctx.view_icons_small:
   uk: Дрібні значки
 ctx.view_icons_custom:
   en: "Icons, %{px} px"
+  ar: "أيقونات، %{px} بكسل"
   zh-TW: "圖示，%{px} px"
   zh-CN: "图标，%{px} px"
   de: Symbole, %{px} px
@@ -217,6 +230,7 @@ ctx.view_icons_custom:
   uk: Значки, %{px} px
 ctx.split_on:
   en: "Split into two panes"
+  ar: "تقسيم إلى لوحين"
   zh-TW: "分割成兩個窗格"
   zh-CN: "拆分为两个窗格"
   de: In zwei Bereiche teilen
@@ -233,6 +247,7 @@ ctx.split_on:
   uk: Розділити на дві панелі
 ctx.split_off:
   en: "Back to one pane"
+  ar: "العودة إلى لوح واحد"
   zh-TW: "取消分割"
   zh-CN: "取消拆分"
   de: Zurück zu einem Bereich
@@ -249,6 +264,7 @@ ctx.split_off:
   uk: Повернутися до однієї панелі
 menu.set_background:
   en: Set as Arke background
+  ar: "تعيين كخلفية Arke"
   zh-TW: "設為 Arke 背景"
   zh-CN: 设为 Arke 背景
   de: Als Arke-Hintergrund festlegen
@@ -265,6 +281,7 @@ menu.set_background:
   uk: Зробити фоном Arke
 menu.import_settings:
   en: Import as Arke settings
+  ar: "استيراد كإعدادات Arke"
   zh-TW: 匯入 Arke 設定
   zh-CN: 导入 Arke 设置
   de: Als Arke-Einstellungen importieren
@@ -281,6 +298,7 @@ menu.import_settings:
   uk: Імпортувати як налаштування Arke
 openwith.title:
   en: Open with
+  ar: "فتح باستخدام"
   zh-TW: 「以…開啟」的程式
   zh-CN: “打开方式”中的程序
   de: Öffnen mit
@@ -297,6 +315,7 @@ openwith.title:
   uk: Відкрити за допомогою
 openwith.placeholder:
   en: Path to a program (.exe) to add
+  ar: "مسار برنامج (.exe) لإضافته"
   zh-TW: "要加入的程式路徑（.exe）"
   zh-CN: 要添加的程序路径（.exe）
   de: Pfad zu einem Programm (.exe) zum Hinzufügen
@@ -313,6 +332,7 @@ openwith.placeholder:
   uk: Шлях до програми (.exe), яку потрібно додати
 openwith.add:
   en: Add another program
+  ar: "إضافة برنامج آخر"
   zh-TW: 加入其他程式
   zh-CN: 添加其他程序
   de: Weiteres Programm hinzufügen
@@ -329,6 +349,7 @@ openwith.add:
   uk: Додати іншу програму
 openwith.pick_title:
   en: Choose a program
+  ar: "اختيار برنامج"
   zh-TW: 選擇程式
   zh-CN: 选择程序
   de: Programm auswählen
@@ -345,6 +366,7 @@ openwith.pick_title:
   uk: Виберіть програму
 openwith.filter:
   en: Programs
+  ar: "البرامج"
   zh-TW: 程式
   zh-CN: 程序
   de: Programme
@@ -361,6 +383,7 @@ openwith.filter:
   uk: Програми
 openwith.remove:
   en: Remove
+  ar: "إزالة"
   zh-TW: 移除
   zh-CN: 移除
   de: Entfernen
@@ -377,6 +400,7 @@ openwith.remove:
   uk: Вилучити
 menu.open_terminal:
   en: "Open in Terminal"
+  ar: "فتح في الطرفية"
   zh-TW: "在終端機開啟"
   zh-CN: "在终端中打开"
   de: In Terminal öffnen
@@ -393,6 +417,7 @@ menu.open_terminal:
   uk: Відкрити в терміналі
 menu.fit_column:
   en: Size column to fit
+  ar: "ملاءمة عرض العمود"
   zh-TW: 調整此欄寬度以符合內容
   zh-CN: 调整此列宽度以适应内容
   de: Spaltenbreite an Inhalt anpassen
@@ -409,6 +434,7 @@ menu.fit_column:
   uk: Стовпець по розміру вмісту
 menu.fit_columns:
   en: Size all columns to fit
+  ar: "ملاءمة كل الأعمدة"
   zh-TW: 調整所有欄位寬度以符合內容
   zh-CN: 调整所有列宽以适应内容
   de: Alle Spalten an Inhalt anpassen
@@ -425,6 +451,7 @@ menu.fit_columns:
   uk: Стовпці по розміру вмісту
 menu.reset_column_order:
   en: Reset column order
+  ar: "إعادة ترتيب الأعمدة"
   zh-TW: 重設欄位順序
   zh-CN: 重置列顺序
   de: Spaltenreihenfolge zurücksetzen
@@ -442,6 +469,7 @@ menu.reset_column_order:
 # ─── Grouping: "Group by" under "Sort by" and in the sort flyout, a group header's menu (#402, #489)
 menu.group_by:
   en: Group by
+  ar: "تجميع حسب"
   zh-TW: 分組依據
   zh-CN: 分组依据
   de: Gruppieren nach
@@ -458,6 +486,7 @@ menu.group_by:
   uk: Групувати за
 menu.group_none:
   en: None
+  ar: "بدون"
   zh-TW: 不分組
   zh-CN: 不分组
   de: Keine
@@ -474,6 +503,7 @@ menu.group_none:
   uk: Без групування
 menu.group_same_as_sort:
   en: Same as sort
+  ar: "مثل الترتيب"
   zh-TW: 跟排序相同
   zh-CN: 与排序相同
   de: Wie Sortierung
@@ -490,6 +520,7 @@ menu.group_same_as_sort:
   uk: Як у сортуванні
 menu.folders_own_group:
   en: Folders as their own group
+  ar: "المجلدات في مجموعة خاصة"
   zh-TW: 資料夾自成一組
   zh-CN: 文件夹自成一组
   de: Ordner als eigene Gruppe
@@ -506,6 +537,7 @@ menu.folders_own_group:
   uk: Папки окремою групою
 menu.collapse_all_groups:
   en: Collapse all groups
+  ar: "طي كل المجموعات"
   zh-TW: 摺疊所有分組
   zh-CN: 折叠所有分组
   de: Alle Gruppen reduzieren
@@ -522,6 +554,7 @@ menu.collapse_all_groups:
   uk: Згорнути всі групи
 menu.expand_all_groups:
   en: Expand all groups
+  ar: "توسيع كل المجموعات"
   zh-TW: 展開所有分組
   zh-CN: 展开所有分组
   de: Alle Gruppen erweitern
@@ -539,6 +572,7 @@ menu.expand_all_groups:
 # ─── Context menu
 menu.new:
   en: New
+  ar: "جديد"
   zh-TW: 新增
   zh-CN: 新建
   de: Neu
@@ -555,6 +589,7 @@ menu.new:
   uk: Створити
 menu.new_folder:
   en: New folder
+  ar: "مجلد جديد"
   zh-TW: 新增資料夾
   zh-CN: 新建文件夹
   de: Neuer Ordner
@@ -571,6 +606,7 @@ menu.new_folder:
   uk: Нова папка
 menu.new_sub_folder:
   en: Folder
+  ar: "مجلد"
   zh-TW: 資料夾
   zh-CN: 文件夹
   de: Ordner
@@ -587,6 +623,7 @@ menu.new_sub_folder:
   uk: Папка
 menu.new_shortcut:
   en: Shortcut
+  ar: "اختصار"
   zh-TW: 捷徑
   zh-CN: 快捷方式
   de: Verknüpfung
@@ -603,6 +640,7 @@ menu.new_shortcut:
   uk: Ярлик
 menu.new_file_in:
   en: "New file…"
+  ar: "ملف جديد…"
   zh-TW: "新增檔案…"
   zh-CN: "新建文件…"
   de: Neue Datei…
@@ -619,6 +657,7 @@ menu.new_file_in:
   uk: Створити файл…
 menu.new_folder_in:
   en: "New folder…"
+  ar: "مجلد جديد…"
   zh-TW: "新增資料夾…"
   zh-CN: "新建文件夹…"
   de: Neuer Ordner…
@@ -635,6 +674,7 @@ menu.new_folder_in:
   uk: Створити папку…
 menu.search_in_folder:
   en: "Search in this folder"
+  ar: "بحث في هذا المجلد"
   zh-TW: "在此資料夾中搜尋"
   zh-CN: "在此文件夹中搜索"
   de: In diesem Ordner suchen
@@ -651,6 +691,7 @@ menu.search_in_folder:
   uk: Шукати в цій папці
 menu.copy_relative_path:
   en: "Copy relative path"
+  ar: "نسخ المسار النسبي"
   zh-TW: "複製相對路徑"
   zh-CN: "复制相对路径"
   de: Relativen Pfad kopieren
@@ -667,6 +708,7 @@ menu.copy_relative_path:
   uk: Копіювати відносний шлях
 menu.paste:
   en: Paste
+  ar: "لصق"
   zh-TW: 貼上
   zh-CN: 粘贴
   de: Einfügen
@@ -683,6 +725,7 @@ menu.paste:
   uk: Вставити
 menu.view_details:
   en: Details
+  ar: "التفاصيل"
   zh-TW: 詳細資料
   zh-CN: 详细信息
   de: Details
@@ -699,6 +742,7 @@ menu.view_details:
   uk: Подробиці
 menu.view_icons:
   en: Large icons
+  ar: "أيقونات كبيرة"
   zh-TW: 大圖示
   zh-CN: 大图标
   de: Große Symbole
@@ -715,6 +759,7 @@ menu.view_icons:
   uk: Великі значки
 menu.view_icons_xl:
   en: Extra large icons
+  ar: "أيقونات كبيرة جداً"
   zh-TW: 超大圖示
   zh-CN: 超大图标
   de: Extragroße Symbole
@@ -731,6 +776,7 @@ menu.view_icons_xl:
   uk: Дуже великі значки
 menu.view_icons_medium:
   en: Medium icons
+  ar: "أيقونات متوسطة"
   zh-TW: 中圖示
   zh-CN: 中图标
   de: Mittelgroße Symbole
@@ -747,6 +793,7 @@ menu.view_icons_medium:
   uk: Середні значки
 menu.view_icons_small:
   en: Small icons
+  ar: "أيقونات صغيرة"
   zh-TW: 小圖示
   zh-CN: 小图标
   de: Kleine Symbole
@@ -763,6 +810,7 @@ menu.view_icons_small:
   uk: Дрібні значки
 menu.view:
   en: View
+  ar: "عرض"
   zh-TW: 檢視
   zh-CN: 查看
   de: Ansicht
@@ -779,6 +827,7 @@ menu.view:
   uk: Подання
 menu.refresh:
   en: Refresh
+  ar: "تحديث"
   zh-TW: 重新整理
   zh-CN: 刷新
   de: Aktualisieren
@@ -795,6 +844,7 @@ menu.refresh:
   uk: Оновити
 menu.copy_path:
   en: Copy path
+  ar: "نسخ المسار"
   zh-TW: 複製路徑
   zh-CN: 复制路径
   de: Pfad kopieren
@@ -811,6 +861,7 @@ menu.copy_path:
   uk: Копіювати шлях
 menu.open_in_explorer:
   en: Open in Windows File Explorer
+  ar: "الفتح في مستكشف ملفات Windows"
   zh-TW: 在 Windows 檔案總管中開啟
   zh-CN: 在 Windows 文件资源管理器中打开
   de: Im Windows-Datei-Explorer öffnen
@@ -827,6 +878,7 @@ menu.open_in_explorer:
   uk: Відкрити у Провіднику Windows
 menu.reveal_in_explorer:
   en: Show in Windows File Explorer
+  ar: "إظهار في مستكشف ملفات Windows"
   zh-TW: 在 Windows 檔案總管中顯示
   zh-CN: 在 Windows 文件资源管理器中显示
   de: Im Windows-Datei-Explorer anzeigen
@@ -843,6 +895,7 @@ menu.reveal_in_explorer:
   uk: Показати у Провіднику Windows
 menu.open_in_file_manager:
   en: Open in File Manager
+  ar: "الفتح في مدير الملفات"
   zh-TW: 在檔案管理員中開啟
   zh-CN: 在文件管理器中打开
   de: Im Dateimanager öffnen
@@ -859,6 +912,7 @@ menu.open_in_file_manager:
   uk: Відкрити у файловому менеджері
 menu.reveal_in_file_manager:
   en: Show in File Manager
+  ar: "إظهار في مدير الملفات"
   zh-TW: 在檔案管理員中顯示
   zh-CN: 在文件管理器中显示
   de: Im Dateimanager anzeigen
@@ -875,6 +929,7 @@ menu.reveal_in_file_manager:
   uk: Показати у файловому менеджері
 menu.scripts:
   en: Scripts
+  ar: "سكربتات"
   zh-TW: 命令稿
   zh-CN: 脚本
   de: Skripte
@@ -891,6 +946,7 @@ menu.scripts:
   uk: Скрипти
 menu.open:
   en: Open
+  ar: "فتح"
   zh-TW: 開啟
   zh-CN: 打开
   de: Öffnen
@@ -907,6 +963,7 @@ menu.open:
   uk: Відкрити
 menu.open_as_folder:
   en: Open as a folder
+  ar: "فتح كمجلد"
   zh-TW: 當成資料夾開啟
   zh-CN: 作为文件夹打开
   de: Als Ordner öffnen
@@ -923,6 +980,7 @@ menu.open_as_folder:
   uk: Відкрити як папку
 menu.open_in_new_tab:
   en: Open in new tab
+  ar: "فتح في تبويب جديد"
   zh-TW: 在新分頁開啟
   zh-CN: 在新标签页中打开
   de: In neuer Registerkarte öffnen
@@ -939,6 +997,7 @@ menu.open_in_new_tab:
   uk: Відкрити в новій вкладці
 menu.ctrl_click:
   en: Ctrl+click
+  ar: "Ctrl+نقر"
   zh-TW: Ctrl+按一下
   zh-CN: Ctrl+单击
   de: Strg+Klick
@@ -955,6 +1014,7 @@ menu.ctrl_click:
   uk: Ctrl+клацання
 menu.extract_to:
   en: "Extract to “%{name}\\”"
+  ar: "استخراج إلى «%{name}\\»"
   zh-TW: 解壓縮到「%{name}\」
   zh-CN: 解压到“%{name}\”
   de: "Nach „%{name}\\“ extrahieren"
@@ -971,6 +1031,7 @@ menu.extract_to:
   uk: "Видобути до «%{name}\\»"
 menu.extract_each:
   en: Extract each to its own folder
+  ar: "استخراج كل عنصر في مجلده"
   zh-TW: 分別解壓縮到各自的資料夾
   zh-CN: 分别解压到各自的文件夹
   de: Jeweils in eigenen Ordner extrahieren
@@ -987,6 +1048,7 @@ menu.extract_each:
   uk: Видобути кожен до окремої папки
 menu.extract_here:
   en: Extract here
+  ar: "استخراج هنا"
   zh-TW: 解壓縮到此處
   zh-CN: 解压到当前文件夹
   de: Hier extrahieren
@@ -1003,6 +1065,7 @@ menu.extract_here:
   uk: Видобути тут
 menu.cut:
   en: Cut
+  ar: "قص"
   zh-TW: 剪下
   zh-CN: 剪切
   de: Ausschneiden
@@ -1019,6 +1082,7 @@ menu.cut:
   uk: Вирізати
 menu.copy:
   en: Copy
+  ar: "نسخ"
   zh-TW: 複製
   zh-CN: 复制
   de: Kopieren
@@ -1035,6 +1099,7 @@ menu.copy:
   uk: Копіювати
 menu.rename:
   en: Rename
+  ar: "إعادة تسمية"
   zh-TW: 重新命名
   zh-CN: 重命名
   de: Umbenennen
@@ -1051,6 +1116,7 @@ menu.rename:
   uk: Перейменувати
 menu.delete:
   en: Delete
+  ar: "حذف"
   zh-TW: 刪除
   zh-CN: 删除
   de: Löschen
@@ -1067,6 +1133,7 @@ menu.delete:
   uk: Видалити
 menu.select_all:
   en: Select all
+  ar: "تحديد الكل"
   zh-TW: 全選
   zh-CN: 全选
   de: Alle auswählen
@@ -1083,6 +1150,7 @@ menu.select_all:
   uk: Вибрати все
 menu.move_to_new_folder:
   en: Move to new folder
+  ar: "نقل إلى مجلد جديد"
   zh-TW: 移到新資料夾
   zh-CN: 移到新文件夹
   de: In neuen Ordner verschieben
@@ -1099,6 +1167,7 @@ menu.move_to_new_folder:
   uk: Перемістити до нової папки
 menu.copy_to_other_pane:
   en: Copy to other pane
+  ar: "نسخ إلى اللوح الآخر"
   zh-TW: 複製到另一個窗格
   zh-CN: 复制到另一个窗格
   de: In anderen Bereich kopieren
@@ -1115,6 +1184,7 @@ menu.copy_to_other_pane:
   uk: Копіювати до іншої панелі
 menu.move_to_other_pane:
   en: Move to other pane
+  ar: "نقل إلى اللوح الآخر"
   zh-TW: 移到另一個窗格
   zh-CN: 移到另一个窗格
   de: In anderen Bereich verschieben
@@ -1131,6 +1201,7 @@ menu.move_to_other_pane:
   uk: Перемістити до іншої панелі
 menu.new_text_file:
   en: New text document
+  ar: "مستند نصي جديد"
   zh-TW: 新增文字文件
   zh-CN: 新建文本文档
   de: Neues Textdokument
@@ -1147,6 +1218,7 @@ menu.new_text_file:
   uk: Новий текстовий документ
 menu.more_options:
   en: More options
+  ar: "خيارات أكثر"
   zh-TW: 更多選項
   zh-CN: 更多选项
   de: Weitere Optionen
@@ -1163,6 +1235,7 @@ menu.more_options:
   uk: Додаткові параметри
 menu.choose_app:
   en: Open with…
+  ar: "فتح باستخدام…"
   zh-TW: 開啟檔案的方式…
   zh-CN: 打开方式…
   de: Öffnen mit…
@@ -1181,6 +1254,7 @@ menu.choose_app:
 # File Explorer.
 menu.open_with_menu:
   en: Open with
+  ar: "فتح باستخدام"
   zh-TW: 開啟檔案的方式
   zh-CN: 打开方式
   de: Öffnen mit
@@ -1197,6 +1271,7 @@ menu.open_with_menu:
   uk: Відкрити за допомогою
 menu.choose_another_app:
   en: Choose another app
+  ar: "اختيار تطبيق آخر"
   zh-TW: 選擇其他應用程式
   zh-CN: 选择其他应用
   de: Andere App auswählen
@@ -1213,6 +1288,7 @@ menu.choose_another_app:
   uk: Виберіть інший застосунок
 menu.open_file_location:
   en: Open file location
+  ar: "فتح موقع الملف"
   zh-TW: 開啟檔案位置
   zh-CN: 打开文件所在的位置
   de: Dateispeicherort öffnen
@@ -1229,6 +1305,7 @@ menu.open_file_location:
   uk: Відкрити розташування файлу
 menu.remove_recent:
   en: Remove from recent files
+  ar: "إزالة من الملفات الأخيرة"
   zh-TW: 從最近使用的檔案中移除
   zh-CN: 从最近使用的文件中删除
   de: Aus zuletzt verwendeten Dateien entfernen
@@ -1245,6 +1322,7 @@ menu.remove_recent:
   uk: Вилучити з недавніх файлів
 menu.open_file_location_new_tab:
   en: Open file location in new tab
+  ar: "فتح موقع الملف في تبويب جديد"
   zh-TW: 在新分頁開啟檔案位置
   zh-CN: 在新标签页中打开文件所在的位置
   de: Dateispeicherort in neuer Registerkarte öffnen
@@ -1261,6 +1339,7 @@ menu.open_file_location_new_tab:
   uk: Відкрити розташування файлу в новій вкладці
 menu.go_to_link_target:
   en: Go to link target
+  ar: "الانتقال إلى هدف الرابط"
   zh-TW: 前往連結目標
   zh-CN: 转到链接目标
   de: Zum Linkziel wechseln
@@ -1277,6 +1356,7 @@ menu.go_to_link_target:
   uk: Перейти до цілі посилання
 menu.keep_on_device:
   en: Always keep on this device
+  ar: "الإبقاء دائماً على هذا الجهاز"
   zh-TW: 一律保留在此裝置
   zh-CN: 始终保留在此设备上
   de: Immer auf diesem Gerät behalten
@@ -1293,6 +1373,7 @@ menu.keep_on_device:
   uk: Завжди зберігати на цьому пристрої
 menu.free_up_space:
   en: Free up space
+  ar: "تحرير مساحة"
   zh-TW: 釋放空間
   zh-CN: 释放空间
   de: Speicherplatz freigeben
@@ -1309,6 +1390,7 @@ menu.free_up_space:
   uk: Звільнити місце
 menu.pin_hint:
   en: Click a command's pin to keep it in the menu
+  ar: "انقر على دبوس أمر لإبقائه في القائمة"
   zh-TW: 按命令旁的圖釘可固定到主選單
   zh-CN: 点命令旁的图钉可固定到主菜单
   de: Mit der Stecknadel bleibt ein Befehl im Menü
@@ -1325,6 +1407,7 @@ menu.pin_hint:
   uk: Натисніть значок закріплення біля команди, щоб залишити її в меню
 menu.pin_tip:
   en: Pin a command to keep it at the top, ready without waiting
+  ar: "ثبّت أمراً لإبقائه في الأعلى جاهزاً دون انتظار"
   zh-TW: 按圖釘，這個指令會排到最上面，而且不用等讀取
   zh-CN: 点图钉，这个命令会排到最上面，而且不用等待读取
   de: Mit der Stecknadel steht ein Befehl oben, ohne Wartezeit
@@ -1341,6 +1424,7 @@ menu.pin_tip:
   uk: Закріпіть команду, щоб вона була вгорі та відкривалася без очікування
 menu.pin_tip_ok:
   en: Got it
+  ar: "فهمت"
   zh-TW: 知道了
   zh-CN: 知道了
   de: Verstanden
@@ -1357,6 +1441,7 @@ menu.pin_tip_ok:
   uk: Зрозуміло
 menu.reading_others:
   en: Reading other programs' items…
+  ar: "جارٍ قراءة عناصر برامج أخرى…"
   zh-TW: 正在讀取其他程式的項目…
   zh-CN: 正在读取其他程序的项目…
   de: Einträge anderer Programme werden gelesen…
@@ -1373,6 +1458,7 @@ menu.reading_others:
   uk: Читання елементів інших програм…
 menu.pin_command:
   en: Pin to the main menu
+  ar: "تثبيت في القائمة الرئيسية"
   zh-TW: 釘到主選單
   zh-CN: 固定到主菜单
   de: An Hauptmenü anheften
@@ -1389,6 +1475,7 @@ menu.pin_command:
   uk: Закріпити в головному меню
 menu.unpin_command:
   en: Unpin from the main menu
+  ar: "إلغاء التثبيت من القائمة الرئيسية"
   zh-TW: 從主選單取消釘選
   zh-CN: 从主菜单取消固定
   de: Vom Hauptmenü lösen
@@ -1421,6 +1508,7 @@ menu.host_start_failed:
   uk: "Не вдалося завантажити меню Windows: %{error}"
 jumplist.recent:
   en: Recent
+  ar: "الأخيرة"
   zh-TW: 最近
   zh-CN: 最近
   de: Zuletzt verwendet
@@ -1437,6 +1525,7 @@ jumplist.recent:
   uk: Недавні
 tray.open:
   en: New window
+  ar: "نافذة جديدة"
   zh-TW: 開新視窗
   zh-CN: 新建窗口
   de: Neues Fenster
@@ -1453,6 +1542,7 @@ tray.open:
   uk: Створити вікно
 tray.takeover:
   en: Open folders in Arke
+  ar: "فتح المجلدات في Arke"
   zh-TW: 用 Arke 開啟資料夾
   zh-CN: 用 Arke 打开文件夹
   de: Ordner in Arke öffnen
@@ -1469,6 +1559,7 @@ tray.takeover:
   uk: Відкривати папки в Arke
 tray.quit:
   en: Quit Arke
+  ar: "إنهاء Arke"
   zh-TW: 結束 Arke
   zh-CN: 退出 Arke
   de: Arke beenden
@@ -1485,6 +1576,7 @@ tray.quit:
   uk: Вийти з Arke
 tray.update:
   en: "Update to Arke %{version}"
+  ar: "التحديث إلى Arke %{version}"
   zh-TW: "更新到 Arke %{version}"
   zh-CN: "更新到 Arke %{version}"
   de: Auf Arke %{version} aktualisieren
@@ -1677,6 +1769,7 @@ menu.submenu_empty:
   uk: "(Порожньо)"
 menu.copy_address:
   en: Copy address
+  ar: "نسخ العنوان"
   zh-TW: 複製位址
   zh-CN: 复制地址
   de: Adresse kopieren
@@ -1693,6 +1786,7 @@ menu.copy_address:
   uk: Копіювати адресу
 menu.copy_as_path:
   en: Copy as path
+  ar: "نسخ كمسار"
   zh-TW: 複製為路徑
   zh-CN: 复制为路径
   de: Als Pfad kopieren
@@ -1709,6 +1803,7 @@ menu.copy_as_path:
   uk: Копіювати як шлях
 menu.edit_address:
   en: Edit address
+  ar: "تحرير العنوان"
   zh-TW: 編輯位址
   zh-CN: 编辑地址
   de: Adresse bearbeiten
@@ -1725,6 +1820,7 @@ menu.edit_address:
   uk: Редагувати адресу
 menu.clear_history:
   en: "Clear history"
+  ar: "مسح السجل"
   zh-TW: "清除瀏覽記錄"
   zh-CN: "清除历史记录"
   de: Verlauf löschen
@@ -1741,6 +1837,7 @@ menu.clear_history:
   uk: Очистити журнал
 menu.undo:
   en: Undo
+  ar: "تراجع"
   zh-TW: 復原
   zh-CN: 撤销
   de: Rückgängig
@@ -1757,6 +1854,7 @@ menu.undo:
   uk: Скасувати
 menu.undo_op:
   en: "Undo %{op}"
+  ar: "تراجع عن %{op}"
   zh-TW: "復原「%{op}」"
   zh-CN: "撤销“%{op}”"
   de: "%{op} rückgängig machen"
@@ -1773,6 +1871,7 @@ menu.undo_op:
   uk: Скасувати «%{op}»
 menu.open_new_window:
   en: Open in new window
+  ar: "فتح في نافذة جديدة"
   zh-TW: 在新視窗開啟
   zh-CN: 在新窗口中打开
   de: In neuem Fenster öffnen
@@ -1789,6 +1888,7 @@ menu.open_new_window:
   uk: Відкрити в новому вікні
 menu.open_in_split:
   en: Open in split pane
+  ar: "فتح في لوح مقسوم"
   zh-TW: 在分割窗格開啟
   zh-CN: 在拆分窗格中打开
   de: Im geteilten Bereich öffnen
@@ -1805,6 +1905,7 @@ menu.open_in_split:
   uk: Відкрити в розділеній панелі
 menu.format_drive:
   en: Format…
+  ar: "تهيئة…"
   zh-TW: 格式化…
   zh-CN: 格式化…
   de: Formatieren…
@@ -1821,6 +1922,7 @@ menu.format_drive:
   uk: Форматувати…
 menu.disk_cleanup:
   en: Disk Cleanup
+  ar: "تنظيف القرص"
   zh-TW: 磁碟清理
   zh-CN: 磁盘清理
   de: Datenträgerbereinigung
@@ -1837,6 +1939,7 @@ menu.disk_cleanup:
   uk: Очищення диска
 menu.properties:
   en: Properties
+  ar: "خصائص"
   zh-TW: 內容
   zh-CN: 属性
   de: Eigenschaften
@@ -1853,6 +1956,7 @@ menu.properties:
   uk: Властивості
 menu.open_with:
   en: "Open with %{name}"
+  ar: "فتح باستخدام %{name}"
   zh-TW: "以 %{name} 開啟"
   zh-CN: "用 %{name} 打开"
   de: Mit %{name} öffnen
@@ -1869,6 +1973,7 @@ menu.open_with:
   uk: "Відкрити за допомогою: %{name}"
 menu.compress:
   en: "Compress to “%{name}”"
+  ar: "ضغط إلى «%{name}»"
   zh-TW: "壓縮成「%{name}」"
   zh-CN: "压缩为“%{name}”"
   de: In „%{name}“ komprimieren
@@ -1886,6 +1991,7 @@ menu.compress:
 # ─── Drag and drop
 dnd.items_one:
   en: "1 item"
+  ar: "عنصر واحد"
   zh-TW: "%{count} 個項目"
   zh-CN: "%{count} 个项目"
   de: 1 Element
@@ -1902,6 +2008,7 @@ dnd.items_one:
   uk: 1 елемент
 dnd.items_other:
   en: "%{count} items"
+  ar: "%{count} عناصر"
   zh-TW: "%{count} 個項目"
   zh-CN: "%{count} 个项目"
   de: "%{count} Elemente"
@@ -1918,6 +2025,7 @@ dnd.items_other:
   uk: "Елементи: %{count}"
 dnd.menu_move:
   en: Move to %{dest}
+  ar: "نقل إلى %{dest}"
   zh-TW: 移動到「%{dest}」
   zh-CN: 移动到“%{dest}”
   de: Nach %{dest} verschieben
@@ -1934,6 +2042,7 @@ dnd.menu_move:
   uk: Перемістити до «%{dest}»
 dnd.menu_copy:
   en: Copy to %{dest}
+  ar: "نسخ إلى %{dest}"
   zh-TW: 複製到「%{dest}」
   zh-CN: 复制到“%{dest}”
   de: Nach %{dest} kopieren
@@ -1950,6 +2059,7 @@ dnd.menu_copy:
   uk: Копіювати до «%{dest}»
 dnd.menu_shortcut:
   en: Create shortcuts here
+  ar: "إنشاء اختصارات هنا"
   zh-TW: 在這裡建立捷徑
   zh-CN: 在当前位置创建快捷方式
   de: Verknüpfungen hier erstellen
@@ -1966,6 +2076,7 @@ dnd.menu_shortcut:
   uk: Створити ярлики тут
 dnd.menu_cancel:
   en: Cancel
+  ar: "إلغاء"
   zh-TW: 取消
   zh-CN: 取消
   de: Abbrechen
@@ -1982,6 +2093,7 @@ dnd.menu_cancel:
   uk: Скасувати
 dnd.shortcut_name:
   en: "%{name} - Shortcut"
+  ar: "%{name} - اختصار"
   zh-TW: "%{name} - 捷徑"
   zh-CN: "%{name} - 快捷方式"
   de: "%{name} - Verknüpfung"
@@ -1998,6 +2110,7 @@ dnd.shortcut_name:
   uk: "%{name} - ярлик"
 dnd.link_name:
   en: "Link to %{name}"
+  ar: "رابط إلى %{name}"
   zh-TW: "%{name} 的連結"
   zh-CN: "%{name} 的链接"
   de: "Verknüpfung mit %{name}"
@@ -2062,6 +2175,7 @@ dnd.keys_delete:
   uk: Shift — видалити безповоротно · Alt — вибрати
 dnd.will_ask:
   en: "Release to choose an action"
+  ar: "أفلِت لاختيار إجراء"
   zh-TW: "放開後選擇要做什麼"
   zh-CN: "松开后选择要执行的操作"
   de: Loslassen, um eine Aktion zu wählen
@@ -2078,6 +2192,7 @@ dnd.will_ask:
   uk: Відпустіть, щоб вибрати дію
 dnd.archive_fixed:
   en: This archive can't be changed
+  ar: "لا يمكن تغيير هذا الأرشيف"
   zh-TW: 無法更動這個壓縮檔
   zh-CN: 无法更改此压缩文件
   de: Dieses Archiv kann nicht geändert werden
@@ -2094,6 +2209,7 @@ dnd.archive_fixed:
   uk: Цей архів не можна змінити
 dnd.phone_fixed:
   en: The device doesn't take files here
+  ar: "الجهاز لا يستقبل الملفات هنا"
   zh-TW: 裝置不允許在這裡放入檔案
   zh-CN: 设备不允许在这里放入文件
   de: Das Gerät nimmt hier keine Dateien an
@@ -2110,6 +2226,7 @@ dnd.phone_fixed:
   uk: Пристрій не приймає тут файли
 dnd.no_target:
   en: Drag onto a folder
+  ar: "اسحب إلى مجلد"
   zh-TW: 拖到資料夾上
   zh-CN: 拖到文件夹上
   de: Auf einen Ordner ziehen
@@ -2126,6 +2243,7 @@ dnd.no_target:
   uk: Перетягніть на папку
 dnd.reading_shortcut:
   en: "Reading the shortcut…"
+  ar: "جارٍ قراءة الاختصار…"
   zh-TW: "正在讀取捷徑…"
   zh-CN: "正在读取快捷方式…"
   de: "Verknüpfung wird gelesen…"
@@ -2142,6 +2260,7 @@ dnd.reading_shortcut:
   uk: Читання ярлика…
 dnd.open_with:
   en: Open with %{dest}
+  ar: "فتح باستخدام %{dest}"
   zh-TW: 以「%{dest}」開啟
   zh-CN: 用“%{dest}”打开
   de: Mit %{dest} öffnen
@@ -2159,6 +2278,7 @@ dnd.open_with:
 # ─── Preview
 ctx.preview:
   en: "Preview pane (%{shortcut} for quick look)"
+  ar: "لوح المعاينة (%{shortcut} للمعاينة السريعة)"
   zh-TW: "預覽窗格（%{shortcut} 快速預覽）"
   zh-CN: "预览窗格（%{shortcut} 快速预览）"
   de: Vorschaubereich (%{shortcut} für Schnellansicht)
@@ -2176,6 +2296,7 @@ ctx.preview:
 # ─── Photo wall (#289)
 ctx.view_photos:
   en: "Photos"
+  ar: "صور"
   zh-TW: "相片"
   zh-CN: "照片"
   de: "Fotos"
@@ -2193,6 +2314,7 @@ ctx.view_photos:
 # ─── List view (#364)
 ctx.view_list:
   en: "List"
+  ar: "قائمة"
   zh-TW: "清單"
   zh-CN: "列表"
   de: "Liste"
@@ -2210,6 +2332,7 @@ ctx.view_list:
 # ─── Columns view
 ctx.view_columns:
   en: "Columns"
+  ar: "أعمدة"
   zh-TW: "分欄檢視"
   zh-CN: "分栏视图"
   de: Spalten
@@ -2226,6 +2349,7 @@ ctx.view_columns:
   uk: Стовпці
 menu.redo_op:
   en: "Redo %{op}"
+  ar: "إعادة %{op}"
   zh-TW: "重做「%{op}」"
   zh-CN: "重做“%{op}”"
   de: "%{op} wiederholen"
@@ -2243,6 +2367,7 @@ menu.redo_op:
 # ─── Shelf
 menu.add_to_shelf:
   en: Add to shelf
+  ar: "إضافة إلى الرف"
   zh-TW: 加到暫存架
   zh-CN: 添加到暂存架
   de: Zur Ablage hinzufügen
