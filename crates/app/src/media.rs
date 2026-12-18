@@ -95,7 +95,7 @@ const SYNC_DECODE: Duration = Duration::from_millis(3);
 /// Bytes of physical memory, 0 when it can't be read.
 #[cfg(windows)]
 fn total_physical_memory() -> u64 {
-    use windows::Win32::System::Memory::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+    use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
     let mut status = MEMORYSTATUSEX {
         dwLength: std::mem::size_of::<MEMORYSTATUSEX>() as u32,
         ..Default::default()

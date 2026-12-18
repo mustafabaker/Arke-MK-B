@@ -88,6 +88,8 @@ features = [
     "Win32_System_Ole",
     "Win32_System_Pipes",
     # The uninstaller finds Arke's other processes (EnumProcesses)
+    # Physical memory, for the cache budgets on low-memory machines
+    "Win32_System_SystemInformation",
     "Win32_System_ProcessStatus",
     # The HKEY field in SHELLEXECUTEINFOW, and the folder handler registration (folder_handler.rs)
     "Win32_System_Registry",
