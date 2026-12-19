@@ -46,3 +46,14 @@ git push mkb main
 - ترجمة عربية كاملة (بقيت ~1736 نصاً من 2010).
 - RTL كامل للواجهة (شغل واسع في GPUI).
 - إضافة ملفات .reg لقائمة "فتح في Arke" في قائمة سياق المجلدات (تحتاج صلاحيات مدير).
+
+## تقدم الخطة (v0.15)
+- 2026-12-19: أُنشئت وحدة `crates/mkb` (arke-mkb) كاملة:
+  - `tags.rs` (وسوم + تخزين tags.json) — كتبها نموذج DeepSeek V4.1 Flash Free، راجعها العقل المدبر.
+  - `saved.rs` (بحوث محفوظة saved_searches.json) — نفس النموذج.
+  - `rules.rs` (قواعد أتمتة rules.json) و`share.rs` (LocalSend v2.2 + روابط المشاركة) — نموذج Muse Ember 1.1 Free.
+  - `ai.rs` (إعدادات وطلبات الذكاء السحابي OpenAI-compatible + هيدر x-opencode-session) — نموذج Hy4 Flash Free.
+  - `store.rs` (حفظ JSON آمن) — العقل المدبر.
+  - 47 اختبار وحدة تمر (`cargo test -p arke-mkb`). الـ commit: `2f4b5f5e`.
+- الخطوة التالية: ربط `arke-mkb` بالتطبيق (settings + command palette + أمر فتح المجلد في OpenCode).
+- الخطة الكاملة: `PLAN_MK-B_v0.15.md` (بدون الهيكس).
