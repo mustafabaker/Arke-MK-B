@@ -5,9 +5,12 @@
 //! Windows does (case-insensitively).
 
 pub mod ai;
+pub mod ai_prompts;
 pub mod rules;
+pub mod rules_plan;
 pub mod saved;
 pub mod share;
+pub mod share_routes;
 pub mod store;
 pub mod tags;
 

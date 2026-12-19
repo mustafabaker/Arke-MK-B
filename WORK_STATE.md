@@ -82,3 +82,11 @@ git push mkb main
 - التنفيذ: Target::TagSelection/UntagSelection + Source::Tag في palette.rs؛ assign_tag_to_selection/unassign_tag_from_selection في explorer/mkb.rs (تستخدم menu_targets)؛ المعالجة في palette_overlay.rs.
 - البناء المثبت: 2026-12-19 12:16 (56.7 MB). commit: f242346b.
 - المتبقي من المرحلة 1: البحث الموحّد عبر التبويبات المفتوحة + عرض الوسوم في الشريط الجانبي/فلترة tag:.
+
+## تحديث 2026-12-19 (الدفعة الكاملة — طبقة المحرك)
+- أُضيفت 3 وحدات جديدة إلى crates/mkb (كتبتها نماذج مجانية وراجعها العقل المدبر):
+  - rules_plan.rs (13 اختبار): تخطيط تنفيذ القواعد (destination/plan/tags_for).
+  - share_routes.rs (17 اختبار): توجيه HTTP للمشاركة (route/file_url/html_index/content_disposition/percent_decode).
+  - ai_prompts.rs (16 اختبار): رسائل ومحلّلات الذكاء السحابي (summarize/suggest_tags/suggest_renames/parse_*).
+- إجمالي اختبارات arke-mkb: 93 ناجحة.
+- المتبقي: ربط هذه الوحدات الثلاث بواجهة التطبيق (سيرفر مشاركة فعلي، مراقب قواعد، أوامر AI عبر HTTP) + صفحة الوسوم و tag: في البحث + البحث الموحد.
