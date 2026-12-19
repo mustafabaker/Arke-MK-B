@@ -76,3 +76,9 @@ git push mkb main
 - `mkb_actions.rs` فيه الآن open_in_opencode وsave_search.
 - تحقق عبر API: `arke.exe --api -` مع الأمر commands يُظهر open_in_opencode وsave_search.
 - البناء المثبت: 2026-12-19 11:57 (56.7 MB). commit: c6de0681.
+
+## تحديث 2026-12-19 (الوسوم)
+- في لوحة Ctrl+T: `#اسم` يوسم العناصر المحددة (ينشئ الوسم تلقائياً بلون من 8)، و`!#اسم` يزيل الوسم.
+- التنفيذ: Target::TagSelection/UntagSelection + Source::Tag في palette.rs؛ assign_tag_to_selection/unassign_tag_from_selection في explorer/mkb.rs (تستخدم menu_targets)؛ المعالجة في palette_overlay.rs.
+- البناء المثبت: 2026-12-19 12:16 (56.7 MB). commit: f242346b.
+- المتبقي من المرحلة 1: البحث الموحّد عبر التبويبات المفتوحة + عرض الوسوم في الشريط الجانبي/فلترة tag:.
