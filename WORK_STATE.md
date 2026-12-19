@@ -57,3 +57,7 @@ git push mkb main
   - 47 اختبار وحدة تمر (`cargo test -p arke-mkb`). الـ commit: `2f4b5f5e`.
 - الخطوة التالية: ربط `arke-mkb` بالتطبيق (settings + command palette + أمر فتح المجلد في OpenCode).
 - الخطة الكاملة: `PLAN_MK-B_v0.15.md` (بدون الهيكس).
+
+## ملاحظات مهمة (تحديث)
+- حُذف مجلد `.github/workflows` من مستودعنا لمنع تشغيلات GitHub Actions الفاشلة (إشعارات "run failed") لأنه لا توجد أسرار المشروع الأصلي لدينا. عند مزامنة قادمة مع الأصل يجب حذف المجلد مجدداً قبل الدفع.
+- GIT_TREE.md و tools/make-tree.ps1: شجرة المشروع (التاريخ + الملفات المتتبعة).
