@@ -137,6 +137,7 @@ impl Render for Workspace {
             .on_action(cx.listener(Self::ai_summarize))
             .on_action(cx.listener(Self::ai_suggest_tags))
             .on_action(cx.listener(Self::ai_suggest_renames))
+            .on_action(cx.listener(Self::undo_rule_move))
             .on_action(cx.listener(Self::new_window))
             .on_action(cx.listener(Self::toggle_sidebar))
             .on_action(cx.listener(Self::edit_layout))

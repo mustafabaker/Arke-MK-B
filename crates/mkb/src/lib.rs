@@ -8,6 +8,7 @@ pub mod ai;
 pub mod ai_prompts;
 pub mod rules;
 pub mod rules_plan;
+pub mod rules_undo;
 pub mod saved;
 pub mod share;
 pub mod share_routes;

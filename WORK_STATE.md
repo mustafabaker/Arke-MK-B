@@ -135,3 +135,8 @@ git push mkb main
 - القواعد تتطلب "confirmed": true؛ إشعار مرة واحدة عند عدم التأكيد؛ Notify إشعار داخل النافذة عبر Action::Notice وقائمة UI في api_host.
 - rules.json التالف يُبلَّغ عنه في النافذة ولا يُستبدل؛ المراقب يستعمل نفس النسخة المحمّلة.
 - اختبارات arke-mkb: 87 يمر (غير rules_plan::tests) + plan_does_nothing_until_confirmed يمر.
+
+## تحديث 2026-12-19 (إصدار 0.15.4 — تراجع وأخطاء بيانات)
+- أمر undo_rule_move في لوحة الأوامر عبر workspace/commands/render/locales؛ rule_undo.last_move_index/undo_last_move مع 5 اختبارات (93 اختبارًا تمر في mkb بدون rules_plan).
+- RuleRun.target اختياري + تسجيله من watch_rules.
+- store: LOAD_REPORTER عبر set_load_reporter؛ init() يسجّل report_store_problem الذي يظهر إشعار خطأ مرة واحدة لكل رسالة.

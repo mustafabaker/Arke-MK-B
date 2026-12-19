@@ -117,6 +117,8 @@ actions!(
         AiSuggestTags,
         /// MK-B: cloud AI cleaner-name suggestions for the selected files.
         AiSuggestRenames,
+        /// MK-B: undoes the last file move a rule made (moves the file back).
+        UndoRuleMove,
         /// Ctrl+N: another Arke window, on the folder of this tab.
         NewWindow,
         OpenPalette,

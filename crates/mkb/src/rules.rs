@@ -106,10 +106,14 @@ pub struct RuleRun {
     pub path: String,
     /// The rule's [`Rule::action_label`] at the time it ran.
     pub action: String,
-    /// Outcome, e.g. `"done"`, `"failed"` or `"skipped"`.
+    /// Outcome, e.g. `"done"`, `"failed"`, `"skipped"` or `"undone"`.
     pub status: String,
     /// When the run happened, in unix seconds.
     pub at: u64,
+    /// Where a `MoveTo` rule put the file (the target the undo moves back from); `None` for
+    /// other actions and for old logs that didn't record it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<String>,
 }
 
 /// All rules plus the recent run log, kept in `rules.json`.
@@ -245,6 +249,7 @@ mod tests {
             action: "إشعار".to_string(),
             status: "done".to_string(),
             at,
+            target: None,
         }
     }
 

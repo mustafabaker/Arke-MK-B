@@ -2088,6 +2088,9 @@ cmd.ai_suggest_tags:
 cmd.ai_suggest_renames:
   en: "AI: suggest cleaner names for the selection"
   ar: "الذكاء: اقترح أسماء منظمة للمحدد"
+cmd.undo_rule_move:
+  en: Undo the last rule move
+  ar: "تراجع عن آخر نقل لقاعدة"
 cmd.open_terminal:
   en: Open in Terminal
   ar: "فتح في الطرفية"

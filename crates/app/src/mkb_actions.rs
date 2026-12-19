@@ -24,7 +24,7 @@ use arke_mkb::tags::TagStore;
 
 use crate::workspace::{
     AiSuggestRenames, AiSuggestTags, AiSummarize, OpenInOpenCode, SaveSearch, ShareFolder,
-    Workspace,
+    UndoRuleMove, Workspace,
 };
 
 /// Colours given to new tags in turn (`#rrggbb`).
@@ -35,6 +35,25 @@ const TAG_COLORS: [&str; 8] = [
 /// Creates the MK-B data folder (`%APPDATA%\Arke\mkb`) where the JSON stores live.
 pub(crate) fn init() {
     let _ = std::fs::create_dir_all(arke_mkb::data_dir());
+    arke_mkb::store::set_load_reporter(report_store_problem);
+}
+
+/// Called by `arke_mkb` when a data file is corrupt: shows the error in the window once per
+/// distinct message, so a bad file doesn't flood the notice area on every load.
+fn report_store_problem(message: &str) {
+    static SEEN: OnceLock<Mutex<BTreeSet<String>>> = OnceLock::new();
+    let first = SEEN
+        .get_or_init(|| Mutex::new(BTreeSet::new()))
+        .lock()
+        .map(|mut seen| seen.insert(message.to_owned()))
+        .unwrap_or(false);
+    if first {
+        log::warn!("MK-B: data file problem: {message}");
+        crate::api_host::post_notice(
+            true,
+            format!("MK-B: تعذّر قراءة ملف البيانات: {message}"),
+        );
+    }
 }
 
 /// Starts the background workers only the GUI process should run (the rules watcher); call once,
@@ -114,7 +133,31 @@ impl Workspace {
         }
     }
 
-    /// Command palette: cloud AI summary of the active folder (names only, background thread).
+    /// Command palette: undo the last file move a rule made: the file goes back to its original
+    /// path and that run is marked `undone` in `rules.json`.
+    pub(crate) fn undo_rule_move(
+        &mut self,
+        _: &UndoRuleMove,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let result = arke_mkb::store::with_write_lock(|| {
+            let mut store = RuleStore::load();
+            let result = arke_mkb::rules_undo::undo_last_move(&mut store);
+            if result.is_ok()
+                && let Err(err) = store.save()
+            {
+                return Err(format!("أُرجع الملف لكن تعذّر تحديث سجل القواعد: {err}"));
+            }
+            result
+        });
+        match result {
+            Ok(message) => self.show_notice(message, false, cx),
+            Err(err) => self.show_notice(err, true, cx),
+        }
+    }
+
+    /// Cloud AI: cloud AI summary of the active folder (names only, background thread).
     pub(crate) fn ai_summarize(
         &mut self,
         _: &AiSummarize,
@@ -722,6 +765,10 @@ fn watch_rules() {
                     action: action_text(&action.action),
                     status: status.to_owned(),
                     at: unix_now(),
+                    target: action
+                        .target
+                        .as_ref()
+                        .map(|path| path.to_string_lossy().into_owned()),
                 });
                 dirty = true;
                 // A failed move or tag is retried on the next tick; only a run

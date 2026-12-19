@@ -14,6 +14,16 @@ use serde::de::DeserializeOwned;
 static WRITE_LOCK: Mutex<()> = Mutex::new(());
 static TMP_COUNTER: AtomicU64 = AtomicU64::new(0);
 
+/// Told about every corrupt data file `load_json` falls back from (the app installs a reporter
+/// that shows it in the window once).
+static LOAD_REPORTER: std::sync::OnceLock<fn(&str)> = std::sync::OnceLock::new();
+
+/// Installs the function `load_json` calls with the error text when a file is corrupt or
+/// unreadable; call once at startup.
+pub fn set_load_reporter(reporter: fn(&str)) {
+    let _ = LOAD_REPORTER.set(reporter);
+}
+
 /// Runs `f` while holding the process-wide store write lock.
 pub fn with_write_lock<R>(f: impl FnOnce() -> R) -> R {
     let _guard = WRITE_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
@@ -41,9 +51,18 @@ pub fn data_dir() -> PathBuf {
     PathBuf::from(".arke-mkb")
 }
 
-/// Reads a JSON file; a missing, unreadable or corrupt file reads as `T::default()`.
+/// Reads a JSON file; a missing, unreadable or corrupt file reads as `T::default()`, and a
+/// corrupt file is reported to the reporter installed with [`set_load_reporter`].
 pub fn load_json<T: DeserializeOwned + Default>(path: &Path) -> T {
-    load_json_checked(path).unwrap_or_default()
+    match load_json_checked(path) {
+        Ok(value) => value,
+        Err(err) => {
+            if let Some(reporter) = LOAD_REPORTER.get() {
+                reporter(&err);
+            }
+            T::default()
+        }
+    }
 }
 
 /// Reads a JSON file; a missing or empty file reads as `T::default()`, while corrupt JSON or an
@@ -166,5 +185,21 @@ mod tests {
     fn with_write_lock_serializes() {
         let seen = with_write_lock(|| 7);
         assert_eq!(seen, 7);
+    }
+
+    static REPORTED: AtomicU64 = AtomicU64::new(0);
+    fn count_report(_: &str) {
+        REPORTED.fetch_add(1, Ordering::SeqCst);
+    }
+
+    #[test]
+    fn reporter_is_told_about_corrupt_files() {
+        set_load_reporter(count_report);
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("bad.json");
+        std::fs::write(&path, "{ nope").unwrap();
+        let before = REPORTED.load(Ordering::SeqCst);
+        let _: Vec<String> = load_json(&path);
+        assert!(REPORTED.load(Ordering::SeqCst) > before);
     }
 }

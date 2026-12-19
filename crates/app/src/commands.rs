@@ -181,6 +181,13 @@ pub(crate) static COMMANDS: &[Command] = &[
         ["ctrl-alt-r"],
         crate::workspace::AiSuggestRenames
     ),
+    // MK-B: undo the last file move a rule made (moves the file back).
+    command!(
+        "undo_rule_move",
+        WORKSPACE,
+        [],
+        crate::workspace::UndoRuleMove
+    ),
     command!(
         "new_window",
         WORKSPACE,
