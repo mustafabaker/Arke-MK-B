@@ -90,3 +90,15 @@ git push mkb main
   - ai_prompts.rs (16 اختبار): رسائل ومحلّلات الذكاء السحابي (summarize/suggest_tags/suggest_renames/parse_*).
 - إجمالي اختبارات arke-mkb: 93 ناجحة.
 - المتبقي: ربط هذه الوحدات الثلاث بواجهة التطبيق (سيرفر مشاركة فعلي، مراقب قواعد، أوامر AI عبر HTTP) + صفحة الوسوم و tag: في البحث + البحث الموحد.
+
+## تحديث 2026-12-19 (13:22) — المشاركة + مراقب القواعد
+- المثبت: build 13:22 (56.9 MB). commit: d220de30.
+- أمر جديد في لوحة الأوامر: share_folder ("مشاركة المجلد على الشبكة المحلية").
+  - سيرفر HTTP على 53318 يعرض html_index عربي RTL وينزّل الملفات (Content-Disposition).
+  - تم التحقق عملياً: GET / -> 200 صفحة عربية؛ تنزيل open-in-arke.ps1 -> 200؛ /f/..%2F..%2FWindows%2Fwin.ini -> 403؛ نفس الأمر يوقف المشاركة (المنفذ يُغلق).
+  - API: `arke.exe --api -` مع {"v":1,"cmd":"run","id":"share_folder"} يعمل.
+- مراقب القواعد (mkb-rules thread): كل 12 ثانية يقرأ rules.json، أول رؤية للمجلد تعتبر الملفات الموجودة معالجة، ثم ينفّذ MoveTo/Tag/Notify على الملفات الجديدة ويضيف RuleRun في rules.json.
+- صيغة rules.json (serde externally tagged):
+  {"rules":[{"name":"..","folder":"C:\\\\..","conditions":[{"Extension":"pdf"}],"action":{"MoveTo":"C:\\\\.."},"enabled":true}],"runs":[]}
+  الشروط: {"Extension":"pdf"} | {"NameContains":"text"} | {"SizeMin":N} | {"SizeMax":N}؛ الإجراءات: {"MoveTo":"folder"} | {"Tag":"tag"} | "Notify".
+- المتبقي: أوامر الذكاء الثلاثة (WinHTTP)، صفحة الوسوم + tag: في البحث، البحث الموحد عبر التبويبات.
