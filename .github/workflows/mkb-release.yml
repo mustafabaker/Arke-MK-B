@@ -1,0 +1,141 @@
+name: mkb-release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/mkb-release.yml
+      - mkb-version.txt
+      - release.toml
+      - Cargo.toml
+      - Cargo.lock
+      - about.toml
+      - crates/**
+      - third_party/**
+      - installer/**
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: mkb-release-main
+  cancel-in-progress: false
+
+jobs:
+  windows-x64:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Record version and start marker
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          VERSION="$(tr -d '\r\n' < mkb-version.txt)"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          url="$(gh issue create --title "build: v${VERSION} started" --body "Workflow run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}")"
+          echo "ISSUE_NUMBER=${url##*/}" >> "$GITHUB_ENV"
+
+      - name: Build Windows x64
+        env:
+          ARKE_CHANNEL: stable
+          ARKE_RELEASES_REPO: mustafabaker/Arke-MK-B
+        run: |
+          set -euo pipefail
+          set -o pipefail
+          export ARKE_VERSION="$VERSION"
+          export ARKE_COMMIT="$(git rev-parse --short=8 HEAD)"
+          cargo build --release -p arke-app --bin arke --target x86_64-pc-windows-msvc 2>&1 | tee build.log
+
+      - name: Package
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          src="target/x86_64-pc-windows-msvc/release/arke.exe"
+          ls -l "$src"
+          cp "$src" "dist/arke-${VERSION}.exe"
+          cp "$src" "dist/arke.exe"
+          cd dist
+          sha256sum "arke-${VERSION}.exe" > "arke-${VERSION}.exe.sha256"
+          sha256sum "arke.exe" > "arke.exe.sha256"
+          ls -l
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mkb-windows-x64
+          path: |
+            dist/*
+            build.log
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag="v${VERSION}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists; skipping publish."
+            exit 0
+          fi
+          cat > notes.md <<EOF
+          ## MK-B ${VERSION}
+
+          أول إصدار منسوب لمستودع MK-B: فحص التحديثات يشير إلى هذا المستودع (release.toml) بدل مستودع Arke الأصلي.
+
+          - يحتوي ميزات 0.15: البحث العربي، الوسوم والبحوث المحفوظة في Ctrl+T، المشاركة المحلية، القواعد، وأوامر الذكاء السحابي.
+          - ملف exe غير موقّع بتوقيع كود، فقد يطلب SmartScreen تأكيدًا أول مرة.
+          - تحقق من الملف عبر ملف \`.sha256\` المرفق.
+
+          مبني على Arke (رخصة AGPL-3.0-only)؛ التفاصيل في NOTICE وLICENSE.
+          EOF
+          gh release create "$tag" \
+            --title "MK-B ${VERSION}" \
+            --notes-file notes.md \
+            --target "$GITHUB_SHA" \
+            "dist/arke-${VERSION}.exe" \
+            "dist/arke-${VERSION}.exe.sha256" \
+            dist/arke.exe \
+            dist/arke.exe.sha256
+
+      - name: Close start marker
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [ -n "${ISSUE_NUMBER:-}" ]; then
+            gh issue close "$ISSUE_NUMBER" --comment "نجح البناء: https://github.com/${GITHUB_REPOSITORY}/releases/tag/v${VERSION}"
+          fi
+
+      - name: Report failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version="${VERSION:-unknown}"
+          {
+            echo "Workflow run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo ""
+            echo '```'
+            tail -c 30000 build.log 2>/dev/null || true
+            echo '```'
+          } > failure.md
+          if [ -n "${ISSUE_NUMBER:-}" ]; then
+            gh issue comment "$ISSUE_NUMBER" --body-file failure.md || true
+          fi
+          gh issue create --title "build failed: v${version} ($GITHUB_RUN_ID)" --body-file failure.md || true
