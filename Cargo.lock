@@ -444,6 +444,15 @@ name = "arke-lang"
 version = "0.0.0"
 
 [[package]]
+name = "arke-mkb"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "arke-notes"
 version = "0.0.0"
 
