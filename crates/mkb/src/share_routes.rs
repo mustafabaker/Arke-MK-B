@@ -1,5 +1,33 @@
 //! Routing for the built-in local HTTP share (port 53318): pure helpers saying what each request answers, the HTML index page and the download headers. The server itself (sockets) lives in the app.
 
+use std::path::{Path, PathBuf};
+
+/// Why [`resolve_download`] refused a name.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DownloadError {
+    /// The name resolves outside the shared folder (for example through a link or junction).
+    Forbidden,
+    /// Nothing of that name is a file inside the folder.
+    NotFound,
+}
+
+/// Resolves `name` under `dir` for a download: both sides are canonicalized, and the real path
+/// is returned only for an existing regular file that stays inside `dir`. A symbolic link or
+/// junction pointing out of the shared folder is [`DownloadError::Forbidden`]; a missing entry
+/// or a directory is [`DownloadError::NotFound`].
+pub fn resolve_download(dir: &Path, name: &str) -> Result<PathBuf, DownloadError> {
+    let base = std::fs::canonicalize(dir).map_err(|_| DownloadError::NotFound)?;
+    let real = std::fs::canonicalize(dir.join(name)).map_err(|_| DownloadError::NotFound)?;
+    if !real.starts_with(&base) {
+        return Err(DownloadError::Forbidden);
+    }
+    let meta = std::fs::metadata(&real).map_err(|_| DownloadError::NotFound)?;
+    if !meta.is_file() {
+        return Err(DownloadError::NotFound);
+    }
+    Ok(real)
+}
+
 /// One entry in the shared folder: a file, or a directory shown without a download link.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ShareEntry {
@@ -407,6 +435,53 @@ mod tests {
         let a_pos = page.find("a%20b.pdf").unwrap_or(usize::MAX);
         let photos_pos = page.find("photos/").unwrap_or(usize::MAX);
         assert!(a_pos < photos_pos, "{page}");
+    }
+
+    #[test]
+    fn resolve_download_accepts_a_file_inside_and_rejects_the_rest() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("a b.txt");
+        std::fs::write(&file, b"hello").unwrap();
+        let resolved = resolve_download(dir.path(), "a b.txt").unwrap();
+        assert_eq!(resolved, std::fs::canonicalize(&file).unwrap());
+        assert_eq!(
+            resolve_download(dir.path(), "missing.txt"),
+            Err(DownloadError::NotFound)
+        );
+        assert_eq!(
+            resolve_download(dir.path(), "sub"),
+            Err(DownloadError::NotFound)
+        );
+        std::fs::create_dir(dir.path().join("sub")).unwrap();
+        assert_eq!(
+            resolve_download(dir.path(), "sub"),
+            Err(DownloadError::NotFound)
+        );
+        assert_eq!(
+            resolve_download(&dir.path().join("gone"), "a b.txt"),
+            Err(DownloadError::NotFound)
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn resolve_download_refuses_a_link_leading_out_and_allows_one_inside() {
+        let dir = tempfile::tempdir().unwrap();
+        let outside_dir = tempfile::tempdir().unwrap();
+        let outside = outside_dir.path().join("secret.txt");
+        std::fs::write(&outside, b"secret").unwrap();
+        std::os::unix::fs::symlink(&outside, dir.path().join("escape.txt")).unwrap();
+        assert_eq!(
+            resolve_download(dir.path(), "escape.txt"),
+            Err(DownloadError::Forbidden)
+        );
+        let inside = dir.path().join("plain.txt");
+        std::fs::write(&inside, b"ok").unwrap();
+        std::os::unix::fs::symlink(&inside, dir.path().join("alias.txt")).unwrap();
+        assert_eq!(
+            resolve_download(dir.path(), "alias.txt").unwrap(),
+            std::fs::canonicalize(&inside).unwrap()
+        );
     }
 
     #[test]

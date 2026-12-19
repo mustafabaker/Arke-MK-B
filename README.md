@@ -1,6 +1,6 @@
 # MK-B
 
-مستكشف ملفات سريع لـ Windows (Rust + GPUI) مبني على Arke 0.14.0 برخصة AGPL-3.0-only، مع إضافات عربية وإنتاجية خاصة بـ MK-B. الإصدار الحالي: **0.15.4**.
+مستكشف ملفات سريع لـ Windows (Rust + GPUI) مبني على Arke 0.14.0 برخصة AGPL-3.0-only، مع إضافات عربية وإنتاجية خاصة بـ MK-B. الإصدار الحالي: **0.15.5**.
 
 ## التحميل
 
@@ -36,11 +36,11 @@
 المتطلبات: Windows 10/11، Rust عبر rustup (الإصدار يحدده `rust-toolchain.toml`)، وMSVC Build Tools.
 
 ```powershell
-$env:ARKE_VERSION = "0.15.4"
+$env:ARKE_VERSION = "0.15.5"
 cargo build --release -p arke-app --bin arke
 ```
 
-لإنتاج إصدار على GitHub: عدّل `mkb-version.txt` وادفع إلى `main`؛ يتولى `.github/workflows/mkb-release.yml` البناء والرفع إلى Releases.
+أو استخدم `scripts/build-windows.sh` الذي يضبط رقم النسخة و`--remap-path-prefix` وهدف Windows معًا. لإنتاج إصدار على GitHub: عدّل `mkb-version.txt` وادفع إلى `main`؛ يتولى `.github/workflows/mkb-release.yml` البناء والرفع إلى Releases عند توفر دقائق Actions.
 
 ## الترخيص
 

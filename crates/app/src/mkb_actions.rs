@@ -19,7 +19,9 @@ use gpui::{Context, Window};
 use arke_mkb::rules::{RuleAction, RuleRun, RuleStore};
 use arke_mkb::rules_plan::plan;
 use arke_mkb::share::{SHARE_PORT, new_token, share_url};
-use arke_mkb::share_routes::{Route, ShareEntry, content_disposition, html_index, route};
+use arke_mkb::share_routes::{
+    DownloadError, Route, ShareEntry, content_disposition, html_index, resolve_download, route,
+};
 use arke_mkb::tags::TagStore;
 
 use crate::workspace::{
@@ -581,37 +583,29 @@ fn serve_client(mut stream: TcpStream, dir: &Path, token: &str) -> std::io::Resu
             )
         }
         Route::Download(name) => {
-            let Ok(base) = std::fs::canonicalize(dir) else {
-                return write_page(
-                    &mut stream,
-                    "404 Not Found",
-                    "text/plain; charset=utf-8",
-                    "",
-                    b"Not found",
-                    head,
-                );
+            let path = match resolve_download(dir, &name) {
+                Ok(path) => path,
+                Err(DownloadError::Forbidden) => {
+                    return write_page(
+                        &mut stream,
+                        "403 Forbidden",
+                        "text/plain; charset=utf-8",
+                        "",
+                        b"Forbidden",
+                        head,
+                    );
+                }
+                Err(DownloadError::NotFound) => {
+                    return write_page(
+                        &mut stream,
+                        "404 Not Found",
+                        "text/plain; charset=utf-8",
+                        "",
+                        b"Not found",
+                        head,
+                    );
+                }
             };
-            let Ok(path) = std::fs::canonicalize(dir.join(&name)) else {
-                return write_page(
-                    &mut stream,
-                    "404 Not Found",
-                    "text/plain; charset=utf-8",
-                    "",
-                    b"Not found",
-                    head,
-                );
-            };
-            // A link or junction inside the folder must not lead out of it.
-            if !path.starts_with(&base) {
-                return write_page(
-                    &mut stream,
-                    "403 Forbidden",
-                    "text/plain; charset=utf-8",
-                    "",
-                    b"Forbidden",
-                    head,
-                );
-            }
             let Ok(meta) = std::fs::metadata(&path) else {
                 return write_page(
                     &mut stream,
@@ -622,16 +616,6 @@ fn serve_client(mut stream: TcpStream, dir: &Path, token: &str) -> std::io::Resu
                     head,
                 );
             };
-            if !meta.is_file() {
-                return write_page(
-                    &mut stream,
-                    "404 Not Found",
-                    "text/plain; charset=utf-8",
-                    "",
-                    b"Not found",
-                    head,
-                );
-            }
             let disposition = format!("Content-Disposition: {}\r\n", content_disposition(&name));
             let header = format!(
                 "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: {}\r\n{disposition}Connection: close\r\n\r\n",

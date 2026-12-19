@@ -146,6 +146,8 @@
 | `%APPDATA%\Arke\mkb\ai.json` · `ai_key.txt` | إعدادات الذكاء والمفتاح |
 | `AppData\Local\Programs\Arke\arke.exe` | النسخة المثبتة |
 
+اسم المنتج في موارد exe هو «MK-B» (ProductName/FileDescription) منذ 0.15.5؛ أسماء نوافذ API التكامل (`ArkeWindow`) بقيت كما هي.
+
 أسماء الوسوم والبحث غير حساسة لحالة الأحرف؛ مسارات Windows تُقارن بحالة موحّدة و`/` = `\` وبلا شرطة نهاية.
 
 ---

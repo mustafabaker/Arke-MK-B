@@ -1,5 +1,13 @@
 # سجل تغييرات MK-B
 
+## 0.15.5 — 2026-12-19
+
+### هوية ونظافة بناء
+- موارد النسخة في exe صارت MK-B: ProductName = MK-B، FileDescription = MK-B Explorer، CompanyName = MK-B (مع بقاء InternalName/OriginalFilename = arke/arke.exe).
+- سكربت بناء `scripts/build-windows.sh`: يضبط `RUSTFLAGS` بـ `--remap-path-prefix` للجذر والمستودع وrustup، ويستخدم `crate/bin`ersion الصحيح و`cargo xwin` على غير Windows؛ الـ exe الناتج لا يحمل مسارات مجلد المستخدم.
+- حل مسار التنزيل انتقل إلى دالة نقية `arke_mkb::share_routes::resolve_download` مع اختبارات (ملف داخل، مفقود، مجلد، رابط رمزي يخرج → Forbidden، رابط داخلي مسموح) ويستدعيها السيرفر.
+- ملاحظة: أسماء نوافذ النظام (`ArkeWindow` …) بقيت كما هي لأنها جزء من API التكامل الموثق (`docs/integration.md`)؛ تغييرها يحتاج خطة توافق منفصلة.
+
 ## 0.15.4 — 2026-12-19
 
 ### التراجع وأخطاء البيانات

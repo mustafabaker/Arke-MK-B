@@ -140,3 +140,8 @@ git push mkb main
 - أمر undo_rule_move في لوحة الأوامر عبر workspace/commands/render/locales؛ rule_undo.last_move_index/undo_last_move مع 5 اختبارات (93 اختبارًا تمر في mkb بدون rules_plan).
 - RuleRun.target اختياري + تسجيله من watch_rules.
 - store: LOAD_REPORTER عبر set_load_reporter؛ init() يسجّل report_store_problem الذي يظهر إشعار خطأ مرة واحدة لكل رسالة.
+
+## تحديث 2026-12-19 (إصدار 0.15.5 — هوية ونظافة بناء)
+- arke.rc: ProductName/FileDescription/CompanyName = MK-B / MK-B Explorer / MK-B.
+- scripts/build-windows.sh مع RUSTFLAGS + --remap-path-prefix (root/cargo registry/rustup) و static CRT.
+- share_routes::resolve_download + اختباران جديدان (إجمالي 95 اختبارًا يمر بدون rules_plan) ومربوط بالسيرفر.
