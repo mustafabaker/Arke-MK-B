@@ -109,3 +109,7 @@ git push mkb main
 - التنفيذ: explorer/mkb.rs (ai_summarize_folder/ai_suggest_tags/ai_suggest_renames: thread + AppEvent::Notice)، mkb_actions.rs (ai_chat + http_post_json عبر arke_remote::http Session/WinHTTP، يقرأ ai.json + ai_key.txt من مجلد mkb).
 - إعداد الذكاء: %APPDATA%\Arke\mkb\ai.json: {"enabled":true,"provider":"open-code-go","base_url":"","model":"..."} + %APPDATA%\Arke\mkb\ai_key.txt للمفتاح.
 - المتبقي: صفحة الوسوم في الشريط الجانبي + tag: في البحث + البحث الموحد عبر التبويبات المفتوحة.
+
+## تحديث 2026-12-19 (التوثيق + الوصول السريع للموسوم)
+- MK-B.md: دليل كامل (المزايا، الملفات، البنية، الاختبارات، البناء).
+- palette_overlay: الملفات الموسومة تظهر في Ctrl+T بصيغة "name  #tag" واختيارها يفتح مجلدها.

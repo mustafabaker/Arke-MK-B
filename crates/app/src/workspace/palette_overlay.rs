@@ -130,6 +130,25 @@ impl Workspace {
                 Source::SavedSearch,
             );
         }
+        // MK-B tagged items as quick jumps: "name  #tag" opens the item's folder.
+        let tags = arke_mkb::tags::TagStore::load();
+        for tag in &tags.tags {
+            for stored in tags.paths_with_tag(&tag.name) {
+                let full = PathBuf::from(&stored);
+                let Some(parent) = full.parent() else {
+                    continue;
+                };
+                let name = full
+                    .file_name()
+                    .map_or_else(|| stored.clone(), |n| n.to_string_lossy().into_owned());
+                push(
+                    format!("{name}  #{}", tag.name),
+                    Some(crate::assets::Icon::Search),
+                    Target::Path(parent.to_path_buf()),
+                    Source::Tag,
+                );
+            }
+        }
         let shell = Arc::clone(&self.services.shell);
         let settings = SettingsStore::global(cx).read(cx).settings.clone();
         let command_rows = crate::commands::palette_order(&settings.recent_commands)
