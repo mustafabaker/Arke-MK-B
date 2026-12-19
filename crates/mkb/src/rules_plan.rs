@@ -77,6 +77,9 @@ pub fn plan(
     handled: &BTreeSet<PathBuf>,
     existing: &BTreeSet<String>,
 ) -> Vec<PlannedAction> {
+    if !store.confirmed {
+        return Vec::new();
+    }
     let blocked: BTreeSet<String> = handled
         .iter()
         .map(|path| key(path))
@@ -178,6 +181,7 @@ mod tests {
 
     fn store_of(rules: Vec<Rule>) -> RuleStore {
         RuleStore {
+            confirmed: true,
             rules,
             runs: Vec::new(),
         }
@@ -462,6 +466,30 @@ mod tests {
         assert_eq!(planned[0].action, RuleAction::Notify);
         assert_eq!(planned[0].target, None);
         assert_eq!(planned[0].source, PathBuf::from(r"C:\Downloads\a.pdf"));
+    }
+
+    #[test]
+    fn plan_does_nothing_until_confirmed() {
+        let mut store = store_of(vec![pdf_rule("ping", r"C:\Downloads", RuleAction::Notify)]);
+        store.confirmed = false;
+        let folder = Path::new(r"C:\Downloads");
+        let planned = plan(
+            &store,
+            folder,
+            &entries(&[("a.pdf", 1)]),
+            &BTreeSet::new(),
+            &BTreeSet::new(),
+        );
+        assert!(planned.is_empty(), "{planned:?}");
+        store.confirmed = true;
+        let planned = plan(
+            &store,
+            folder,
+            &entries(&[("a.pdf", 1)]),
+            &BTreeSet::new(),
+            &BTreeSet::new(),
+        );
+        assert_eq!(planned.len(), 1);
     }
 
     #[test]

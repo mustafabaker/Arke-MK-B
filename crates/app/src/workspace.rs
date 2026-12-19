@@ -799,6 +799,19 @@ impl Workspace {
         self.tabs[self.active].view()
     }
 
+    /// Shows a short message in the active pane: a notice, or the error toast.
+    pub(crate) fn show_notice(&mut self, text: String, is_error: bool, cx: &mut Context<Self>) {
+        let view = self.active_view().clone();
+        view.update(cx, |explorer, cx| {
+            if is_error {
+                explorer.error = Some(text);
+            } else {
+                explorer.notice.text = Some(text);
+            }
+            cx.notify();
+        });
+    }
+
     /// Tab and pane index of this `Explorer`.
     fn locate(&self, view: &Entity<Explorer>) -> Option<(usize, usize)> {
         self.tabs.iter().enumerate().find_map(|(t, tab)| {

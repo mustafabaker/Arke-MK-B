@@ -476,6 +476,12 @@ pub(crate) enum Action {
     },
     /// [`Request::FreshRedraw`]
     FreshRedraw,
+    /// Show a short message in the last used window (posted by a background worker).
+    Notice {
+        /// Show as the error toast instead of a plain notice.
+        error: bool,
+        text: String,
+    },
 }
 
 /// What a path is, as far as could be told in time.

@@ -91,8 +91,8 @@ impl Workspace {
         }
     }
 
-    /// Command palette: share the active folder over the local network (HTTP on port 53318;
-    /// `http://<this-ip>:53318/` lists the files), or stop sharing when it is already shared.
+    /// Command palette: share the active folder over the local network (`http://<ip>:53318/s/<token>/`),
+    /// or stop sharing when it is already shared. The link is copied to the clipboard and shown.
     pub(crate) fn share_folder(
         &mut self,
         _: &ShareFolder,
@@ -102,7 +102,16 @@ impl Workspace {
         let Some(dir) = self.active_view().read(cx).current_path().map(Path::to_path_buf) else {
             return;
         };
-        toggle_share(&dir);
+        match toggle_share(&dir) {
+            ShareResult::Started(url) => {
+                cx.write_to_clipboard(gpui::ClipboardItem::new_string(url.clone()));
+                self.show_notice(format!("المشاركة مفعّلة (نُسخ الرابط): {url}"), false, cx);
+            }
+            ShareResult::Stopped => {
+                self.show_notice("أُوقفت المشاركة".to_owned(), false, cx);
+            }
+            ShareResult::Failed(err) => self.show_notice(err, true, cx),
+        }
     }
 
     /// Command palette: cloud AI summary of the active folder (names only, background thread).
@@ -378,8 +387,16 @@ fn share_slot() -> &'static Mutex<Option<ActiveShare>> {
     SHARE.get_or_init(|| Mutex::new(None))
 }
 
-/// Stops the current share; when `dir` is a different folder, starts sharing it instead.
-fn toggle_share(dir: &Path) {
+/// What one `share_folder` command did, for the message shown in the window.
+enum ShareResult {
+    Started(String),
+    Stopped,
+    Failed(String),
+}
+
+/// Stops the current share (that is `Stopped` when it was the same folder); otherwise starts
+/// sharing `dir`, or fails with an Arabic message when the port can't be opened.
+fn toggle_share(dir: &Path) -> ShareResult {
     let mut guard = share_slot()
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -387,14 +404,16 @@ fn toggle_share(dir: &Path) {
         active.stop.store(true, Ordering::SeqCst);
         log::info!("MK-B: share stopped: {}", active.url);
         if active.dir == dir && !active.expired.load(Ordering::SeqCst) {
-            return;
+            return ShareResult::Stopped;
         }
     }
     let listener = match TcpListener::bind(("0.0.0.0", SHARE_PORT)) {
         Ok(listener) => listener,
         Err(err) => {
             log::warn!("MK-B: cannot share (port {SHARE_PORT}): {err}");
-            return;
+            return ShareResult::Failed(format!(
+                "تعذّر فتح المنفذ {SHARE_PORT} للمشاركة (قد يكون مستخدمًا): {err}"
+            ));
         }
     };
     let _ = listener.set_nonblocking(true);
@@ -459,12 +478,14 @@ fn toggle_share(dir: &Path) {
                 }
             }
         });
+    let shown = url.clone();
     *guard = Some(ActiveShare {
         dir: dir.to_path_buf(),
         url,
         stop,
         expired,
     });
+    ShareResult::Started(shown)
 }
 
 /// This machine's address on the network the default route goes out through (no packet is sent).
@@ -627,12 +648,46 @@ fn write_page(
 fn watch_rules() {
     let mut handled: BTreeSet<PathBuf> = BTreeSet::new();
     let mut known_folders: BTreeSet<String> = BTreeSet::new();
+    let mut warned_unconfirmed = false;
+    let mut warned_unreadable: Option<String> = None;
     loop {
         std::thread::sleep(Duration::from_secs(12));
-        let store = RuleStore::load();
+        let rules_path = arke_mkb::data_dir().join(RuleStore::FILE_NAME);
+        let mut store = match arke_mkb::store::load_json_checked::<RuleStore>(&rules_path) {
+            Ok(store) => {
+                warned_unreadable = None;
+                store
+            }
+            Err(err) => {
+                if warned_unreadable.as_deref() != Some(err.as_str()) {
+                    log::warn!("MK-B: rules.json unreadable: {err}");
+                    crate::api_host::post_notice(
+                        true,
+                        format!("MK-B: تعذّر قراءة rules.json: {err}"),
+                    );
+                    warned_unreadable = Some(err);
+                }
+                continue;
+            }
+        };
         if !store.rules.iter().any(|rule| rule.enabled) {
             continue;
         }
+        if !store.confirmed {
+            if !warned_unconfirmed {
+                warned_unconfirmed = true;
+                log::warn!(
+                    "MK-B: rules are not confirmed; add \"confirmed\": true to rules.json to run them"
+                );
+                crate::api_host::post_notice(
+                    false,
+                    "قواعد MK-B متوقفة: أضف \"confirmed\": true في rules.json لتشغيلها".to_owned(),
+                );
+            }
+            continue;
+        }
+        warned_unconfirmed = false;
+        let mut dirty = false;
         for folder in rule_folders(&store) {
             let folder_key = folder.to_string_lossy().to_lowercase();
             let Ok(listing) = std::fs::read_dir(&folder) else {
@@ -659,7 +714,6 @@ fn watch_rules() {
             if planned.is_empty() {
                 continue;
             }
-            let mut store = RuleStore::load();
             for action in planned {
                 let status = carry_out(&action.action, &action.source, action.target.as_deref());
                 store.log_run(RuleRun {
@@ -669,6 +723,7 @@ fn watch_rules() {
                     status: status.to_owned(),
                     at: unix_now(),
                 });
+                dirty = true;
                 // A failed move or tag is retried on the next tick; only a run
                 // that finished (done, skipped or notified) is marked handled.
                 if status != "failed" {
@@ -678,9 +733,9 @@ fn watch_rules() {
                     }
                 }
             }
-            if let Err(err) = store.save() {
-                log::warn!("MK-B: saving rules failed: {err}");
-            }
+        }
+        if dirty && let Err(err) = store.save() {
+            log::warn!("MK-B: saving rules failed: {err}");
         }
     }
 }
@@ -754,6 +809,11 @@ fn carry_out(action: &RuleAction, source: &Path, target: Option<&Path>) -> &'sta
         }
         RuleAction::Notify => {
             log::info!("MK-B rule: {}", source.display());
+            let name = source.file_name().map_or_else(
+                || source.display().to_string(),
+                |name| name.to_string_lossy().into_owned(),
+            );
+            crate::api_host::post_notice(false, format!("MK-B: ملف جديد: {name}"));
             "notified"
         }
     }

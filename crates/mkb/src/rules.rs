@@ -115,6 +115,10 @@ pub struct RuleRun {
 /// All rules plus the recent run log, kept in `rules.json`.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct RuleStore {
+    /// The user agreed to automatic rules (`"confirmed": true` in `rules.json`); without it
+    /// nothing runs.
+    #[serde(default)]
+    pub confirmed: bool,
     /// The configured rules, in the order they were added.
     pub rules: Vec<Rule>,
     /// Recent runs, oldest first; capped at [`RuleStore::MAX_RUNS`] entries.
@@ -390,6 +394,8 @@ mod tests {
         let path = dir.path().join(RuleStore::FILE_NAME);
 
         let mut store = RuleStore::default();
+        assert!(!store.confirmed);
+        store.confirmed = true;
         assert!(store.add(rule(
             "invoices",
             "C:\\Downloads",
@@ -403,11 +409,27 @@ mod tests {
         store.save_to(&path).unwrap();
 
         let loaded = RuleStore::load_from(&path);
+        assert!(loaded.confirmed);
         assert_eq!(loaded.rules, store.rules);
         assert_eq!(loaded.runs, store.runs);
 
         // A missing file loads as an empty store.
         let missing = RuleStore::load_from(&dir.path().join("nope.json"));
         assert!(missing.rules.is_empty() && missing.runs.is_empty());
+    }
+
+    #[test]
+    fn confirmed_is_off_unless_the_file_says_so() {
+        let old: RuleStore =
+            serde_json::from_str(r#"{"rules":[],"runs":[]}"#).unwrap();
+        assert!(!old.confirmed);
+        let json = serde_json::to_string(&RuleStore {
+            confirmed: true,
+            ..RuleStore::default()
+        })
+        .unwrap();
+        assert!(json.contains("\"confirmed\":true"), "{json}");
+        let back: RuleStore = serde_json::from_str(&json).unwrap();
+        assert!(back.confirmed);
     }
 }

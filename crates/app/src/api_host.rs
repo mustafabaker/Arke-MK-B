@@ -1,7 +1,7 @@
 //! Where the integration API (`api.rs`) meets the app: requests sent to a window or the
 //! resident pipe, and `arke.exe --api` on the command line.
 
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
 use arke_core::takeover::Target;
@@ -13,12 +13,27 @@ use crate::open_request::{open_fresh, open_target};
 use crate::workspace::Workspace;
 use crate::{api, bench_index, commands, instance, platform};
 
+/// UI actions posted from workers after startup (the rules watcher's notices).
+static UI_ACTIONS: OnceLock<flume::Sender<api::Action>> = OnceLock::new();
+
+/// Queues an action for the UI thread; false before the app's UI loop starts.
+fn post_ui(action: api::Action) -> bool {
+    UI_ACTIONS.get().is_some_and(|tx| tx.send(action).is_ok())
+}
+
+/// Shows a short notice in the last used window from any thread; false when no window is open
+/// (the caller logs it instead).
+pub(crate) fn post_notice(error: bool, text: String) -> bool {
+    post_ui(api::Action::Notice { error, text })
+}
+
 /// The integration API (`api.rs`): requests sent to any window as `WM_COPYDATA` are answered in its
 /// window procedure, and those from `arke.exe --api` on the resident pipe thread; both queue their
 /// `open` and `run` here, for the UI thread. Returns the queue for the pipe.
 pub(crate) fn start_api(cx: &mut App, services: &Services) -> flume::Sender<api::Action> {
     let (tx, rx) = flume::unbounded::<api::Action>();
     let queue = tx.clone();
+    let _ = UI_ACTIONS.set(tx.clone());
     platform::sys::serve_window_requests(move |hwnd, request| {
         Some(api::serve(request, api::Target::Window(hwnd), &queue))
     });
@@ -53,6 +68,15 @@ fn api_window(cx: &App, target: api::Target) -> Option<gpui::WindowHandle<Worksp
 fn apply_api(cx: &mut App, services: &Services, action: api::Action) {
     match action {
         api::Action::FreshRedraw => crate::fresh_redraw::run(cx),
+        api::Action::Notice { error, text } => {
+            let Some(host) = last_window(cx) else {
+                log::info!("MK-B notice ({error}): {text}");
+                return;
+            };
+            let _ = host.update(cx, |workspace, _window, cx| {
+                workspace.show_notice(text.clone(), error, cx);
+            });
+        }
         api::Action::Open {
             target,
             path,
