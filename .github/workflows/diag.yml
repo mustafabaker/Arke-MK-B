@@ -1,0 +1,16 @@
+name: diag
+on:
+  push:
+    paths:
+      - .github/workflows/diag.yml
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo linux-ok && uname -a
+  windows:
+    runs-on: windows-latest
+    steps:
+      - run: echo windows-ok
