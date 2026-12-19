@@ -170,6 +170,13 @@ pub(crate) fn bind_keys(cx: &mut App) {
         KeyBinding::new("ctrl-b", ToggleSidebar, ctx),
         KeyBinding::new("f6", sidebar_keys::FocusNextRegion, ctx),
         KeyBinding::new("shift-f6", sidebar_keys::FocusPrevRegion, ctx),
+        // MK-B commands: Ctrl+Alt+letter, unused by upstream Arke.
+        KeyBinding::new("ctrl-alt-o", OpenInOpenCode, ctx),
+        KeyBinding::new("ctrl-alt-s", SaveSearch, ctx),
+        KeyBinding::new("ctrl-alt-m", ShareFolder, ctx),
+        KeyBinding::new("ctrl-alt-l", AiSummarize, ctx),
+        KeyBinding::new("ctrl-alt-t", AiSuggestTags, ctx),
+        KeyBinding::new("ctrl-alt-r", AiSuggestRenames, ctx),
     ]);
     sidebar_keys::bind_keys(cx);
     // Shift+Alt with the arrows moves a favorite or a pinned command, as a drag does (#836).
@@ -453,6 +460,9 @@ pub(crate) struct Workspace {
     opener_run: Option<(u64, u64)>,
     /// The Ctrl+T palette, open or fading out.
     pub(crate) palette: PaletteOverlay,
+    /// MK-B: while the palette picks the folder for a new split side, the tab to split and the
+    /// pane that asked (`palette_overlay::pick_folder_for_split`).
+    pub(crate) split_from: Option<(usize, usize)>,
     /// The network sign-in dialog and the archive password dialog (`dialogs.rs` keeps them).
     dialogs: dialogs::Dialogs,
     /// The Workspaces panel and the saved workspace this window shows (`saved.rs` keeps it).
@@ -700,6 +710,7 @@ impl Workspace {
             tab_flash: None,
             opener_run: None,
             palette: PaletteOverlay::default(),
+            split_from: None,
             dialogs: dialogs::Dialogs::default(),
             saved: saved::Saved::new(),
             pages: pages::Pages::default(),

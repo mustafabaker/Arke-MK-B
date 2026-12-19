@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use arke_core::NavKind;
 use gpui::{Context, Entity, Window};
 
-use super::{Workspace, home, sidebar};
+use super::{Workspace, sidebar};
 use crate::explorer::{Explorer, ExplorerEvent};
 use crate::net_dialog::NetDialogKind;
 use crate::settings::SettingsStore;
@@ -209,11 +209,9 @@ impl Workspace {
                 if self.tabs[tab_ix].is_split() {
                     self.unsplit(tab_ix, pane_ix, window, cx);
                 } else {
-                    let path = source
-                        .read(cx)
-                        .display_path()
-                        .map_or_else(home, Path::to_path_buf);
-                    self.split(tab_ix, path, window, cx);
+                    // MK-B: ask which folder the new side shows instead of duplicating this one.
+                    let _ = &source;
+                    self.pick_folder_for_split(tab_ix, pane_ix, window, cx);
                 }
             }
             ExplorerEvent::Activated => self.activate_pane(tab_ix, pane_ix, window, cx),

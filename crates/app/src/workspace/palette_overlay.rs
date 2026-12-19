@@ -41,6 +41,25 @@ impl Workspace {
         }
     }
 
+    /// MK-B: a tab that isn't split asks which folder the new side should show: the Ctrl+T
+    /// palette opens, and choosing a folder (or typing a path) splits the tab with it in the
+    /// other side, leaving the current folder where it is. Esc leaves the tab as it was.
+    pub(super) fn pick_folder_for_split(
+        &mut self,
+        tab_ix: usize,
+        pane_ix: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.tabs.get(tab_ix).is_none_or(|tab| tab.is_split()) {
+            return;
+        }
+        self.show_palette(false, window, cx);
+        if self.palette.open.is_some() {
+            self.split_from = Some((tab_ix, pane_ix));
+        }
+    }
+
     /// Runs a command from the palette: the box closes first, so it runs where focus returns to
     /// (the active pane).
     fn run_command(id: &str, window: &mut Window, cx: &mut App) {
@@ -66,6 +85,8 @@ impl Workspace {
         if self.palette.open.is_some() {
             return;
         }
+        // A fresh palette isn't picking a split folder unless pick_folder_for_split sets it after.
+        self.split_from = None;
         let current = self.current_dir(cx);
         let mut candidates: Vec<Candidate> = Vec::new();
         let mut push =
@@ -181,6 +202,7 @@ impl Workspace {
 
     /// Dismissed (Escape, clicking outside): the palette fades out.
     pub(super) fn dismiss_palette(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.split_from = None;
         if let Some((palette, _)) = self.palette.open.take() {
             crate::motion::Leaving::start(self, palette, |this| &mut this.palette.closing, cx);
         }
@@ -219,8 +241,10 @@ impl Workspace {
             return;
         };
         self.close_palette(window, cx);
+        // MK-B: the palette was opened by Split to pick the new side's folder.
+        let split_from = self.split_from.take();
         let path = match target {
-            Target::Tab(ix) if !split => {
+            Target::Tab(ix) if !split && split_from.is_none() => {
                 self.activate(*ix, window, cx);
                 return;
             }
@@ -276,6 +300,10 @@ impl Workspace {
             }
         };
 
+        if let Some((tab_ix, from_pane)) = split_from {
+            self.open_in_split(tab_ix, from_pane, path, window, cx);
+            return;
+        }
         if *split {
             let tab_ix = self.active;
             let from_pane = self.tabs[tab_ix].active_pane;

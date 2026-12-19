@@ -145,30 +145,40 @@ pub(crate) static COMMANDS: &[Command] = &[
     command!(
         "open_in_opencode",
         WORKSPACE,
-        [],
+        ["ctrl-alt-o"],
         crate::workspace::OpenInOpenCode
     ),
     // MK-B: remember the active pane's filter/search text as a saved search (`mkb_actions.rs`).
     command!(
         "save_search",
         WORKSPACE,
-        [],
+        ["ctrl-alt-s"],
         crate::workspace::SaveSearch
     ),
     // MK-B: share the active folder over the local network (HTTP 53318), or stop sharing.
-    command!("share_folder", WORKSPACE, [], crate::workspace::ShareFolder),
+    command!(
+        "share_folder",
+        WORKSPACE,
+        ["ctrl-alt-m"],
+        crate::workspace::ShareFolder
+    ),
     // MK-B: cloud AI commands (file names only; the answers show as notices).
-    command!("ai_summarize", WORKSPACE, [], crate::workspace::AiSummarize),
+    command!(
+        "ai_summarize",
+        WORKSPACE,
+        ["ctrl-alt-l"],
+        crate::workspace::AiSummarize
+    ),
     command!(
         "ai_suggest_tags",
         WORKSPACE,
-        [],
+        ["ctrl-alt-t"],
         crate::workspace::AiSuggestTags
     ),
     command!(
         "ai_suggest_renames",
         WORKSPACE,
-        [],
+        ["ctrl-alt-r"],
         crate::workspace::AiSuggestRenames
     ),
     command!(
