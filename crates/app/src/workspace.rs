@@ -105,6 +105,8 @@ actions!(
         /// A terminal in the current folder, as the menu's "Open in Terminal" with nothing
         /// selected (#632).
         OpenTerminal,
+        /// MK-B: opens the current folder in OpenCode (`mkb_actions.rs`).
+        OpenInOpenCode,
         /// Ctrl+N: another Arke window, on the folder of this tab.
         NewWindow,
         OpenPalette,

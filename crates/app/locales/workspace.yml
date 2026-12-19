@@ -2064,6 +2064,9 @@ cmd.duplicate_tab:
   it: Duplica scheda
   pl: Duplikuj kartę
   uk: Дублювати вкладку
+cmd.open_in_opencode:
+  en: Open folder in OpenCode
+  ar: "فتح المجلد في OpenCode"
 cmd.open_terminal:
   en: Open in Terminal
   ar: "فتح في الطرفية"

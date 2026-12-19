@@ -141,6 +141,13 @@ pub(crate) static COMMANDS: &[Command] = &[
         [],
         crate::workspace::OpenTerminal
     ),
+    // MK-B: open the active folder in OpenCode (`mkb_actions.rs`).
+    command!(
+        "open_in_opencode",
+        WORKSPACE,
+        [],
+        crate::workspace::OpenInOpenCode
+    ),
     command!(
         "new_window",
         WORKSPACE,

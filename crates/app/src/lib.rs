@@ -84,6 +84,7 @@ mod cli;
 mod cloud_places;
 mod commands;
 mod crashlog;
+mod mkb_actions;
 #[cfg(feature = "demo-devices")]
 mod demo_phone;
 mod disk_turns;
@@ -211,6 +212,7 @@ pub(crate) const INDEXD_ARG: &str = "--indexd";
 /// this). Returns the process's exit code.
 pub fn run() -> std::process::ExitCode {
     text_input::set_edit_labels(edit_label);
+    mkb_actions::init();
     let args = text_args();
     // Started by the system's permission prompt (Linux's `pkexec`), the program is only the
     // helper that runs an operation as administrator, before anything else is read or started.

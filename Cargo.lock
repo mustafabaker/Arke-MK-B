@@ -342,6 +342,7 @@ dependencies = [
  "arke-core",
  "arke-indexd",
  "arke-lang",
+ "arke-mkb",
  "arke-notes",
  "arke-platform",
  "arke-remote",
