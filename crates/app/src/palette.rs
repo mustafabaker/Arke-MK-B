@@ -60,6 +60,10 @@ pub(crate) enum Target {
     Command(&'static str),
     /// Run a saved MK-B search by name in the active pane (`saved_searches.json`)
     SavedSearch(String),
+    /// MK-B: put a tag on the active pane's selected items, creating the tag on first use
+    TagSelection(String),
+    /// MK-B: take a tag off the active pane's selected items
+    UntagSelection(String),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -71,6 +75,7 @@ pub(crate) enum Source {
     Place,
     Workspace,
     SavedSearch,
+    Tag,
     Command,
 }
 
@@ -223,6 +228,38 @@ impl LocationPalette {
                 highlights: Vec::new(),
                 shortcut: None,
             });
+        } else if let Some(tag) = query
+            .strip_prefix("!#")
+            .map(str::trim)
+            .filter(|tag| !tag.is_empty())
+        {
+            // MK-B: `!#name` takes the tag off the selected items.
+            rows.push(Row {
+                candidate: Candidate {
+                    label: query.to_owned(),
+                    icon: None,
+                    target: Target::UntagSelection(tag.to_owned()),
+                    source: Source::Tag,
+                },
+                highlights: Vec::new(),
+                shortcut: None,
+            });
+        } else if let Some(tag) = query
+            .strip_prefix('#')
+            .map(str::trim)
+            .filter(|tag| !tag.is_empty())
+        {
+            // MK-B: `#name` puts the tag on the selected items, creating it on first use.
+            rows.push(Row {
+                candidate: Candidate {
+                    label: query.to_owned(),
+                    icon: None,
+                    target: Target::TagSelection(tag.to_owned()),
+                    source: Source::Tag,
+                },
+                highlights: Vec::new(),
+                shortcut: None,
+            });
         } else if let Some(page) = crate::settings::SettingsStore::global(cx)
             .read(cx)
             .settings
@@ -302,6 +339,7 @@ impl LocationPalette {
             Source::Place => (Icon::Drive, t!("palette.place")),
             Source::Workspace => (Icon::Workspaces, t!("palette.workspace")),
             Source::SavedSearch => (Icon::Search, t!("palette.saved_search")),
+            Source::Tag => (Icon::Plus, t!("palette.tag")),
             Source::Command => (Icon::Menu, std::borrow::Cow::Borrowed("")),
         };
         // Commands show their key where the others show what kind of place they are.

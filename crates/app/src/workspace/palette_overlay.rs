@@ -233,6 +233,24 @@ impl Workspace {
                 }
                 return;
             }
+            Target::TagSelection(tag) => {
+                // MK-B: `#name` in the palette tags the selected items of the active pane.
+                let view = self.active_view().clone();
+                view.update(cx, |explorer, _| {
+                    let count = explorer.assign_tag_to_selection(tag);
+                    log::info!("MK-B: tagged {count} item(s) with #{tag}");
+                });
+                return;
+            }
+            Target::UntagSelection(tag) => {
+                // MK-B: `!#name` in the palette takes the tag off the selected items.
+                let view = self.active_view().clone();
+                view.update(cx, |explorer, _| {
+                    let count = explorer.unassign_tag_from_selection(tag);
+                    log::info!("MK-B: removed #{tag} from {count} item(s)");
+                });
+                return;
+            }
             Target::Command(id) => {
                 Self::run_command(id, window, cx);
                 return;

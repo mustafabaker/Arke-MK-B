@@ -1240,6 +1240,9 @@ sidebar.forget_share:
 palette.saved_search:
   en: Saved search
   ar: "بحث محفوظ"
+palette.tag:
+  en: "Tag (#name tags, !#name untags the selection)"
+  ar: "وسم (#اسم للوسم، !#اسم للإزالة)"
 palette.workspace:
   en: Workspace
   ar: "مساحة العمل"
