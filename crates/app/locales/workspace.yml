@@ -1237,6 +1237,9 @@ sidebar.forget_share:
   it: Rimuovi da questo elenco
   pl: Usuń z tej listy
   uk: Вилучити з цього списку
+palette.saved_search:
+  en: Saved search
+  ar: "بحث محفوظ"
 palette.workspace:
   en: Workspace
   ar: "مساحة العمل"
@@ -2067,6 +2070,9 @@ cmd.duplicate_tab:
 cmd.open_in_opencode:
   en: Open folder in OpenCode
   ar: "فتح المجلد في OpenCode"
+cmd.save_search:
+  en: Save current search
+  ar: "حفظ البحث الحالي"
 cmd.open_terminal:
   en: Open in Terminal
   ar: "فتح في الطرفية"

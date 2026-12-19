@@ -6,7 +6,7 @@ use std::process::Command;
 
 use gpui::{Context, Window};
 
-use crate::workspace::{OpenInOpenCode, Workspace};
+use crate::workspace::{OpenInOpenCode, SaveSearch, Workspace};
 
 /// Creates the MK-B data folder (`%APPDATA%\Arke\mkb`) where the JSON stores live.
 pub(crate) fn init() {
@@ -27,6 +27,28 @@ impl Workspace {
         };
         if let Err(err) = launch_opencode(&dir) {
             log::warn!("open in OpenCode failed: {err}");
+        }
+    }
+
+    /// Command palette: remember the active pane's filter/search text as a saved search, so the
+    /// Ctrl+T palette lists it and runs it again in one selection. The name is the query text.
+    pub(crate) fn save_search(
+        &mut self,
+        _: &SaveSearch,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let view = self.active_view().clone();
+        let (query, scope) = {
+            let explorer = view.read(cx);
+            (explorer.current_search_query(), explorer.current_search_scope())
+        };
+        if query.is_empty() {
+            return;
+        }
+        let mut store = arke_mkb::saved::SavedSearches::load();
+        if store.add(&query, &query, scope) && store.save().is_ok() {
+            log::info!("MK-B: saved search {query:?} ({scope})");
         }
     }
 }

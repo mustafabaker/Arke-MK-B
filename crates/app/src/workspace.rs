@@ -107,6 +107,8 @@ actions!(
         OpenTerminal,
         /// MK-B: opens the current folder in OpenCode (`mkb_actions.rs`).
         OpenInOpenCode,
+        /// MK-B: remembers the active pane's filter/search text as a saved search.
+        SaveSearch,
         /// Ctrl+N: another Arke window, on the folder of this tab.
         NewWindow,
         OpenPalette,

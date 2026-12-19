@@ -132,6 +132,7 @@ impl Render for Workspace {
                 view.update(cx, |e, _| e.open_terminal(&[]));
             }))
             .on_action(cx.listener(Self::open_in_opencode))
+            .on_action(cx.listener(Self::save_search))
             .on_action(cx.listener(Self::new_window))
             .on_action(cx.listener(Self::toggle_sidebar))
             .on_action(cx.listener(Self::edit_layout))

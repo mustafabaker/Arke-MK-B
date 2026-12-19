@@ -25,6 +25,7 @@ mod menu;
 pub(crate) use menu::{ContextMenu as ContextMenuForTest, MenuEntry as MenuEntryForTest};
 pub(crate) mod ahead;
 mod asked_sizes;
+mod mkb;
 mod bar_layout;
 mod bin_ask;
 mod checks;

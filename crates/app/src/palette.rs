@@ -58,6 +58,8 @@ pub(crate) enum Target {
     Workspace(String),
     /// Run a command (`commands.rs` id)
     Command(&'static str),
+    /// Run a saved MK-B search by name in the active pane (`saved_searches.json`)
+    SavedSearch(String),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -68,6 +70,7 @@ pub(crate) enum Source {
     Recent,
     Place,
     Workspace,
+    SavedSearch,
     Command,
 }
 
@@ -298,6 +301,7 @@ impl LocationPalette {
             Source::Recent => (Icon::Refresh, t!("palette.recent")),
             Source::Place => (Icon::Drive, t!("palette.place")),
             Source::Workspace => (Icon::Workspaces, t!("palette.workspace")),
+            Source::SavedSearch => (Icon::Search, t!("palette.saved_search")),
             Source::Command => (Icon::Menu, std::borrow::Cow::Borrowed("")),
         };
         // Commands show their key where the others show what kind of place they are.

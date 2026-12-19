@@ -148,6 +148,13 @@ pub(crate) static COMMANDS: &[Command] = &[
         [],
         crate::workspace::OpenInOpenCode
     ),
+    // MK-B: remember the active pane's filter/search text as a saved search (`mkb_actions.rs`).
+    command!(
+        "save_search",
+        WORKSPACE,
+        [],
+        crate::workspace::SaveSearch
+    ),
     command!(
         "new_window",
         WORKSPACE,

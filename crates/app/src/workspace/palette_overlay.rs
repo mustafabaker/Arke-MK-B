@@ -121,6 +121,15 @@ impl Workspace {
                 Source::Workspace,
             );
         }
+        // MK-B saved searches, the same way: shown once their name is typed.
+        for saved in arke_mkb::saved::SavedSearches::load().all().to_vec() {
+            push(
+                saved.name.clone(),
+                None,
+                Target::SavedSearch(saved.name),
+                Source::SavedSearch,
+            );
+        }
         let shell = Arc::clone(&self.services.shell);
         let settings = SettingsStore::global(cx).read(cx).settings.clone();
         let command_rows = crate::commands::palette_order(&settings.recent_commands)
@@ -211,6 +220,17 @@ impl Workspace {
             }
             Target::Workspace(name) => {
                 self.open_saved_workspace(name, window, cx);
+                return;
+            }
+            Target::SavedSearch(name) => {
+                // MK-B: type the saved query into the active pane's box and search its scope.
+                let saved = arke_mkb::saved::SavedSearches::load().get(name).cloned();
+                if let Some(saved) = saved {
+                    let view = self.active_view().clone();
+                    view.update(cx, |explorer, cx| {
+                        explorer.run_saved_search(&saved.query, &saved.scope, window, cx);
+                    });
+                }
                 return;
             }
             Target::Command(id) => {
