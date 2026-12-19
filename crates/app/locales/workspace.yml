@@ -2079,6 +2079,15 @@ cmd.save_search:
 cmd.share_folder:
   en: Share this folder on the local network (or stop sharing)
   ar: "مشاركة المجلد على الشبكة المحلية (أو إيقاف المشاركة)"
+cmd.ai_summarize:
+  en: "AI: summarize this folder"
+  ar: "الذكاء: لخّص هذا المجلد"
+cmd.ai_suggest_tags:
+  en: "AI: suggest tags for the selection"
+  ar: "الذكاء: اقترح وسوماً للمحدد"
+cmd.ai_suggest_renames:
+  en: "AI: suggest cleaner names for the selection"
+  ar: "الذكاء: اقترح أسماء منظمة للمحدد"
 cmd.open_terminal:
   en: Open in Terminal
   ar: "فتح في الطرفية"

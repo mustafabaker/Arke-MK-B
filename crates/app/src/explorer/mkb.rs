@@ -4,8 +4,8 @@
 
 use gpui::{Context, Window};
 
-use super::Explorer;
 use super::scope::Scope;
+use super::{AppEvent, Explorer};
 
 impl Explorer {
     /// Puts `query` in the filter/search box and searches in `scope`: `"folder"` in the folder
@@ -82,6 +82,108 @@ impl Explorer {
             log::warn!("MK-B: saving tags failed: {err}");
         }
         removed
+    }
+
+    /// Cloud AI: asks for a short summary of this folder from its name and file names only (no
+    /// file contents); the answer comes back as a notice. Runs on a background thread.
+    pub(crate) fn ai_summarize_folder(&mut self) {
+        let Some(dir) = self.current_path().map(std::path::Path::to_path_buf) else {
+            return;
+        };
+        let mut names: Vec<String> = Vec::new();
+        if let Ok(listing) = std::fs::read_dir(&dir) {
+            for item in listing.flatten() {
+                names.push(item.file_name().to_string_lossy().into_owned());
+                if names.len() >= 250 {
+                    break;
+                }
+            }
+        }
+        let folder_name = dir.file_name().map_or_else(
+            || dir.display().to_string(),
+            |name| name.to_string_lossy().into_owned(),
+        );
+        let tx = self.events_tx.clone();
+        std::thread::spawn(move || {
+            let (system, user) =
+                arke_mkb::ai_prompts::summarize_folder_messages(&folder_name, &names, 200);
+            let event = match crate::mkb_actions::ai_chat(&system, &user) {
+                Ok(answer) => AppEvent::Notice(Ok(format!("ملخص «{folder_name}»: {answer}"))),
+                Err(err) => AppEvent::Notice(Err(format!("تعذّر الذكاء: {err}"))),
+            };
+            let _ = tx.send(event);
+        });
+    }
+
+    /// Cloud AI: asks for tag suggestions for the selected items (names only) and shows them as
+    /// a notice; nothing is tagged without the user running `#tag` in the palette.
+    pub(crate) fn ai_suggest_tags(&mut self) {
+        let names: Vec<String> = self
+            .menu_targets()
+            .iter()
+            .filter_map(|(path, _)| path.file_name().map(|n| n.to_string_lossy().into_owned()))
+            .collect();
+        if names.is_empty() {
+            return;
+        }
+        let existing: Vec<String> = arke_mkb::tags::TagStore::load()
+            .tags
+            .into_iter()
+            .map(|tag| tag.name)
+            .collect();
+        let tx = self.events_tx.clone();
+        std::thread::spawn(move || {
+            let (system, user) =
+                arke_mkb::ai_prompts::suggest_tags_messages(&names, &existing);
+            let event = match crate::mkb_actions::ai_chat(&system, &user) {
+                Ok(answer) => {
+                    let tags = arke_mkb::ai_prompts::parse_tag_suggestions(&answer);
+                    if tags.is_empty() {
+                        AppEvent::Notice(Err("لم يقترح الذكاء وسوماً مفهومة".to_owned()))
+                    } else {
+                        let list: Vec<String> = tags.iter().map(|tag| format!("#{tag}")).collect();
+                        AppEvent::Notice(Ok(format!("وسوم مقترحة: {}", list.join("  "))))
+                    }
+                }
+                Err(err) => AppEvent::Notice(Err(format!("تعذّر الذكاء: {err}"))),
+            };
+            let _ = tx.send(event);
+        });
+    }
+
+    /// Cloud AI: asks for cleaner names for the selected files (names only) and shows the
+    /// suggestions as a notice; nothing is renamed without the user.
+    pub(crate) fn ai_suggest_renames(&mut self) {
+        let names: Vec<String> = self
+            .menu_targets()
+            .iter()
+            .filter(|(_, is_dir)| !*is_dir)
+            .filter_map(|(path, _)| path.file_name().map(|n| n.to_string_lossy().into_owned()))
+            .collect();
+        if names.is_empty() {
+            return;
+        }
+        let tx = self.events_tx.clone();
+        std::thread::spawn(move || {
+            let (system, user) = arke_mkb::ai_prompts::suggest_renames_messages(&names);
+            let event = match crate::mkb_actions::ai_chat(&system, &user) {
+                Ok(answer) => {
+                    let pairs = arke_mkb::ai_prompts::parse_rename_suggestions(&answer);
+                    if pairs.is_empty() {
+                        AppEvent::Notice(Err("لم يقترح الذكاء أسماء جديدة".to_owned()))
+                    } else {
+                        let lines: Vec<String> = pairs
+                            .iter()
+                            .take(6)
+                            .map(|(from, to)| format!("{from} ← {to}"))
+                            .collect();
+                        AppEvent::Notice(Ok(format!("أسماء مقترحة: {}", lines.join("   ·   "))))
+                    }
+                }
+                Err(err) => AppEvent::Notice(Err(format!("تعذّر الذكاء: {err}"))),
+            };
+            let _ = tx.send(event);
+        });
     }
 }
 

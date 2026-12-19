@@ -111,6 +111,12 @@ actions!(
         SaveSearch,
         /// MK-B: shares the active folder over the local network (HTTP 53318), or stops sharing.
         ShareFolder,
+        /// MK-B: cloud AI summary of the active folder (file names only).
+        AiSummarize,
+        /// MK-B: cloud AI tag suggestions for the selected items.
+        AiSuggestTags,
+        /// MK-B: cloud AI cleaner-name suggestions for the selected files.
+        AiSuggestRenames,
         /// Ctrl+N: another Arke window, on the folder of this tab.
         NewWindow,
         OpenPalette,

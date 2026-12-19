@@ -157,6 +157,20 @@ pub(crate) static COMMANDS: &[Command] = &[
     ),
     // MK-B: share the active folder over the local network (HTTP 53318), or stop sharing.
     command!("share_folder", WORKSPACE, [], crate::workspace::ShareFolder),
+    // MK-B: cloud AI commands (file names only; the answers show as notices).
+    command!("ai_summarize", WORKSPACE, [], crate::workspace::AiSummarize),
+    command!(
+        "ai_suggest_tags",
+        WORKSPACE,
+        [],
+        crate::workspace::AiSuggestTags
+    ),
+    command!(
+        "ai_suggest_renames",
+        WORKSPACE,
+        [],
+        crate::workspace::AiSuggestRenames
+    ),
     command!(
         "new_window",
         WORKSPACE,

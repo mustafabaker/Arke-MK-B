@@ -22,7 +22,10 @@ use arke_mkb::share::{SHARE_PORT, share_url};
 use arke_mkb::share_routes::{Route, ShareEntry, content_disposition, html_index, route};
 use arke_mkb::tags::TagStore;
 
-use crate::workspace::{OpenInOpenCode, SaveSearch, ShareFolder, Workspace};
+use crate::workspace::{
+    AiSuggestRenames, AiSuggestTags, AiSummarize, OpenInOpenCode, SaveSearch, ShareFolder,
+    Workspace,
+};
 
 /// Colours given to new tags in turn (`#rrggbb`).
 const TAG_COLORS: [&str; 8] = [
@@ -98,6 +101,116 @@ impl Workspace {
         };
         toggle_share(&dir);
     }
+
+    /// Command palette: cloud AI summary of the active folder (names only, background thread).
+    pub(crate) fn ai_summarize(
+        &mut self,
+        _: &AiSummarize,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let view = self.active_view().clone();
+        view.update(cx, |explorer, _| explorer.ai_summarize_folder());
+    }
+
+    /// Command palette: cloud AI tag suggestions for the selected items (as a notice).
+    pub(crate) fn ai_suggest_tags(
+        &mut self,
+        _: &AiSuggestTags,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let view = self.active_view().clone();
+        view.update(cx, |explorer, _| explorer.ai_suggest_tags());
+    }
+
+    /// Command palette: cloud AI cleaner-name suggestions for the selected files (as a notice).
+    pub(crate) fn ai_suggest_renames(
+        &mut self,
+        _: &AiSuggestRenames,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let view = self.active_view().clone();
+        view.update(cx, |explorer, _| explorer.ai_suggest_renames());
+    }
+}
+
+// ── Cloud AI (OpenAI-compatible chat completions) ───────────────────────────────────────────────
+
+/// Sends one chat request to the configured cloud AI (`%APPDATA%\Arke\mkb\ai.json` for provider,
+/// endpoint and model; `ai_key.txt` next to it for the API key) and returns the assistant's text
+/// or an Arabic error. Blocking: call from a worker thread.
+pub(crate) fn ai_chat(system: &str, user: &str) -> Result<String, String> {
+    let cfg = arke_mkb::ai::AiConfig::load();
+    if !cfg.is_ready() {
+        return Err(
+            "إعدادات الذكاء غير جاهزة: ai.json يحتاج enabled=true و model، والمفتاح في ai_key.txt"
+                .to_owned(),
+        );
+    }
+    let key = std::fs::read_to_string(arke_mkb::data_dir().join("ai_key.txt"))
+        .map(|text| text.trim().to_owned())
+        .unwrap_or_default();
+    if key.is_empty() {
+        return Err("مفتاح الذكاء غير موجود: ضع المفتاح في ai_key.txt داخل مجلد mkb".to_owned());
+    }
+    let body = arke_mkb::ai::chat_request(&cfg.model, system, user).to_string();
+    let session_id = arke_mkb::ai::claimed_session_id();
+    let headers = arke_mkb::ai::request_headers(cfg.provider, &key, Some(&session_id));
+    let (status, text) = http_post_json(&cfg.chat_endpoint(), &headers, &body)?;
+    let json: serde_json::Value = serde_json::from_str(&text)
+        .map_err(|_| format!("رد غير متوقع (HTTP {status}): {}", clip(&text)))?;
+    if !(200..300).contains(&status) {
+        let detail = arke_mkb::ai::extract_error(&json).unwrap_or_else(|| clip(&text));
+        return Err(format!("خطأ من المزود (HTTP {status}): {detail}"));
+    }
+    arke_mkb::ai::extract_text(&json).ok_or_else(|| "رد فارغ من المزود".to_owned())
+}
+
+/// First 300 characters of `text`, for error notices.
+fn clip(text: &str) -> String {
+    text.chars().take(300).collect()
+}
+
+/// POSTs `body` (UTF-8 JSON) to `url` with `headers` through WinHTTP and returns the status code
+/// and the response body as text. A response body over 2 MiB is cut.
+fn http_post_json(
+    url: &str,
+    headers: &[(String, String)],
+    body: &str,
+) -> Result<(u32, String), String> {
+    use arke_remote::http::{Session, error_text, split_url};
+
+    let url = split_url(url).ok_or_else(|| format!("عنوان غير صالح: {url}"))?;
+    let session = Session::open("Arke MK-B", None, 15_000).map_err(|err| error_text(&err))?;
+    let exchange = session
+        .exchange(&url, "POST")
+        .map_err(|err| error_text(&err))?;
+    let _ = exchange.no_redirects();
+    for (name, value) in headers {
+        exchange
+            .add_header(&format!("{name}: {value}"))
+            .map_err(|err| error_text(&err))?;
+    }
+    exchange
+        .send_bytes(body.as_bytes())
+        .map_err(|err| error_text(&err))?;
+    exchange.receive().map_err(|err| error_text(&err))?;
+    let status = exchange.status().unwrap_or(0);
+    let mut out: Vec<u8> = Vec::new();
+    let mut buffer = [0_u8; 65_536];
+    loop {
+        let read = exchange.read(&mut buffer).map_err(|err| error_text(&err))?;
+        if read == 0 {
+            break;
+        }
+        out.extend_from_slice(&buffer[..read]);
+        if out.len() >= 2 * 1024 * 1024 {
+            break;
+        }
+    }
+    Ok((status, String::from_utf8_lossy(&out).into_owned()))
 }
 
 // ── Open in OpenCode ────────────────────────────────────────────────────────────────────────────
