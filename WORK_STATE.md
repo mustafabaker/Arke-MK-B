@@ -69,3 +69,10 @@ git push mkb main
 - حُذف .github/workflows من المستودع لمنع إشعارات run failed (الأصل فيه 14 workflow تحتاج أسرار المشروع الأصلي).
 - GIT_TREE.md + tools/make-tree.ps1.
 - آخر commit مدفوع: 46f8dde7.
+
+## تحديث 2026-12-19 (مساءً) — البحث المحفوظ في الواجهة
+- أضيف أمر "حفظ البحث الحالي" (id: save_search) + عرض البحوث المحفوظة في لوحة Ctrl+T (Target::SavedSearch/Source::SavedSearch في palette.rs).
+- ملف جديد: `crates/app/src/explorer/mkb.rs` (run_saved_search, current_search_query, current_search_scope).
+- `mkb_actions.rs` فيه الآن open_in_opencode وsave_search.
+- تحقق عبر API: `arke.exe --api -` مع الأمر commands يُظهر open_in_opencode وsave_search.
+- البناء المثبت: 2026-12-19 11:57 (56.7 MB). commit: c6de0681.
