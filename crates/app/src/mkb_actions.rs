@@ -1,16 +1,49 @@
 //! MK-B: actions this build adds over upstream Arke. Kept in one file so upstream changes merge
 //! cleanly.
+//!
+//! - Command palette: open the active folder in OpenCode, save the current search, share the
+//!   active folder over the local network (HTTP, port 53318; the same command stops it).
+//! - Background: the rules watcher carries out `rules_plan` on new files (move / tag / notify).
 
+use std::collections::BTreeSet;
+use std::io::{Read, Write};
+use std::net::{IpAddr, TcpListener, TcpStream, UdpSocket};
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use gpui::{Context, Window};
 
-use crate::workspace::{OpenInOpenCode, SaveSearch, Workspace};
+use arke_mkb::rules::{RuleAction, RuleRun, RuleStore};
+use arke_mkb::rules_plan::plan;
+use arke_mkb::share::{SHARE_PORT, share_url};
+use arke_mkb::share_routes::{Route, ShareEntry, content_disposition, html_index, route};
+use arke_mkb::tags::TagStore;
+
+use crate::workspace::{OpenInOpenCode, SaveSearch, ShareFolder, Workspace};
+
+/// Colours given to new tags in turn (`#rrggbb`).
+const TAG_COLORS: [&str; 8] = [
+    "#f5a623", "#4a9eff", "#3ecf8e", "#e5484d", "#a78bfa", "#f472b6", "#14b8a6", "#f97316",
+];
 
 /// Creates the MK-B data folder (`%APPDATA%\Arke\mkb`) where the JSON stores live.
 pub(crate) fn init() {
     let _ = std::fs::create_dir_all(arke_mkb::data_dir());
+}
+
+/// Starts the background workers only the GUI process should run (the rules watcher); call once,
+/// just before the UI starts (not for `--api` / CLI runs).
+pub(crate) fn start_watchers() {
+    static STARTED: OnceLock<()> = OnceLock::new();
+    if STARTED.set(()).is_err() {
+        return;
+    }
+    let _ = std::thread::Builder::new()
+        .name("mkb-rules".to_owned())
+        .spawn(watch_rules);
 }
 
 impl Workspace {
@@ -51,7 +84,23 @@ impl Workspace {
             log::info!("MK-B: saved search {query:?} ({scope})");
         }
     }
+
+    /// Command palette: share the active folder over the local network (HTTP on port 53318;
+    /// `http://<this-ip>:53318/` lists the files), or stop sharing when it is already shared.
+    pub(crate) fn share_folder(
+        &mut self,
+        _: &ShareFolder,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(dir) = self.active_view().read(cx).current_path().map(Path::to_path_buf) else {
+            return;
+        };
+        toggle_share(&dir);
+    }
 }
+
+// ── Open in OpenCode ────────────────────────────────────────────────────────────────────────────
 
 /// Path of OpenCode's CLI: the desktop app's bundled `opencode-cli.exe` under this account's
 /// `%LOCALAPPDATA%`, or `opencode-cli.exe` on PATH when it isn't there.
@@ -87,4 +136,340 @@ fn launch_opencode(dir: &Path) -> std::io::Result<()> {
             .spawn()
             .map(|_| ()),
     }
+}
+
+// ── Local share (HTTP, port 53318) ──────────────────────────────────────────────────────────────
+
+/// The folder being shared right now, if any.
+struct ActiveShare {
+    dir: PathBuf,
+    url: String,
+    stop: Arc<AtomicBool>,
+}
+
+fn share_slot() -> &'static Mutex<Option<ActiveShare>> {
+    static SHARE: OnceLock<Mutex<Option<ActiveShare>>> = OnceLock::new();
+    SHARE.get_or_init(|| Mutex::new(None))
+}
+
+/// Stops the current share; when `dir` is a different folder, starts sharing it instead.
+fn toggle_share(dir: &Path) {
+    let mut guard = share_slot()
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some(active) = guard.take() {
+        active.stop.store(true, Ordering::SeqCst);
+        log::info!("MK-B: share stopped: {}", active.url);
+        if active.dir == dir {
+            return;
+        }
+    }
+    let listener = match TcpListener::bind(("0.0.0.0", SHARE_PORT)) {
+        Ok(listener) => listener,
+        Err(err) => {
+            log::warn!("MK-B: cannot share (port {SHARE_PORT}): {err}");
+            return;
+        }
+    };
+    let _ = listener.set_nonblocking(true);
+    let stop = Arc::new(AtomicBool::new(false));
+    let serving_dir = dir.to_path_buf();
+    let serving_stop = Arc::clone(&stop);
+    let _ = std::thread::Builder::new()
+        .name("mkb-share".to_owned())
+        .spawn(move || {
+            while !serving_stop.load(Ordering::SeqCst) {
+                match listener.accept() {
+                    Ok((stream, _)) => {
+                        let _ = serve_client(stream, &serving_dir);
+                    }
+                    Err(err) if err.kind() == std::io::ErrorKind::WouldBlock => {
+                        std::thread::sleep(Duration::from_millis(120));
+                    }
+                    Err(_) => std::thread::sleep(Duration::from_millis(300)),
+                }
+            }
+        });
+    let ip = local_ip().map_or_else(|| "127.0.0.1".to_owned(), |ip| ip.to_string());
+    let url = share_url(&ip);
+    log::info!("MK-B: sharing {} at {url}", dir.display());
+    *guard = Some(ActiveShare {
+        dir: dir.to_path_buf(),
+        url,
+        stop,
+    });
+}
+
+/// This machine's address on the network the default route goes out through (no packet is sent).
+fn local_ip() -> Option<IpAddr> {
+    let socket = UdpSocket::bind("0.0.0.0:0").ok()?;
+    socket.connect("192.0.2.1:9").ok()?;
+    socket.local_addr().ok().map(|addr| addr.ip())
+}
+
+/// One request on the share: reads the request line, routes it with `share_routes` and answers.
+fn serve_client(mut stream: TcpStream, dir: &Path) -> std::io::Result<()> {
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+    let _ = stream.set_write_timeout(Some(Duration::from_secs(30)));
+    let mut buffer = [0_u8; 8192];
+    let read = stream.read(&mut buffer)?;
+    let request = String::from_utf8_lossy(&buffer[..read]);
+    let mut parts = request.lines().next().unwrap_or("").split_whitespace();
+    let method = parts.next().unwrap_or("");
+    let target = parts.next().unwrap_or("/");
+    let head = method == "HEAD";
+    match route(method, target) {
+        Route::List => {
+            let mut entries = Vec::new();
+            if let Ok(listing) = std::fs::read_dir(dir) {
+                for item in listing.flatten() {
+                    let meta = item.metadata().ok();
+                    entries.push(ShareEntry {
+                        name: item.file_name().to_string_lossy().into_owned(),
+                        is_dir: meta.as_ref().is_some_and(std::fs::Metadata::is_dir),
+                        size: meta.map_or(0, |m| m.len()),
+                    });
+                }
+            }
+            entries.sort_by(|a, b| {
+                b.is_dir
+                    .cmp(&a.is_dir)
+                    .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+            });
+            let title = dir
+                .file_name()
+                .map_or_else(|| "Arke".to_owned(), |n| n.to_string_lossy().into_owned());
+            let page = html_index(&entries, &title);
+            write_page(
+                &mut stream,
+                "200 OK",
+                "text/html; charset=utf-8",
+                "",
+                page.as_bytes(),
+                head,
+            )
+        }
+        Route::Download(name) => {
+            let path = dir.join(&name);
+            let Ok(meta) = std::fs::metadata(&path) else {
+                return write_page(
+                    &mut stream,
+                    "404 Not Found",
+                    "text/plain; charset=utf-8",
+                    "",
+                    b"Not found",
+                    head,
+                );
+            };
+            if !meta.is_file() {
+                return write_page(
+                    &mut stream,
+                    "404 Not Found",
+                    "text/plain; charset=utf-8",
+                    "",
+                    b"Not found",
+                    head,
+                );
+            }
+            let disposition = format!("Content-Disposition: {}\r\n", content_disposition(&name));
+            let header = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: {}\r\n{disposition}Connection: close\r\n\r\n",
+                meta.len()
+            );
+            stream.write_all(header.as_bytes())?;
+            if !head {
+                let mut file = std::fs::File::open(&path)?;
+                std::io::copy(&mut file, &mut stream)?;
+            }
+            stream.flush()
+        }
+        Route::Forbidden => write_page(
+            &mut stream,
+            "403 Forbidden",
+            "text/plain; charset=utf-8",
+            "",
+            b"Forbidden",
+            head,
+        ),
+        Route::NotFound => write_page(
+            &mut stream,
+            "404 Not Found",
+            "text/plain; charset=utf-8",
+            "",
+            b"Not found",
+            head,
+        ),
+    }
+}
+
+/// Writes a complete small HTTP response with `Connection: close` (no body for HEAD).
+fn write_page(
+    stream: &mut TcpStream,
+    status: &str,
+    content_type: &str,
+    extra: &str,
+    body: &[u8],
+    head: bool,
+) -> std::io::Result<()> {
+    let header = format!(
+        "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\n{extra}Connection: close\r\n\r\n",
+        body.len()
+    );
+    stream.write_all(header.as_bytes())?;
+    if !head {
+        stream.write_all(body)?;
+    }
+    stream.flush()
+}
+
+// ── Rules watcher ───────────────────────────────────────────────────────────────────────────────
+
+/// Every 12 s: reloads `rules.json` and, for each enabled rule's folder, plans what new files
+/// need (`rules_plan::plan`) and carries it out: move, tag, or a log line for notify. Files that
+/// were already in a folder when the watcher first saw it are left alone.
+fn watch_rules() {
+    let mut handled: BTreeSet<PathBuf> = BTreeSet::new();
+    let mut known_folders: BTreeSet<String> = BTreeSet::new();
+    loop {
+        std::thread::sleep(Duration::from_secs(12));
+        let store = RuleStore::load();
+        if !store.rules.iter().any(|rule| rule.enabled) {
+            continue;
+        }
+        for folder in rule_folders(&store) {
+            let folder_key = folder.to_string_lossy().to_lowercase();
+            let Ok(listing) = std::fs::read_dir(&folder) else {
+                continue;
+            };
+            let mut entries: Vec<(String, u64)> = Vec::new();
+            for item in listing.flatten() {
+                let Ok(meta) = item.metadata() else {
+                    continue;
+                };
+                if meta.is_file() {
+                    entries.push((item.file_name().to_string_lossy().into_owned(), meta.len()));
+                }
+            }
+            if known_folders.insert(folder_key) {
+                // First sight of this folder: what is already there stays as it is.
+                for (name, _) in &entries {
+                    handled.insert(folder.join(name));
+                }
+                continue;
+            }
+            let existing = destination_paths(&store);
+            let planned = plan(&store, &folder, &entries, &handled, &existing);
+            if planned.is_empty() {
+                continue;
+            }
+            let mut store = RuleStore::load();
+            for action in planned {
+                let status = carry_out(&action.action, &action.source, action.target.as_deref());
+                store.log_run(RuleRun {
+                    rule: action.rule.clone(),
+                    path: action.source.to_string_lossy().into_owned(),
+                    action: action_text(&action.action),
+                    status: status.to_owned(),
+                    at: unix_now(),
+                });
+                handled.insert(action.source);
+                if let Some(target) = &action.target {
+                    handled.insert(target.clone());
+                }
+            }
+            if let Err(err) = store.save() {
+                log::warn!("MK-B: saving rules failed: {err}");
+            }
+        }
+    }
+}
+
+/// The folders watched by enabled rules, once each (case-insensitive), in rule order.
+fn rule_folders(store: &RuleStore) -> Vec<PathBuf> {
+    let mut seen = BTreeSet::new();
+    let mut folders = Vec::new();
+    for rule in store.rules.iter().filter(|rule| rule.enabled) {
+        let folder = PathBuf::from(rule.folder.trim());
+        if rule.folder.trim().is_empty() || !seen.insert(folder.to_string_lossy().to_lowercase()) {
+            continue;
+        }
+        folders.push(folder);
+    }
+    folders
+}
+
+/// Lower-cased full paths of what is already in every MoveTo destination (so a move never
+/// overwrites an existing file).
+fn destination_paths(store: &RuleStore) -> BTreeSet<String> {
+    let mut existing = BTreeSet::new();
+    for rule in &store.rules {
+        if let RuleAction::MoveTo(dest) = &rule.action {
+            if let Ok(listing) = std::fs::read_dir(dest.trim()) {
+                for item in listing.flatten() {
+                    existing.insert(item.path().to_string_lossy().to_lowercase());
+                }
+            }
+        }
+    }
+    existing
+}
+
+/// Carries out one planned action; returns the run's status word (`done`, `skipped`, `failed`,
+/// `notified`).
+fn carry_out(action: &RuleAction, source: &Path, target: Option<&Path>) -> &'static str {
+    match action {
+        RuleAction::MoveTo(_) => {
+            let Some(target) = target else {
+                return "skipped";
+            };
+            if let Some(parent) = target.parent() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+            if std::fs::rename(source, target).is_ok() {
+                return "done";
+            }
+            // Another volume: copy then remove the source; a failed copy leaves neither behind.
+            match (std::fs::copy(source, target), std::fs::remove_file(source)) {
+                (Ok(_), Ok(())) => "done",
+                _ => {
+                    let _ = std::fs::remove_file(target);
+                    "failed"
+                }
+            }
+        }
+        RuleAction::Tag(tag) => {
+            let tag = tag.trim();
+            if tag.is_empty() {
+                return "skipped";
+            }
+            let mut tags = TagStore::load();
+            if !tags.tags.iter().any(|t| t.name.eq_ignore_ascii_case(tag)) {
+                let _ = tags.create(tag, TAG_COLORS[tags.tags.len() % TAG_COLORS.len()]);
+            }
+            if tags.assign(&source.to_string_lossy(), tag) && tags.save().is_ok() {
+                "done"
+            } else {
+                "skipped"
+            }
+        }
+        RuleAction::Notify => {
+            log::info!("MK-B rule: {}", source.display());
+            "notified"
+        }
+    }
+}
+
+/// Short Arabic label of an action for the run log.
+fn action_text(action: &RuleAction) -> String {
+    match action {
+        RuleAction::MoveTo(dest) => format!("نقل إلى {}", dest.trim()),
+        RuleAction::Tag(tag) => format!("وسم {}", tag.trim()),
+        RuleAction::Notify => "إشعار".to_owned(),
+    }
+}
+
+fn unix_now() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.as_secs())
 }

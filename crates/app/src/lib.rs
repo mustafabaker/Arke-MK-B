@@ -317,6 +317,7 @@ pub fn run() -> std::process::ExitCode {
     if args.bench == Some(BenchArg::List) {
         return bench_list::run(args.path.as_deref(), args.bench_out.as_deref());
     }
+    mkb_actions::start_watchers();
     app_main(args);
     std::process::ExitCode::SUCCESS
 }

@@ -2076,6 +2076,9 @@ cmd.open_in_opencode:
 cmd.save_search:
   en: Save current search
   ar: "حفظ البحث الحالي"
+cmd.share_folder:
+  en: Share this folder on the local network (or stop sharing)
+  ar: "مشاركة المجلد على الشبكة المحلية (أو إيقاف المشاركة)"
 cmd.open_terminal:
   en: Open in Terminal
   ar: "فتح في الطرفية"

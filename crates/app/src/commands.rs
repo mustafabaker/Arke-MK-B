@@ -155,6 +155,8 @@ pub(crate) static COMMANDS: &[Command] = &[
         [],
         crate::workspace::SaveSearch
     ),
+    // MK-B: share the active folder over the local network (HTTP 53318), or stop sharing.
+    command!("share_folder", WORKSPACE, [], crate::workspace::ShareFolder),
     command!(
         "new_window",
         WORKSPACE,

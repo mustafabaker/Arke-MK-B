@@ -109,6 +109,8 @@ actions!(
         OpenInOpenCode,
         /// MK-B: remembers the active pane's filter/search text as a saved search.
         SaveSearch,
+        /// MK-B: shares the active folder over the local network (HTTP 53318), or stops sharing.
+        ShareFolder,
         /// Ctrl+N: another Arke window, on the folder of this tab.
         NewWindow,
         OpenPalette,
