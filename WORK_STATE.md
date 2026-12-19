@@ -116,3 +116,9 @@ git push mkb main
 
 ## تحديث 2026-12-19 (بناء التوثيق + الوصول السريع للموسوم)
 - المثبت: build 13:56 57 MB. commit: f4c04bab. MK-B.md موثّق. بانٍ: نجح.
+
+## تحديث 2026-12-19 (الاختصارات + سلوك Split)
+- المثبت: build 14:xx (57 MB). commit: be6a2dc7.
+- اختصارات افتراضية جديدة لأوامر MK-B (WORKSPACE): open_in_opencode=ctrl-alt-o، save_search=ctrl-alt-s، share_folder=ctrl-alt-m، ai_summarize=ctrl-alt-l، ai_suggest_tags=ctrl-alt-t، ai_suggest_renames=ctrl-alt-r (أضيفت في commands.rs + workspace.rs bind_keys؛ لا تعارض).
+- Split لتبويب غير مقسوم: لم يعد يكرر المجلد؛ يفتح لوحة Ctrl+T لاختيار مجلد اللوح الثاني (Workspace.split_from + palette_overlay::pick_folder_for_split + events.rs ToggleSplit). Esc يلغي.
+- متبقٍ: شق 4 ألواح (شبكة 2×2) — يحتاج تحويل نموذج اللوحين إلى قائمة ألواح (مرحلة مستقلة).
