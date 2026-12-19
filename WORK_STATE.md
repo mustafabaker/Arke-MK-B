@@ -61,3 +61,11 @@ git push mkb main
 ## ملاحظات مهمة (تحديث)
 - حُذف مجلد `.github/workflows` من مستودعنا لمنع تشغيلات GitHub Actions الفاشلة (إشعارات "run failed") لأنه لا توجد أسرار المشروع الأصلي لدينا. عند مزامنة قادمة مع الأصل يجب حذف المجلد مجدداً قبل الدفع.
 - GIT_TREE.md و tools/make-tree.ps1: شجرة المشروع (التاريخ + الملفات المتتبعة).
+
+## تحديث 2026-12-19
+- النسخة المثبتة الجديدة: arke.exe 56.6MB بتاريخ 2026-12-19 11:37 (بناء 0.15: ربط arke-mkb + أمر "فتح المجلد في OpenCode").
+- تم التحقق أن Arke هو افتراضي ويندوز لمجلدات: فتح مجلد عبر Shell فتحه Arke (Default Project - Arke) بلا Explorer.
+- الإعدادات: keep_running/open_folders_in_arke/win_e_opens_arke كلها true.
+- حُذف .github/workflows من المستودع لمنع إشعارات run failed (الأصل فيه 14 workflow تحتاج أسرار المشروع الأصلي).
+- GIT_TREE.md + tools/make-tree.ps1.
+- آخر commit مدفوع: 46f8dde7.
