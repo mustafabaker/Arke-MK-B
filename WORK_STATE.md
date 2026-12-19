@@ -12,11 +12,11 @@
 3. `crates/app/src/settings.rs` — `update_auto` افتراضياً `false` (للحفاظ على الفورك من التحديث الرسمي الذي يطمس تعديلاتنا).
 4. `crates/app/src/media.rs` — كاشات أصغر تلقائياً على أجهزة أقل من 12GB RAM (وضع توفير الذاكرة)، مع ميزة `Win32_System_SystemInformation`.
 5. الشعار MK-B: `brand/mk-b-logo.svg`، `mk-b-256.png`، `mk-b.ico` — والأيقونة مستبدلة في `crates/app/assets/brand/arke.ico`.
-6. سكربتات ربط جاهزة في `C:\Users\TURKI\Documents\Default Project\Arke-MK-B-Tools`:
+6. سكربتات ربط جاهزة في `%USERPROFILE%\Documents\Default Project\Arke-MK-B-Tools`:
    `open-in-arke.ps1`، `arke-search.ps1`، `arke-state.ps1` (عبر Integration API بدون بناء).
 
 ## التثبيت الحالي
-- المثبّت: `C:\Users\TURKI\AppData\Local\Programs\Arke\arke.exe` = بناءنا (0.14.0 + التعديلات).
+- المثبّت: `%USERPROFILE%\AppData\Local\Programs\Arke\arke.exe` = بناءنا (0.14.0 + التعديلات).
 - خدمة الفهرسة: `ArkeIndex` تشغّل `C:\Program Files\Arke\arke-indexd.exe` (نسخة 0.14.0 الرسمية، لم تتغير).
 - الإعدادات: `%APPDATA%\Arke\settings.json` → theme=dark، accent=#f5a623، language=ar، update_auto=false.
 - احتياطي النسخة الرسمية السابقة: `brand\arke-official-0.14.0-backup.exe`.
@@ -24,9 +24,9 @@
 
 ## كيف نحدّث ونبني لاحقاً
 ```powershell
-$env:PATH="C:\Users\TURKI\.cargo\bin;$env:PATH"
+$env:PATH="%USERPROFILE%\.cargo\bin;$env:PATH"
 $env:CARGO_BUILD_JOBS="2"
-Set-Location 'C:\Users\TURKI\Documents\Default Project\Arke-src'
+Set-Location '%USERPROFILE%\Documents\Default Project\Arke-src'
 # مزامنة مع الأصل (قد يعمل force push):
 git stash push -m "local" crates/app/src/settings.rs
 git fetch origin main --depth 1
@@ -38,7 +38,7 @@ git add -A crates brand WORK_STATE.md
 git commit -m "..."
 git push mkb main
 ```
-- Rust: `C:\Users\TURKI\.cargo\bin` (rustup 1.29.4، الأداة حسب `rust-toolchain.toml`). المسار غير مضاف لـ PATH افتراضياً.
+- Rust: `%USERPROFILE%\.cargo\bin` (rustup 1.29.4، الأداة حسب `rust-toolchain.toml`). المسار غير مضاف لـ PATH افتراضياً.
 - أغلق Arke قبل البناء (يقفل `target\release\arke.exe`).
 - البناء الكامل: 25–80 دقيقة على هذا الجهاز؛ البناء الجزئي (crate التطبيق فقط): ~14 دقيقة.
 
