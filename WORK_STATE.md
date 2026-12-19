@@ -102,3 +102,10 @@ git push mkb main
   {"rules":[{"name":"..","folder":"C:\\\\..","conditions":[{"Extension":"pdf"}],"action":{"MoveTo":"C:\\\\.."},"enabled":true}],"runs":[]}
   الشروط: {"Extension":"pdf"} | {"NameContains":"text"} | {"SizeMin":N} | {"SizeMax":N}؛ الإجراءات: {"MoveTo":"folder"} | {"Tag":"tag"} | "Notify".
 - المتبقي: أوامر الذكاء الثلاثة (WinHTTP)، صفحة الوسوم + tag: في البحث، البحث الموحد عبر التبويبات.
+
+## تحديث 2026-12-19 (13:40) — أوامر الذكاء السحابي
+- المثبت: build 13:40 (57 MB). commit: 7991e438.
+- أوامر جديدة (لوحة الأوامر): ai_summarize ("الذكاء: لخّص هذا المجلد")، ai_suggest_tags ("اقترح وسوماً للمحدد")، ai_suggest_renames ("اقترح أسماء منظمة للمحدد").
+- التنفيذ: explorer/mkb.rs (ai_summarize_folder/ai_suggest_tags/ai_suggest_renames: thread + AppEvent::Notice)، mkb_actions.rs (ai_chat + http_post_json عبر arke_remote::http Session/WinHTTP، يقرأ ai.json + ai_key.txt من مجلد mkb).
+- إعداد الذكاء: %APPDATA%\Arke\mkb\ai.json: {"enabled":true,"provider":"open-code-go","base_url":"","model":"..."} + %APPDATA%\Arke\mkb\ai_key.txt للمفتاح.
+- المتبقي: صفحة الوسوم في الشريط الجانبي + tag: في البحث + البحث الموحد عبر التبويبات المفتوحة.
