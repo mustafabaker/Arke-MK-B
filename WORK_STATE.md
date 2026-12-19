@@ -122,3 +122,10 @@ git push mkb main
 - اختصارات افتراضية جديدة لأوامر MK-B (WORKSPACE): open_in_opencode=ctrl-alt-o، save_search=ctrl-alt-s، share_folder=ctrl-alt-m، ai_summarize=ctrl-alt-l، ai_suggest_tags=ctrl-alt-t، ai_suggest_renames=ctrl-alt-r (أضيفت في commands.rs + workspace.rs bind_keys؛ لا تعارض).
 - Split لتبويب غير مقسوم: لم يعد يكرر المجلد؛ يفتح لوحة Ctrl+T لاختيار مجلد اللوح الثاني (Workspace.split_from + palette_overlay::pick_folder_for_split + events.rs ToggleSplit). Esc يلغي.
 - متبقٍ: شق 4 ألواح (شبكة 2×2) — يحتاج تحويل نموذج اللوحين إلى قائمة ألواح (مرحلة مستقلة).
+
+
+## تحديث 2026-12-19 (إصدار 0.15.2)
+- أمان: مشاركة بتوكن سري 32 حرفًا + 403 بلا توكن + إيقاف تلقائي 30 دقيقة + خيط لكل اتصال (حد 16) + canonicalize ضد symlink + منع الأسماء المنتهية بنقطة/فراغ.
+- الذكاء: مفتاح ai_key.txt يُشفَّر بـ DPAPI عند أول قراءة + رفض http لغير المحلي.
+- القواعد: الفشل يُعاد في الدورة التالية؛ المخازن: tmp فريد + .bak + with_write_lock + load_json_checked.
+- 86 اختبارًا يمر في arke-mkb على Linux باستثناء 9 اختبارات rules_plan تعتمد فواصل مسارات Windows.

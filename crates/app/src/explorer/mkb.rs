@@ -49,19 +49,22 @@ impl Explorer {
         if tag.is_empty() || targets.is_empty() {
             return 0;
         }
-        let mut store = arke_mkb::tags::TagStore::load();
-        if !store.tags.iter().any(|t| t.name.eq_ignore_ascii_case(tag))
-            && !store.create(tag, TAG_COLORS[store.tags.len() % TAG_COLORS.len()])
-        {
-            return 0;
-        }
-        for (path, _) in &targets {
-            store.assign(&path.to_string_lossy(), tag);
-        }
-        if let Err(err) = store.save() {
-            log::warn!("MK-B: saving tags failed: {err}");
-        }
-        targets.len()
+        let assigned = arke_mkb::store::with_write_lock(|| {
+            let mut store = arke_mkb::tags::TagStore::load();
+            if !store.tags.iter().any(|t| t.name.eq_ignore_ascii_case(tag))
+                && !store.create(tag, TAG_COLORS[store.tags.len() % TAG_COLORS.len()])
+            {
+                return false;
+            }
+            for (path, _) in &targets {
+                store.assign(&path.to_string_lossy(), tag);
+            }
+            if let Err(err) = store.save() {
+                log::warn!("MK-B: saving tags failed: {err}");
+            }
+            true
+        });
+        if assigned { targets.len() } else { 0 }
     }
 
     /// Takes `tag` off every item selected in this pane; returns how many lost it.
@@ -71,17 +74,19 @@ impl Explorer {
         if tag.is_empty() || targets.is_empty() {
             return 0;
         }
-        let mut store = arke_mkb::tags::TagStore::load();
-        let mut removed = 0;
-        for (path, _) in &targets {
-            if store.unassign(&path.to_string_lossy(), tag) {
-                removed += 1;
+        arke_mkb::store::with_write_lock(|| {
+            let mut store = arke_mkb::tags::TagStore::load();
+            let mut removed = 0;
+            for (path, _) in &targets {
+                if store.unassign(&path.to_string_lossy(), tag) {
+                    removed += 1;
+                }
             }
-        }
-        if removed > 0 && let Err(err) = store.save() {
-            log::warn!("MK-B: saving tags failed: {err}");
-        }
-        removed
+            if removed > 0 && let Err(err) = store.save() {
+                log::warn!("MK-B: saving tags failed: {err}");
+            }
+            removed
+        })
     }
 
     /// Cloud AI: asks for a short summary of this folder from its name and file names only (no

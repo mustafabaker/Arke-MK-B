@@ -10,15 +10,15 @@ use std::io::{Read, Write};
 use std::net::{IpAddr, TcpListener, TcpStream, UdpSocket};
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use gpui::{Context, Window};
 
 use arke_mkb::rules::{RuleAction, RuleRun, RuleStore};
 use arke_mkb::rules_plan::plan;
-use arke_mkb::share::{SHARE_PORT, share_url};
+use arke_mkb::share::{SHARE_PORT, new_token, share_url};
 use arke_mkb::share_routes::{Route, ShareEntry, content_disposition, html_index, route};
 use arke_mkb::tags::TagStore;
 
@@ -82,8 +82,11 @@ impl Workspace {
         if query.is_empty() {
             return;
         }
-        let mut store = arke_mkb::saved::SavedSearches::load();
-        if store.add(&query, &query, scope) && store.save().is_ok() {
+        let saved = arke_mkb::store::with_write_lock(|| {
+            let mut store = arke_mkb::saved::SavedSearches::load();
+            store.add(&query, &query, scope) && store.save().is_ok()
+        });
+        if saved {
             log::info!("MK-B: saved search {query:?} ({scope})");
         }
     }
@@ -138,6 +141,101 @@ impl Workspace {
 
 // ── Cloud AI (OpenAI-compatible chat completions) ───────────────────────────────────────────────
 
+/// DPAPI: the AI key is kept encrypted for the Windows user account (the same protection
+/// Credential Manager uses). A plaintext `ai_key.txt` is encrypted in place on first read.
+#[cfg(windows)]
+mod key_protect {
+    use windows::Win32::Foundation::{HLOCAL, LocalFree};
+    use windows::Win32::Security::Cryptography::{
+        CRYPT_INTEGER_BLOB, CryptProtectData, CryptUnprotectData,
+    };
+    use windows::core::PCWSTR;
+
+    /// Marker at the start of an encrypted `ai_key.txt`.
+    pub(super) const MAGIC: &[u8] = b"DPAPI1\0";
+
+    fn blob(data: &[u8]) -> CRYPT_INTEGER_BLOB {
+        CRYPT_INTEGER_BLOB {
+            cbData: u32::try_from(data.len()).unwrap_or(0),
+            pbData: data.as_ptr().cast_mut(),
+        }
+    }
+
+    /// Encrypts `plain` for the current Windows user; `None` when Windows refuses.
+    pub(super) fn protect(plain: &str) -> Option<Vec<u8>> {
+        let input = blob(plain.as_bytes());
+        let mut out = CRYPT_INTEGER_BLOB::default();
+        // SAFETY: `input` points at `plain` for the call; `out` is a blob the system fills and
+        // frees with LocalFree below.
+        let ok = unsafe {
+            CryptProtectData(&input, PCWSTR::null(), None, None, None, 0, &mut out)
+        };
+        if ok.is_err() || out.pbData.is_null() {
+            return None;
+        }
+        // SAFETY: the system returned `out.cbData` bytes at `out.pbData`.
+        let data = unsafe { std::slice::from_raw_parts(out.pbData, out.cbData as usize) }.to_vec();
+        // SAFETY: `out.pbData` came from CryptProtectData and is freed once here.
+        unsafe {
+            let _ = LocalFree(Some(HLOCAL(out.pbData.cast())));
+        }
+        Some(data)
+    }
+
+    /// Decrypts bytes made by [`protect`]; `None` when they aren't for this user.
+    pub(super) fn unprotect(data: &[u8]) -> Option<String> {
+        let input = blob(data);
+        let mut out = CRYPT_INTEGER_BLOB::default();
+        // SAFETY: `input` points at `data` for the call; `out` is freed below.
+        let ok = unsafe { CryptUnprotectData(&input, None, None, None, None, 0, &mut out) };
+        if ok.is_err() || out.pbData.is_null() {
+            return None;
+        }
+        // SAFETY: the system returned `out.cbData` bytes at `out.pbData`.
+        let plain = unsafe { std::slice::from_raw_parts(out.pbData, out.cbData as usize) }.to_vec();
+        // SAFETY: `out.pbData` came from CryptUnprotectData and is freed once here.
+        unsafe {
+            let _ = LocalFree(Some(HLOCAL(out.pbData.cast())));
+        }
+        String::from_utf8(plain).ok()
+    }
+}
+
+/// The cloud-AI key from `ai_key.txt`. On Windows a plaintext file is encrypted with DPAPI (for
+/// this user) and rewritten the first time, then read back decrypted.
+fn ai_key() -> String {
+    let path = arke_mkb::data_dir().join("ai_key.txt");
+    let Ok(raw) = std::fs::read(&path) else {
+        return String::new();
+    };
+    #[cfg(windows)]
+    {
+        if let Some(enc) = raw.strip_prefix(key_protect::MAGIC) {
+            return key_protect::unprotect(enc)
+                .map(|key| key.trim().to_owned())
+                .unwrap_or_default();
+        }
+        let key = String::from_utf8_lossy(&raw).trim().to_owned();
+        if !key.is_empty()
+            && let Some(enc) = key_protect::protect(&key)
+        {
+            let mut file = Vec::with_capacity(key_protect::MAGIC.len() + enc.len());
+            file.extend_from_slice(key_protect::MAGIC);
+            file.extend_from_slice(&enc);
+            if let Err(err) = std::fs::write(&path, file) {
+                log::warn!("MK-B: could not encrypt ai_key.txt: {err}");
+            } else {
+                log::info!("MK-B: ai_key.txt encrypted for this Windows user (DPAPI)");
+            }
+        }
+        return key;
+    }
+    #[cfg(not(windows))]
+    {
+        String::from_utf8_lossy(&raw).trim().to_owned()
+    }
+}
+
 /// Sends one chat request to the configured cloud AI (`%APPDATA%\Arke\mkb\ai.json` for provider,
 /// endpoint and model; `ai_key.txt` next to it for the API key) and returns the assistant's text
 /// or an Arabic error. Blocking: call from a worker thread.
@@ -149,11 +247,18 @@ pub(crate) fn ai_chat(system: &str, user: &str) -> Result<String, String> {
                 .to_owned(),
         );
     }
-    let key = std::fs::read_to_string(arke_mkb::data_dir().join("ai_key.txt"))
-        .map(|text| text.trim().to_owned())
-        .unwrap_or_default();
+    if !arke_mkb::ai::AiConfig::url_is_allowed(&cfg.chat_endpoint()) {
+        return Err(
+            "عنوان مزود الذكاء يجب أن يبدأ بـ https:// (يُسمح بـ http للعنوان المحلي فقط)"
+                .to_owned(),
+        );
+    }
+    let key = ai_key();
     if key.is_empty() {
-        return Err("مفتاح الذكاء غير موجود: ضع المفتاح في ai_key.txt داخل مجلد mkb".to_owned());
+        return Err(
+            "مفتاح الذكاء غير موجود: ضع المفتاح في ai_key.txt داخل مجلد mkb (يُشفَّر تلقائيًا)"
+                .to_owned(),
+        );
     }
     let body = arke_mkb::ai::chat_request(&cfg.model, system, user).to_string();
     let session_id = arke_mkb::ai::claimed_session_id();
@@ -258,7 +363,15 @@ struct ActiveShare {
     dir: PathBuf,
     url: String,
     stop: Arc<AtomicBool>,
+    /// Set when the share stopped itself (no client for half an hour), so the
+    /// next command starts a fresh share instead of just stopping again.
+    expired: Arc<AtomicBool>,
 }
+
+/// A share that sees no request for this long stops itself.
+const SHARE_IDLE_LIMIT: Duration = Duration::from_secs(30 * 60);
+/// Most clients served at once; extra connections are dropped.
+const SHARE_MAX_CLIENTS: usize = 16;
 
 fn share_slot() -> &'static Mutex<Option<ActiveShare>> {
     static SHARE: OnceLock<Mutex<Option<ActiveShare>>> = OnceLock::new();
@@ -273,7 +386,7 @@ fn toggle_share(dir: &Path) {
     if let Some(active) = guard.take() {
         active.stop.store(true, Ordering::SeqCst);
         log::info!("MK-B: share stopped: {}", active.url);
-        if active.dir == dir {
+        if active.dir == dir && !active.expired.load(Ordering::SeqCst) {
             return;
         }
     }
@@ -286,15 +399,58 @@ fn toggle_share(dir: &Path) {
     };
     let _ = listener.set_nonblocking(true);
     let stop = Arc::new(AtomicBool::new(false));
+    let expired = Arc::new(AtomicBool::new(false));
+    let last_request = Arc::new(Mutex::new(Instant::now()));
+    let clients = Arc::new(AtomicUsize::new(0));
     let serving_dir = dir.to_path_buf();
+    let serving_token = new_token();
+    let ip = local_ip().map_or_else(|| "127.0.0.1".to_owned(), |ip| ip.to_string());
+    let url = share_url(&ip, &serving_token);
+    log::info!("MK-B: sharing {} at {url}", dir.display());
     let serving_stop = Arc::clone(&stop);
+    let serving_expired = Arc::clone(&expired);
+    let serving_last = Arc::clone(&last_request);
+    let serving_clients = Arc::clone(&clients);
+    let serving_url = url.clone();
     let _ = std::thread::Builder::new()
         .name("mkb-share".to_owned())
         .spawn(move || {
             while !serving_stop.load(Ordering::SeqCst) {
+                let idle = serving_last
+                    .lock()
+                    .map(|t| t.elapsed() >= SHARE_IDLE_LIMIT)
+                    .unwrap_or(false);
+                if idle {
+                    serving_expired.store(true, Ordering::SeqCst);
+                    serving_stop.store(true, Ordering::SeqCst);
+                    log::info!(
+                        "MK-B: share stopped after {} minutes without requests: {serving_url}",
+                        SHARE_IDLE_LIMIT.as_secs() / 60
+                    );
+                    break;
+                }
                 match listener.accept() {
                     Ok((stream, _)) => {
-                        let _ = serve_client(stream, &serving_dir);
+                        if serving_clients.load(Ordering::SeqCst) >= SHARE_MAX_CLIENTS {
+                            continue;
+                        }
+                        serving_clients.fetch_add(1, Ordering::SeqCst);
+                        if let Ok(mut t) = serving_last.lock() {
+                            *t = Instant::now();
+                        }
+                        let dir = serving_dir.clone();
+                        let token = serving_token.clone();
+                        let last = Arc::clone(&serving_last);
+                        let clients = Arc::clone(&serving_clients);
+                        let _ = std::thread::Builder::new()
+                            .name("mkb-share-conn".to_owned())
+                            .spawn(move || {
+                                let _ = serve_client(stream, &dir, &token);
+                                if let Ok(mut t) = last.lock() {
+                                    *t = Instant::now();
+                                }
+                                clients.fetch_sub(1, Ordering::SeqCst);
+                            });
                     }
                     Err(err) if err.kind() == std::io::ErrorKind::WouldBlock => {
                         std::thread::sleep(Duration::from_millis(120));
@@ -303,13 +459,11 @@ fn toggle_share(dir: &Path) {
                 }
             }
         });
-    let ip = local_ip().map_or_else(|| "127.0.0.1".to_owned(), |ip| ip.to_string());
-    let url = share_url(&ip);
-    log::info!("MK-B: sharing {} at {url}", dir.display());
     *guard = Some(ActiveShare {
         dir: dir.to_path_buf(),
         url,
         stop,
+        expired,
     });
 }
 
@@ -321,7 +475,7 @@ fn local_ip() -> Option<IpAddr> {
 }
 
 /// One request on the share: reads the request line, routes it with `share_routes` and answers.
-fn serve_client(mut stream: TcpStream, dir: &Path) -> std::io::Result<()> {
+fn serve_client(mut stream: TcpStream, dir: &Path, token: &str) -> std::io::Result<()> {
     let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
     let _ = stream.set_write_timeout(Some(Duration::from_secs(30)));
     let mut buffer = [0_u8; 8192];
@@ -331,7 +485,7 @@ fn serve_client(mut stream: TcpStream, dir: &Path) -> std::io::Result<()> {
     let method = parts.next().unwrap_or("");
     let target = parts.next().unwrap_or("/");
     let head = method == "HEAD";
-    match route(method, target) {
+    match route(method, target, token) {
         Route::List => {
             let mut entries = Vec::new();
             if let Ok(listing) = std::fs::read_dir(dir) {
@@ -363,7 +517,37 @@ fn serve_client(mut stream: TcpStream, dir: &Path) -> std::io::Result<()> {
             )
         }
         Route::Download(name) => {
-            let path = dir.join(&name);
+            let Ok(base) = std::fs::canonicalize(dir) else {
+                return write_page(
+                    &mut stream,
+                    "404 Not Found",
+                    "text/plain; charset=utf-8",
+                    "",
+                    b"Not found",
+                    head,
+                );
+            };
+            let Ok(path) = std::fs::canonicalize(dir.join(&name)) else {
+                return write_page(
+                    &mut stream,
+                    "404 Not Found",
+                    "text/plain; charset=utf-8",
+                    "",
+                    b"Not found",
+                    head,
+                );
+            };
+            // A link or junction inside the folder must not lead out of it.
+            if !path.starts_with(&base) {
+                return write_page(
+                    &mut stream,
+                    "403 Forbidden",
+                    "text/plain; charset=utf-8",
+                    "",
+                    b"Forbidden",
+                    head,
+                );
+            }
             let Ok(meta) = std::fs::metadata(&path) else {
                 return write_page(
                     &mut stream,
@@ -485,9 +669,13 @@ fn watch_rules() {
                     status: status.to_owned(),
                     at: unix_now(),
                 });
-                handled.insert(action.source);
-                if let Some(target) = &action.target {
-                    handled.insert(target.clone());
+                // A failed move or tag is retried on the next tick; only a run
+                // that finished (done, skipped or notified) is marked handled.
+                if status != "failed" {
+                    handled.insert(action.source);
+                    if let Some(target) = &action.target {
+                        handled.insert(target.clone());
+                    }
                 }
             }
             if let Err(err) = store.save() {
@@ -555,15 +743,14 @@ fn carry_out(action: &RuleAction, source: &Path, target: Option<&Path>) -> &'sta
             if tag.is_empty() {
                 return "skipped";
             }
-            let mut tags = TagStore::load();
-            if !tags.tags.iter().any(|t| t.name.eq_ignore_ascii_case(tag)) {
-                let _ = tags.create(tag, TAG_COLORS[tags.tags.len() % TAG_COLORS.len()]);
-            }
-            if tags.assign(&source.to_string_lossy(), tag) && tags.save().is_ok() {
-                "done"
-            } else {
-                "skipped"
-            }
+            let written = arke_mkb::store::with_write_lock(|| {
+                let mut tags = TagStore::load();
+                if !tags.tags.iter().any(|t| t.name.eq_ignore_ascii_case(tag)) {
+                    let _ = tags.create(tag, TAG_COLORS[tags.tags.len() % TAG_COLORS.len()]);
+                }
+                tags.assign(&source.to_string_lossy(), tag) && tags.save().is_ok()
+            });
+            if written { "done" } else { "skipped" }
         }
         RuleAction::Notify => {
             log::info!("MK-B rule: {}", source.display());

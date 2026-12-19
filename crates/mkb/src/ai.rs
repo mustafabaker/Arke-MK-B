@@ -95,6 +95,25 @@ impl AiConfig {
         )
     }
 
+    /// Whether `url` may carry the API key: `https://` always, plain `http://`
+    /// only for a loopback host (a local mock server on the same machine).
+    pub fn url_is_allowed(url: &str) -> bool {
+        let lower = url.trim().to_ascii_lowercase();
+        if lower.starts_with("https://") {
+            return true;
+        }
+        let Some(rest) = lower.strip_prefix("http://") else {
+            return false;
+        };
+        let host_port = rest.split('/').next().unwrap_or("");
+        ["localhost", "127.0.0.1", "[::1]"].iter().any(|host| {
+            host_port == *host
+                || host_port
+                    .strip_prefix(host)
+                    .is_some_and(|rest| rest.starts_with(':'))
+        })
+    }
+
     /// Loads the settings from the app data directory, defaulting on any read error.
     pub fn load() -> Self {
         Self::load_from(&crate::data_dir().join(Self::FILE_NAME))
@@ -380,5 +399,28 @@ mod tests {
 
         std::fs::write(&path, "{ broken json").unwrap();
         assert_eq!(AiConfig::load_from(&path), AiConfig::default());
+    }
+
+    #[test]
+    fn endpoint_must_be_https_except_loopback() {
+        for ok in [
+            "https://api.openai.com/v1/chat/completions",
+            "https://opencode.ai/inference/go/openai/v1/chat/completions",
+            "http://localhost:11434/v1/chat/completions",
+            "http://127.0.0.1:8080/v1/chat/completions",
+            "http://[::1]:8080/v1/chat/completions",
+        ] {
+            assert!(AiConfig::url_is_allowed(ok), "{ok}");
+        }
+        for bad in [
+            "http://api.openai.com/v1/chat/completions",
+            "http://192.168.1.5:8080/v1/chat/completions",
+            "http://localhost.evil.example/v1",
+            "http://127.0.0.1.evil.example/v1",
+            "ftp://example.com/v1",
+            "api.openai.com/v1",
+        ] {
+            assert!(!AiConfig::url_is_allowed(bad), "{bad}");
+        }
     }
 }

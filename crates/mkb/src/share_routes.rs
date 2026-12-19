@@ -27,20 +27,29 @@ pub enum Route {
 /// Decides what a request answers, from its method and request-target.
 ///
 /// Only the exact methods `"GET"` and `"HEAD"` are accepted; anything else is
-/// [`Route::Forbidden`]. The part of `target` from the first `'?'` onward is
-/// ignored. `"/"` is [`Route::List`]; `"/f/<name>"` is [`Route::Download`]
-/// with the percent-decoded name, unless that name could escape the shared
-/// folder (see the crate docs on decoding below), in which case it is
-/// [`Route::Forbidden`]. Everything else is [`Route::NotFound`].
-pub fn route(method: &str, target: &str) -> Route {
+/// [`Route::Forbidden`]. Every path must carry the share token: `"/s/<token>/"`
+/// lists the folder and `"/s/<token>/f/<name>"` downloads a file; a request
+/// with another token or none is [`Route::Forbidden`]. The part of `target`
+/// from the first `'?'` onward is ignored. The download name is
+/// percent-decoded and rejected when it could escape the shared folder or be
+/// rewritten by Windows. Everything else under the right token is
+/// [`Route::NotFound`].
+pub fn route(method: &str, target: &str, token: &str) -> Route {
     if method != "GET" && method != "HEAD" {
         return Route::Forbidden;
     }
     let path = target.split('?').next().unwrap_or(target);
-    if path == "/" {
+    let prefix = format!("/s/{token}");
+    let Some(rest) = path.strip_prefix(&prefix) else {
+        return Route::Forbidden;
+    };
+    if !rest.is_empty() && !rest.starts_with('/') {
+        return Route::Forbidden;
+    }
+    if rest.is_empty() || rest == "/" {
         return Route::List;
     }
-    let Some(rest) = path.strip_prefix("/f/") else {
+    let Some(rest) = rest.strip_prefix("/f/") else {
         return Route::NotFound;
     };
     if rest.is_empty() {
@@ -58,22 +67,25 @@ pub fn route(method: &str, target: &str) -> Route {
     Route::Download(name)
 }
 
-/// Whether a decoded file name could escape the shared folder. Hidden files
-/// are allowed; only `"."` and `".."` as the whole name are forbidden, along
-/// with any name containing `'/'`, `'\\'`, `':'` or a NUL character.
+/// Whether a decoded file name could escape the shared folder or be rewritten
+/// by Windows. Hidden files are allowed; `.` and `..` as the whole name,
+/// trailing dots or spaces (Windows drops them from path components), and
+/// any name containing `'/'`, `'\\'`, `':'` or a NUL character are forbidden.
 fn is_forbidden_name(name: &str) -> bool {
     name == "."
         || name == ".."
+        || name.ends_with('.')
+        || name.ends_with(' ')
         || name.contains('/')
         || name.contains('\\')
         || name.contains(':')
         || name.contains('\0')
 }
 
-/// The URL path under which the file `name` is served: `"/f/"` followed by
-/// the percent-encoded name.
+/// The link to the file `name` from the index page: `"f/"` followed by the
+/// percent-encoded name. Relative, so the page works under any share token.
 pub fn file_url(name: &str) -> String {
-    format!("/f/{}", crate::share::percent_encode(name))
+    format!("f/{}", crate::share::percent_encode(name))
 }
 
 /// Percent-decodes `s`: each `%XX` (two hex digits, either case) becomes the
@@ -217,24 +229,41 @@ mod tests {
         }
     }
 
+    const TOKEN: &str = "tok123";
+
+    fn r(method: &str, path: &str) -> Route {
+        route(method, path, TOKEN)
+    }
+
     #[test]
     fn route_get_root_is_list() {
-        assert_eq!(route("GET", "/"), Route::List);
+        assert_eq!(r("GET", "/s/tok123/"), Route::List);
+        assert_eq!(r("GET", "/s/tok123"), Route::List);
     }
 
     #[test]
     fn route_head_root_is_list() {
-        assert_eq!(route("HEAD", "/"), Route::List);
+        assert_eq!(r("HEAD", "/s/tok123/"), Route::List);
+    }
+
+    #[test]
+    fn route_requires_the_token() {
+        assert_eq!(route("GET", "/", TOKEN), Route::Forbidden);
+        assert_eq!(route("GET", "/f/a.txt", TOKEN), Route::Forbidden);
+        assert_eq!(r("GET", "/s/wrong/"), Route::Forbidden);
+        assert_eq!(r("GET", "/s/tok12/"), Route::Forbidden);
+        assert_eq!(r("GET", "/s/tok1234/"), Route::Forbidden);
+        assert_eq!(r("GET", ""), Route::Forbidden);
     }
 
     #[test]
     fn route_download_percent_decodes_the_name() {
         assert_eq!(
-            route("GET", "/f/a%20b.pdf"),
+            r("GET", "/s/tok123/f/a%20b.pdf"),
             Route::Download("a b.pdf".to_string())
         );
         assert_eq!(
-            route("HEAD", "/f/a%20b.pdf"),
+            r("HEAD", "/s/tok123/f/a%20b.pdf"),
             Route::Download("a b.pdf".to_string())
         );
     }
@@ -242,7 +271,7 @@ mod tests {
     #[test]
     fn route_plus_stays_plus() {
         assert_eq!(
-            route("GET", "/f/a+b.txt"),
+            r("GET", "/s/tok123/f/a+b.txt"),
             Route::Download("a+b.txt".to_string())
         );
         assert_eq!(percent_decode("a+b"), Some("a+b".to_string()));
@@ -250,64 +279,86 @@ mod tests {
 
     #[test]
     fn route_ignores_the_query() {
-        assert_eq!(route("GET", "/?x=1"), Route::List);
+        assert_eq!(r("GET", "/s/tok123/?x=1"), Route::List);
         assert_eq!(
-            route("GET", "/f/a.txt?x=1&y=2"),
+            r("GET", "/s/tok123/f/a.txt?x=1&y=2"),
             Route::Download("a.txt".to_string())
         );
     }
 
     #[test]
     fn route_traversal_is_forbidden() {
-        assert_eq!(route("GET", "/f/..%2Fsecret"), Route::Forbidden);
-        assert_eq!(route("GET", "/f/.."), Route::Forbidden);
-        assert_eq!(route("GET", "/f/%2e%2e"), Route::Forbidden);
-        assert_eq!(route("GET", "/f/."), Route::Forbidden);
-        assert_eq!(route("GET", "/f/a%5Cb.txt"), Route::Forbidden);
-        assert_eq!(route("GET", "/f/a\\b.txt"), Route::Forbidden);
-        assert_eq!(route("GET", "/f/C%3Asecret.txt"), Route::Forbidden);
-        assert_eq!(route("GET", "/f/a%00b.txt"), Route::Forbidden);
-        assert_eq!(route("GET", "/f//etc/passwd"), Route::Forbidden);
+        for bad in [
+            "/s/tok123/f/..%2Fsecret",
+            "/s/tok123/f/..",
+            "/s/tok123/f/%2e%2e",
+            "/s/tok123/f/.",
+            "/s/tok123/f/a%5Cb.txt",
+            "/s/tok123/f/a\\b.txt",
+            "/s/tok123/f/C%3Asecret.txt",
+            "/s/tok123/f/a%00b.txt",
+            "/s/tok123/f//etc/passwd",
+        ] {
+            assert_eq!(r("GET", bad), Route::Forbidden, "{bad}");
+        }
+    }
+
+    #[test]
+    fn route_windows_rewritten_names_are_forbidden() {
+        for bad in [
+            "/s/tok123/f/..%20",
+            "/s/tok123/f/secret.txt%20",
+            "/s/tok123/f/secret.txt.",
+            "/s/tok123/f/...",
+            "/s/tok123/f/%2e%2e.",
+        ] {
+            assert_eq!(r("GET", bad), Route::Forbidden, "{bad}");
+        }
     }
 
     #[test]
     fn route_hidden_files_are_allowed() {
         assert_eq!(
-            route("GET", "/f/.hidden"),
+            r("GET", "/s/tok123/f/.hidden"),
             Route::Download(".hidden".to_string())
         );
     }
 
     #[test]
     fn route_non_get_head_methods_are_forbidden() {
-        assert_eq!(route("POST", "/"), Route::Forbidden);
-        assert_eq!(route("POST", "/f/a.txt"), Route::Forbidden);
-        assert_eq!(route("get", "/"), Route::Forbidden);
-        assert_eq!(route("DELETE", "/f/a.txt"), Route::Forbidden);
+        assert_eq!(route("POST", "/s/tok123/", TOKEN), Route::Forbidden);
+        assert_eq!(
+            route("POST", "/s/tok123/f/a.txt", TOKEN),
+            Route::Forbidden
+        );
+        assert_eq!(route("get", "/s/tok123/", TOKEN), Route::Forbidden);
+        assert_eq!(
+            route("DELETE", "/s/tok123/f/a.txt", TOKEN),
+            Route::Forbidden
+        );
     }
 
     #[test]
     fn route_unknown_path_is_not_found() {
-        assert_eq!(route("GET", "/nope"), Route::NotFound);
-        assert_eq!(route("GET", "/f"), Route::NotFound);
-        assert_eq!(route("GET", "/f/"), Route::NotFound);
-        assert_eq!(route("GET", ""), Route::NotFound);
-        assert_eq!(route("GET", "/F/a.txt"), Route::NotFound);
+        assert_eq!(r("GET", "/s/tok123/nope"), Route::NotFound);
+        assert_eq!(r("GET", "/s/tok123/f"), Route::NotFound);
+        assert_eq!(r("GET", "/s/tok123/f/"), Route::NotFound);
+        assert_eq!(r("GET", "/s/tok123/F/a.txt"), Route::NotFound);
     }
 
     #[test]
     fn route_bad_percent_encoding_is_not_found() {
-        assert_eq!(route("GET", "/f/%zz"), Route::NotFound);
-        assert_eq!(route("GET", "/f/%2"), Route::NotFound);
-        assert_eq!(route("GET", "/f/%"), Route::NotFound);
-        assert_eq!(route("GET", "/f/%FF.txt"), Route::NotFound);
+        assert_eq!(r("GET", "/s/tok123/f/%zz"), Route::NotFound);
+        assert_eq!(r("GET", "/s/tok123/f/%2"), Route::NotFound);
+        assert_eq!(r("GET", "/s/tok123/f/%"), Route::NotFound);
+        assert_eq!(r("GET", "/s/tok123/f/%FF.txt"), Route::NotFound);
     }
 
     #[test]
     fn file_url_encodes_spaces_and_arabic() {
-        assert_eq!(file_url("a b.txt"), "/f/a%20b.txt");
-        assert_eq!(file_url("a+b.txt"), "/f/a%2Bb.txt");
-        assert_eq!(file_url("ملف.txt"), "/f/%D9%85%D9%84%D9%81.txt");
+        assert_eq!(file_url("a b.txt"), "f/a%20b.txt");
+        assert_eq!(file_url("a+b.txt"), "f/a%2Bb.txt");
+        assert_eq!(file_url("ملف.txt"), "f/%D9%85%D9%84%D9%81.txt");
     }
 
     #[test]
@@ -343,15 +394,15 @@ mod tests {
         assert!(page.contains("<title>My &lt;Share&gt;</title>"), "{page}");
         assert!(page.contains("<h1>My &lt;Share&gt;</h1>"), "{page}");
         assert!(
-            page.contains("<li><a href=\"/f/a%20b.pdf\">a b.pdf</a> 1.5 KB</li>"),
+            page.contains("<li><a href=\"f/a%20b.pdf\">a b.pdf</a> 1.5 KB</li>"),
             "{page}"
         );
         assert!(
-            page.contains("<li><a href=\"/f/notes.txt\">notes.txt</a> 512 B</li>"),
+            page.contains("<li><a href=\"f/notes.txt\">notes.txt</a> 512 B</li>"),
             "{page}"
         );
         assert!(page.contains("<li>photos/</li>"), "{page}");
-        assert!(!page.contains("href=\"/f/photos\""), "{page}");
+        assert!(!page.contains("href=\"f/photos\""), "{page}");
         // Entries keep the given order.
         let a_pos = page.find("a%20b.pdf").unwrap_or(usize::MAX);
         let photos_pos = page.find("photos/").unwrap_or(usize::MAX);

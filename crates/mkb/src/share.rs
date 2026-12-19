@@ -179,9 +179,26 @@ pub fn upload_url(addr: &str, session_id: &str, file_id: &str, token: &str) -> S
     )
 }
 
-/// URL of the built-in local HTTP share on `host_ip`.
-pub fn share_url(host_ip: &str) -> String {
-    format!("http://{}:{}/", host_ip, SHARE_PORT)
+/// URL of the built-in local HTTP share on `host_ip` under its secret `token`.
+pub fn share_url(host_ip: &str, token: &str) -> String {
+    format!("http://{}:{}/s/{}/", host_ip, SHARE_PORT, token)
+}
+
+/// The secret path token of one share: 32 lower-case hex characters drawn
+/// from the standard library's OS-seeded hasher keys, so a device on the
+/// network can't list or download without the full link.
+pub fn new_token() -> String {
+    use std::collections::hash_map::RandomState;
+    use std::hash::{BuildHasher, Hasher};
+    let mut out = String::with_capacity(32);
+    for round in 0u64..2 {
+        let state = RandomState::new();
+        let mut hasher = state.build_hasher();
+        hasher.write_u64(round);
+        hasher.write_u32(std::process::id());
+        out.push_str(&format!("{:016x}", hasher.finish()));
+    }
+    out
 }
 
 #[cfg(test)]
@@ -307,6 +324,17 @@ mod tests {
         assert_eq!(LOCALSEND_MULTICAST, "224.0.0.167");
         assert_eq!(SHARE_PORT, 53318);
         assert_eq!(multicast_address(), "224.0.0.167:53317");
-        assert_eq!(share_url("192.168.1.5"), "http://192.168.1.5:53318/");
+        assert_eq!(
+            share_url("192.168.1.5", "abc123"),
+            "http://192.168.1.5:53318/s/abc123/"
+        );
+        let token = new_token();
+        assert_eq!(token.len(), 32, "{token}");
+        assert!(
+            token
+                .chars()
+                .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
+        );
+        assert_ne!(token, new_token());
     }
 }
