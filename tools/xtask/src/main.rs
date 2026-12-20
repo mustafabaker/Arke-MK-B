@@ -1150,6 +1150,20 @@ fn cmd_sign_check() -> Result<()> {
     Ok(())
 }
 
+/// `cargo xtask sign-release <file> <asset> <version>`: signs one built release file with
+/// `MINISIGN_SECRET_KEY` into `dist/<asset>.minisig`, checked against the key built into the app
+/// (`update_sig.rs`) so the release workflow never publishes a file the app would refuse.
+fn cmd_sign_release(args: &[String]) -> Result<()> {
+    let [file, asset, version] = args else {
+        bail!("usage: cargo xtask sign-release <file> <asset> <version>");
+    };
+    let key = signing_key()?;
+    check_key(&key)?;
+    let path = sign(root().join(file).as_path(), asset, version, &key)?;
+    println!("signed {asset}: {}", path.display());
+    Ok(())
+}
+
 /// Where Arke's update public keys are (`KEYS`).
 const UPDATE_KEYS_FILE: &str = "crates/app/src/update_sig.rs";
 
@@ -1609,9 +1623,10 @@ fn main() -> ExitCode {
         Some("build") => cmd_build(rest).map(|_| ()),
         Some("publish") => cmd_publish(rest),
         Some("sign-check") => cmd_sign_check(),
+        Some("sign-release") => cmd_sign_release(rest),
         Some("gpui-patches") => gpui_patches::run(&root(), rest),
         _ => Err(anyhow!(
-            "usage: cargo xtask <change|status|version|release-version|i18n|licenses|build|publish|sign-check|gpui-patches> ..."
+            "usage: cargo xtask <change|status|version|release-version|i18n|licenses|build|publish|sign-check|sign-release|gpui-patches> ..."
         )),
     };
     match result {

@@ -119,6 +119,8 @@ actions!(
         AiSuggestRenames,
         /// MK-B: undoes the last file move a rule made (moves the file back).
         UndoRuleMove,
+        /// MK-B: opens About › Updates and checks for a new release (Ctrl+Alt+U).
+        CheckUpdates,
         /// Ctrl+N: another Arke window, on the folder of this tab.
         NewWindow,
         OpenPalette,
@@ -179,6 +181,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
         KeyBinding::new("ctrl-alt-l", AiSummarize, ctx),
         KeyBinding::new("ctrl-alt-t", AiSuggestTags, ctx),
         KeyBinding::new("ctrl-alt-r", AiSuggestRenames, ctx),
+        KeyBinding::new("ctrl-alt-u", CheckUpdates, ctx),
     ]);
     sidebar_keys::bind_keys(cx);
     // Shift+Alt with the arrows moves a favorite or a pinned command, as a drag does (#836).

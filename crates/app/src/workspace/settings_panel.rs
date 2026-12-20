@@ -30,7 +30,7 @@ use gpui::{
 };
 use rust_i18n::t;
 
-use super::Workspace;
+use super::{CheckUpdates, Workspace};
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
 use crate::keynav::KeyStop as _;
@@ -553,6 +553,23 @@ impl Workspace {
         // Open in a new tab as Files does, keeping the folder tab.
         self.open_page_tab(window, cx);
         self.show_settings(window, cx);
+    }
+
+    /// MK-B: opens Settings on About › Updates and starts a check right away (Ctrl+Alt+U).
+    pub(super) fn check_updates(
+        &mut self,
+        _: &CheckUpdates,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.open_settings(&OpenSettings, window, cx);
+        if let Some(page) = &self.pages.settings {
+            page.panel.update(cx, |panel, cx| {
+                panel.show_category(registry::PageId::About.ix(), cx);
+            });
+        }
+        let channel = SettingsStore::global(cx).read(cx).settings.update_channel();
+        crate::update::start_check(channel, cx);
     }
 
     /// Opens Settings on the page that says what Home shows (the button of a Home with every part

@@ -61,6 +61,18 @@ jobs:
           sha256sum "arke.exe" > "arke.exe.sha256"
           ls -l
 
+      - name: Sign the exe for in-app updates
+        env:
+          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${MINISIGN_SECRET_KEY:-}" ]; then
+            echo "::error::MINISIGN_SECRET_KEY secret is missing"
+            exit 1
+          fi
+          cargo run -q -p xtask -- sign-release "dist/arke-${VERSION}.exe" "arke-${VERSION}.exe" "${VERSION}"
+          ls -l dist/*.minisig
+
       - name: Upload artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -82,23 +94,21 @@ jobs:
             echo "Release $tag already exists; skipping publish."
             exit 0
           fi
-          cat > notes.md <<EOF
-          ## MK-B ${VERSION}
-
-          أول إصدار منسوب لمستودع MK-B: فحص التحديثات يشير إلى هذا المستودع (release.toml) بدل مستودع Arke الأصلي.
-
-          - يحتوي ميزات 0.15: البحث العربي، الوسوم والبحوث المحفوظة في Ctrl+T، المشاركة المحلية، القواعد، وأوامر الذكاء السحابي.
-          - ملف exe غير موقّع بتوقيع كود، فقد يطلب SmartScreen تأكيدًا أول مرة.
-          - تحقق من الملف عبر ملف \`.sha256\` المرفق.
-
-          مبني على Arke (رخصة AGPL-3.0-only)؛ التفاصيل في NOTICE وLICENSE.
-          EOF
+          if [ -f MK-B-CHANGELOG.md ]; then
+            awk -v head="## ${VERSION} " 'index($0, head) == 1 { show = 1; next } /^## / { show = 0 } show' \
+              MK-B-CHANGELOG.md > notes.md || true
+          fi
+          if [ ! -s notes.md ]; then
+            printf '## MK-B %s\n\nراجع MK-B-CHANGELOG.md في المستودع.\n' "$VERSION" > notes.md
+          fi
+          printf '\n### التحديث من داخل البرنامج\n- هذا الإصدار موقّع بمفتاح MK-B؛ إصدار 0.17.0 وما بعده يفحص التحديثات ويحدّث نفسه من Settings › About › Updates أو باختصار Ctrl+Alt+U.\n- الانتقال من إصدار أقدم من 0.17.0 إلى 0.17.0 يحتاج استبدال arke.exe يدويًا مرة واحدة فقط.\n' >> notes.md
           gh release create "$tag" \
             --title "MK-B ${VERSION}" \
             --notes-file notes.md \
             --target "$GITHUB_SHA" \
             "dist/arke-${VERSION}.exe" \
             "dist/arke-${VERSION}.exe.sha256" \
+            "dist/arke-${VERSION}.exe.minisig" \
             dist/arke.exe \
             dist/arke.exe.sha256
 

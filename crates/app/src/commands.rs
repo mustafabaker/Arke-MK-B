@@ -188,6 +188,13 @@ pub(crate) static COMMANDS: &[Command] = &[
         [],
         crate::workspace::UndoRuleMove
     ),
+    // MK-B: open About › Updates and check for a new release (Ctrl+Alt+U).
+    command!(
+        "check_updates",
+        WORKSPACE,
+        ["ctrl-alt-u"],
+        crate::workspace::CheckUpdates
+    ),
     command!(
         "new_window",
         WORKSPACE,

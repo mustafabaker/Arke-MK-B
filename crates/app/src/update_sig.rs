@@ -13,9 +13,10 @@
 
 use minisign_verify::{PublicKey, Signature};
 
-/// Arke's update keys (minisign public keys). While a key is being replaced, the old and the new
-/// one are both here for a few releases.
-const KEYS: [&str; 1] = ["RWTaWSr3SFSSunIocrKdQcaM3w3q2qEHs+gw6rfwWnfmm41uuixOzGNm"];
+/// MK-B's update keys (minisign public keys): every release of this repository is signed with
+/// the matching secret (`MINISIGN_SECRET_KEY` in GitHub Actions). Only this key is built in, so
+/// a release from another repository can never update this build.
+const KEYS: [&str; 1] = ["RWSggI8P3iMyEngPTMk8vTnjv4bV+dwtdycgs7RHtPYhXZnT8yZ0oj+4"];
 
 /// Why a download wasn't accepted.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]

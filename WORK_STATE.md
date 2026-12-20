@@ -156,3 +156,8 @@ git push mkb main
 - media.rs total_physical_memory Linux من /proc/meminfo؛ mkb_actions launch_opencode/open_opencode_cli نسخة Linux.
 - mkb-release.yml: push فقط على mkb-version.txt + workflow_dispatch؛ إصدار 0.16.1 سينشر عبر Actions.
 - v0.16.0 منشور رسميًا (digest 4002e9d4…، 59,890,176 بايت).
+
+## تحديث 2026-12-20 (0.17.0 — تحديث ذاتي موقّع + اختصار Ctrl+Alt+U)
+- مفتاح minisign جديد: pub RWSggI8P3iMyEngPTMk8vTnjv4bV+dwtdycgs7RHtPYhXZnT8yZ0oj+4 في update_sig.rs؛ السر MINISIGN_SECRET_KEY أُضيف عبر API (201).
+- xtask sign-release + خطوة توقيع في mkb-release + رفع .minisig؛ notes تُستخرج من CHANGELOG.
+- أمر check_updates واختصار Ctrl+Alt+U وفتح تبويب About/Updates؛ حقوق التعديلات في NOTICE/README.
