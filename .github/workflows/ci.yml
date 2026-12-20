@@ -25,6 +25,19 @@ jobs:
       - name: Arabic search folding tests
         run: cargo test -p arke-core arabic
 
+  linux-app-check:
+    runs-on: ubuntu-24.04
+    env:
+      ARKE_UNPORTED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Linux build libraries
+        run: sudo sh packaging/linux/build-deps.sh
+      - name: Check the Linux app builds (unported stand-ins)
+        run: cargo check --release --target x86_64-unknown-linux-gnu -p arke-app --bin arke
+
   mkb-windows:
     runs-on: windows-latest
     steps:
