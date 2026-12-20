@@ -198,15 +198,15 @@ mod tests {
         let taken = BTreeSet::new();
         assert_eq!(
             destination(Path::new(r"C:\Done"), "a.pdf", &taken),
-            PathBuf::from(r"C:\Done\a.pdf")
+            Path::new(r"C:\Done").join("a.pdf")
         );
         assert_eq!(
             destination(Path::new(r"relative\out"), "notes", &taken),
-            PathBuf::from(r"relative\out\notes")
+            Path::new(r"relative\out").join("notes")
         );
         assert_eq!(
             destination(Path::new(r"D:\Archive\2026"), "photo.jpg", &taken),
-            PathBuf::from(r"D:\Archive\2026\photo.jpg")
+            Path::new(r"D:\Archive\2026").join("photo.jpg")
         );
     }
 
@@ -218,28 +218,28 @@ mod tests {
         taken.insert(key(Path::new(r"C:\Done\a.pdf")));
         assert_eq!(
             destination(done, "a.pdf", &taken),
-            PathBuf::from(r"C:\Done\a (2).pdf")
+            Path::new(r"C:\Done").join("a (2).pdf")
         );
 
         // Case and slash differences still count as taken.
         taken.insert(key(Path::new(r"c:/done/a (2).PDF")));
         assert_eq!(
             destination(done, "a.pdf", &taken),
-            PathBuf::from(r"C:\Done\a (3).pdf")
+            Path::new(r"C:\Done").join("a (3).pdf")
         );
 
         // No extension: the number goes at the end.
         taken.insert(key(Path::new(r"C:\Done\notes")));
         assert_eq!(
             destination(done, "notes", &taken),
-            PathBuf::from(r"C:\Done\notes (2)")
+            Path::new(r"C:\Done").join("notes (2)")
         );
 
         // Only the last dot starts the extension.
         taken.insert(key(Path::new(r"C:\Done\data.tar.gz")));
         assert_eq!(
             destination(done, "data.tar.gz", &taken),
-            PathBuf::from(r"C:\Done\data.tar (2).gz")
+            Path::new(r"C:\Done").join("data.tar (2).gz")
         );
     }
 
@@ -280,7 +280,7 @@ mod tests {
             planned,
             vec![PlannedAction {
                 rule: "first".to_string(),
-                source: PathBuf::from(r"C:\Downloads\a.pdf"),
+                source: Path::new(r"C:\Downloads").join("a.pdf"),
                 action: RuleAction::Tag("one".to_string()),
                 target: None,
             }]
@@ -309,7 +309,7 @@ mod tests {
             planned,
             vec![PlannedAction {
                 rule: "notify".to_string(),
-                source: PathBuf::from(r"C:\Downloads\b.pdf"),
+                source: Path::new(r"C:\Downloads").join("b.pdf"),
                 action: RuleAction::Notify,
                 target: None,
             }]
@@ -356,15 +356,15 @@ mod tests {
             vec![
                 PlannedAction {
                     rule: "move".to_string(),
-                    source: PathBuf::from(r"C:\Downloads\a.pdf"),
+                    source: Path::new(r"C:\Downloads").join("a.pdf"),
                     action: RuleAction::MoveTo(r"C:\Done".to_string()),
-                    target: Some(PathBuf::from(r"C:\Done\a.pdf")),
+                    target: Some(Path::new(r"C:\Done").join("a.pdf")),
                 },
                 PlannedAction {
                     rule: "move".to_string(),
-                    source: PathBuf::from(r"C:\Downloads\a.pdf"),
+                    source: Path::new(r"C:\Downloads").join("a.pdf"),
                     action: RuleAction::MoveTo(r"C:\Done".to_string()),
-                    target: Some(PathBuf::from(r"C:\Done\a (2).pdf")),
+                    target: Some(Path::new(r"C:\Done").join("a (2).pdf")),
                 },
             ]
         );
@@ -390,8 +390,8 @@ mod tests {
         assert_eq!(
             planned.iter().map(|p| p.target.clone()).collect::<Vec<_>>(),
             vec![
-                Some(PathBuf::from(r"C:\Done\a (2).pdf")),
-                Some(PathBuf::from(r"C:\Done\b.pdf")),
+                Some(Path::new(r"C:\Done").join("a (2).pdf")),
+                Some(Path::new(r"C:\Done").join("b.pdf")),
             ]
         );
     }
@@ -444,7 +444,7 @@ mod tests {
             planned,
             vec![PlannedAction {
                 rule: "urgent".to_string(),
-                source: PathBuf::from(r"C:\Downloads\a.pdf"),
+                source: Path::new(r"C:\Downloads").join("a.pdf"),
                 action: RuleAction::Tag("urgent".to_string()),
                 target: None,
             }]
@@ -465,7 +465,7 @@ mod tests {
         assert_eq!(planned[0].rule, "ping");
         assert_eq!(planned[0].action, RuleAction::Notify);
         assert_eq!(planned[0].target, None);
-        assert_eq!(planned[0].source, PathBuf::from(r"C:\Downloads\a.pdf"));
+        assert_eq!(planned[0].source, Path::new(r"C:\Downloads").join("a.pdf"));
     }
 
     #[test]
@@ -539,7 +539,7 @@ mod tests {
             planned.iter().map(|p| p.rule.as_str()).collect::<Vec<_>>(),
             vec!["pdf-move", "txt-tag", "log-notify"]
         );
-        assert_eq!(planned[0].target, Some(PathBuf::from(r"C:\Done\c.pdf")));
+        assert_eq!(planned[0].target, Some(Path::new(r"C:\Done").join("c.pdf")));
         assert_eq!(planned[1].target, None);
         assert_eq!(planned[2].target, None);
     }

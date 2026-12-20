@@ -54,7 +54,7 @@ mod tests {
     #[test]
     fn hamzas_and_variants_meet() {
         for (typed, name) in [
-            ("احمد", "أحمد.txt"),
+            ("احمد", "أحمد"),
             ("إبراهيم", "ابراهيم"),
             ("آدم", "ادم"),
             ("مصطفي", "مصطفى"),
