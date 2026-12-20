@@ -3106,21 +3106,21 @@ list.blank_disc:
   pl: Ta płyta jest pusta
   uk: Цей диск порожній
 list.blank_disc_hint:
-  en: Arke can't burn discs yet.
-  zh-TW: Arke 還不能燒錄光碟。
-  zh-CN: Arke 暂时还不能刻录光盘。
-  de: Arke kann noch keine Discs brennen.
-  es: Arke todavía no puede grabar discos.
-  pt-BR: O Arke ainda não consegue gravar discos.
-  ja: Arke はまだディスクに書き込めません。
-  ru: "Arke пока не умеет записывать диски."
-  fr: "Arke ne peut pas encore graver de disques."
-  ko: "Arke는 아직 디스크에 쓸 수 없습니다."
-  th: "Arke ยังไม่สามารถเขียนดิสก์ได้"
-  vi: Arke chưa thể ghi đĩa.
-  it: Arke non può ancora masterizzare dischi.
-  pl: Arke nie potrafi jeszcze nagrywać płyt.
-  uk: Arke поки що не вміє записувати диски.
+  en: MK-B can't burn discs yet.
+  zh-TW: MK-B 還不能燒錄光碟。
+  zh-CN: MK-B 暂时还不能刻录光盘。
+  de: MK-B kann noch keine Discs brennen.
+  es: MK-B todavía no puede grabar discos.
+  pt-BR: O MK-B ainda não consegue gravar discos.
+  ja: MK-B はまだディスクに書き込めません。
+  ru: "MK-B пока не умеет записывать диски."
+  fr: "MK-B ne peut pas encore graver de disques."
+  ko: "MK-B는 아직 디스크에 쓸 수 없습니다."
+  th: "MK-B ยังไม่สามารถเขียนดิสก์ได้"
+  vi: MK-B chưa thể ghi đĩa.
+  it: MK-B non può ancora masterizzare dischi.
+  pl: MK-B nie potrafi jeszcze nagrywać płyt.
+  uk: MK-B поки що не вміє записувати диски.
 list.burn_in_explorer:
   en: Burn with File Explorer
   zh-TW: 用檔案總管燒錄
@@ -5126,21 +5126,21 @@ search.index_live:
   pl: "Ten komputer: elementy: %{count} · na żywo"
   uk: "Цей ПК, елементи: %{count} · наживо"
 search.service_install:
-  en: "Live updates: install a background service so changes made while Arke is closed are picked up too (needs administrator approval)"
-  zh-TW: "即時更新：安裝背景服務，Arke 關閉期間的變更也能補上（需要系統管理員同意）"
-  zh-CN: "实时更新：安装后台服务，Arke 关闭期间的更改也能补上（需要管理员批准）"
-  de: "Live-Updates: Installieren Sie einen Hintergrunddienst, damit auch Änderungen bei geschlossenem Arke erfasst werden (erfordert Administratorgenehmigung)"
-  es: "Actualizaciones en vivo: instale un servicio en segundo plano para detectar también los cambios hechos con Arke cerrado (requiere aprobación de administrador)"
-  pt-BR: "Atualizações em tempo real: instale um serviço em segundo plano para captar também as alterações feitas com o Arke fechado (requer aprovação de administrador)"
-  ja: "ライブ更新: バックグラウンド サービスをインストールすると、Arke を閉じている間の変更も反映されます（管理者の承認が必要）"
-  ru: "Обновления в реальном времени: установите фоновую службу, чтобы учитывались и изменения, сделанные при закрытом Arke (требуется разрешение администратора)"
-  fr: "Mises à jour en direct : installez un service en arrière-plan pour que les modifications faites pendant qu'Arke est fermé soient aussi prises en compte (nécessite l'approbation d'un administrateur)"
-  ko: "실시간 업데이트: 백그라운드 서비스를 설치하면 Arke가 닫혀 있는 동안의 변경 사항도 반영됩니다(관리자 승인 필요)"
-  th: "อัปเดตแบบเรียลไทม์: ติดตั้งบริการเบื้องหลังเพื่อให้รับการเปลี่ยนแปลงที่เกิดขึ้นขณะปิด Arke ด้วย (ต้องได้รับอนุมัติจากผู้ดูแลระบบ)"
-  vi: "Cập nhật trực tiếp: cài đặt dịch vụ nền để cả các thay đổi khi Arke đang đóng cũng được ghi nhận (cần quản trị viên phê duyệt)"
-  it: "Aggiornamenti in tempo reale: installa un servizio in background per rilevare anche le modifiche fatte quando Arke è chiuso (richiede l’approvazione di un amministratore)"
-  pl: "Aktualizacje na żywo: zainstaluj usługę w tle, aby uwzględniać także zmiany wprowadzone, gdy Arke jest zamknięty (wymaga zgody administratora)"
-  uk: "Оновлення наживо: установіть фонову службу, щоб зміни, внесені, коли Arke закрито, теж враховувалися (потрібне підтвердження адміністратора)"
+  en: "Live updates: install a background service so changes made while MK-B is closed are picked up too (needs administrator approval)"
+  zh-TW: "即時更新：安裝背景服務，MK-B 關閉期間的變更也能補上（需要系統管理員同意）"
+  zh-CN: "实时更新：安装后台服务，MK-B 关闭期间的更改也能补上（需要管理员批准）"
+  de: "Live-Updates: Installieren Sie einen Hintergrunddienst, damit auch Änderungen bei geschlossenem MK-B erfasst werden (erfordert Administratorgenehmigung)"
+  es: "Actualizaciones en vivo: instale un servicio en segundo plano para detectar también los cambios hechos con MK-B cerrado (requiere aprobación de administrador)"
+  pt-BR: "Atualizações em tempo real: instale um serviço em segundo plano para captar também as alterações feitas com o MK-B fechado (requer aprovação de administrador)"
+  ja: "ライブ更新: バックグラウンド サービスをインストールすると、MK-B を閉じている間の変更も反映されます（管理者の承認が必要）"
+  ru: "Обновления в реальном времени: установите фоновую службу, чтобы учитывались и изменения, сделанные при закрытом MK-B (требуется разрешение администратора)"
+  fr: "Mises à jour en direct : installez un service en arrière-plan pour que les modifications faites pendant qu'MK-B est fermé soient aussi prises en compte (nécessite l'approbation d'un administrateur)"
+  ko: "실시간 업데이트: 백그라운드 서비스를 설치하면 MK-B가 닫혀 있는 동안의 변경 사항도 반영됩니다(관리자 승인 필요)"
+  th: "อัปเดตแบบเรียลไทม์: ติดตั้งบริการเบื้องหลังเพื่อให้รับการเปลี่ยนแปลงที่เกิดขึ้นขณะปิด MK-B ด้วย (ต้องได้รับอนุมัติจากผู้ดูแลระบบ)"
+  vi: "Cập nhật trực tiếp: cài đặt dịch vụ nền để cả các thay đổi khi MK-B đang đóng cũng được ghi nhận (cần quản trị viên phê duyệt)"
+  it: "Aggiornamenti in tempo reale: installa un servizio in background per rilevare anche le modifiche fatte quando MK-B è chiuso (richiede l’approvazione di un amministratore)"
+  pl: "Aktualizacje na żywo: zainstaluj usługę w tle, aby uwzględniać także zmiany wprowadzone, gdy MK-B jest zamknięty (wymaga zgody administratora)"
+  uk: "Оновлення наживо: установіть фонову службу, щоб зміни, внесені, коли MK-B закрито, теж враховувалися (потрібне підтвердження адміністратора)"
 search.service_live:
   en: "Updating live. Click to remove the background service."
   zh-TW: "即時更新中。按一下移除背景服務。"

@@ -121,6 +121,8 @@ actions!(
         UndoRuleMove,
         /// MK-B: opens About › Updates and checks for a new release (Ctrl+Alt+U).
         CheckUpdates,
+        /// MK-B: copies the running share's link to the clipboard again (Ctrl+Alt+C).
+        CopyShareLink,
         /// Ctrl+N: another Arke window, on the folder of this tab.
         NewWindow,
         OpenPalette,
@@ -182,6 +184,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
         KeyBinding::new("ctrl-alt-t", AiSuggestTags, ctx),
         KeyBinding::new("ctrl-alt-r", AiSuggestRenames, ctx),
         KeyBinding::new("ctrl-alt-u", CheckUpdates, ctx),
+        KeyBinding::new("ctrl-alt-c", CopyShareLink, ctx),
     ]);
     sidebar_keys::bind_keys(cx);
     // Shift+Alt with the arrows moves a favorite or a pinned command, as a drag does (#836).
@@ -808,6 +811,28 @@ impl Workspace {
     pub(crate) fn show_notice(&mut self, text: String, is_error: bool, cx: &mut Context<Self>) {
         let view = self.active_view().clone();
         view.update(cx, |explorer, cx| {
+            explorer.notice.actions.clear();
+            if is_error {
+                explorer.error = Some(text);
+            } else {
+                explorer.notice.text = Some(text);
+            }
+            cx.notify();
+        });
+    }
+
+    /// Like [`show_notice`](Self::show_notice) with one extra button on the toast (for example
+    /// "نسخ الرابط"); clicking it runs `action.run` and closes the notice.
+    pub(crate) fn show_notice_with_action(
+        &mut self,
+        text: String,
+        is_error: bool,
+        action: crate::explorer::NoticeAction,
+        cx: &mut Context<Self>,
+    ) {
+        let view = self.active_view().clone();
+        view.update(cx, |explorer, cx| {
+            explorer.notice.actions = vec![action];
             if is_error {
                 explorer.error = Some(text);
             } else {

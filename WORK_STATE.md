@@ -161,3 +161,8 @@ git push mkb main
 - مفتاح minisign جديد: pub RWSggI8P3iMyEngPTMk8vTnjv4bV+dwtdycgs7RHtPYhXZnT8yZ0oj+4 في update_sig.rs؛ السر MINISIGN_SECRET_KEY أُضيف عبر API (201).
 - xtask sign-release + خطوة توقيع في mkb-release + رفع .minisig؛ notes تُستخرج من CHANGELOG.
 - أمر check_updates واختصار Ctrl+Alt+U وفتح تبويب About/Updates؛ حقوق التعديلات في NOTICE/README.
+
+## تحديث 2026-12-20 (0.18.0 — زر نسخ الرابط + Ctrl+Alt+C + MK-B في الواجهة)
+- إشعار المشاركة بزر NoticeAction ينسخ الرابط + copy_text يعيد المحاولة ويتحقق بالقراءة؛ copy_share_link/Ctrl+Alt+C.
+- استبدال Arke بـ MK-B في 1375 نصًا بملفات اللغات (عدا 15 سطر NixOS لمستودع Koimsurai) + عنوان النافذة/التبويب/صفحة المشاركة.
+- cargo xwin check Finished 1m06s؛ Linux check Finished 31.7s.

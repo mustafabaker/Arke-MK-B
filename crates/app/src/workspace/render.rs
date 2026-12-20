@@ -139,6 +139,7 @@ impl Render for Workspace {
             .on_action(cx.listener(Self::ai_suggest_renames))
             .on_action(cx.listener(Self::undo_rule_move))
             .on_action(cx.listener(Self::check_updates))
+            .on_action(cx.listener(Self::copy_share_link))
             .on_action(cx.listener(Self::new_window))
             .on_action(cx.listener(Self::toggle_sidebar))
             .on_action(cx.listener(Self::edit_layout))

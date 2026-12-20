@@ -263,39 +263,39 @@ ctx.split_off:
   pl: Wróć do jednego okienka
   uk: Повернутися до однієї панелі
 menu.set_background:
-  en: Set as Arke background
-  ar: "تعيين كخلفية Arke"
-  zh-TW: "設為 Arke 背景"
-  zh-CN: 设为 Arke 背景
-  de: Als Arke-Hintergrund festlegen
-  es: Establecer como fondo de Arke
-  pt-BR: Definir como plano de fundo do Arke
-  ja: Arke の背景に設定
-  ru: "Сделать фоном Arke"
-  fr: "Définir comme arrière-plan d'Arke"
-  ko: "Arke 배경으로 설정"
-  th: "ตั้งเป็นพื้นหลังของ Arke"
-  vi: Đặt làm nền của Arke
-  it: Imposta come sfondo di Arke
-  pl: Ustaw jako tło Arke
-  uk: Зробити фоном Arke
+  en: Set as MK-B background
+  ar: "تعيين كخلفية MK-B"
+  zh-TW: "設為 MK-B 背景"
+  zh-CN: 设为 MK-B 背景
+  de: Als MK-B-Hintergrund festlegen
+  es: Establecer como fondo de MK-B
+  pt-BR: Definir como plano de fundo do MK-B
+  ja: MK-B の背景に設定
+  ru: "Сделать фоном MK-B"
+  fr: "Définir comme arrière-plan d'MK-B"
+  ko: "MK-B 배경으로 설정"
+  th: "ตั้งเป็นพื้นหลังของ MK-B"
+  vi: Đặt làm nền của MK-B
+  it: Imposta come sfondo di MK-B
+  pl: Ustaw jako tło MK-B
+  uk: Зробити фоном MK-B
 menu.import_settings:
-  en: Import as Arke settings
-  ar: "استيراد كإعدادات Arke"
-  zh-TW: 匯入 Arke 設定
-  zh-CN: 导入 Arke 设置
-  de: Als Arke-Einstellungen importieren
-  es: Importar como configuración de Arke
-  pt-BR: Importar como configurações do Arke
-  ja: Arke の設定としてインポート
-  ru: "Импортировать как параметры Arke"
-  fr: "Importer comme paramètres d'Arke"
-  ko: "Arke 설정으로 가져오기"
-  th: "นำเข้าเป็นการตั้งค่าของ Arke"
-  vi: Nhập làm cài đặt Arke
-  it: Importa come impostazioni di Arke
-  pl: Importuj jako ustawienia Arke
-  uk: Імпортувати як налаштування Arke
+  en: Import as MK-B settings
+  ar: "استيراد كإعدادات MK-B"
+  zh-TW: 匯入 MK-B 設定
+  zh-CN: 导入 MK-B 设置
+  de: Als MK-B-Einstellungen importieren
+  es: Importar como configuración de MK-B
+  pt-BR: Importar como configurações do MK-B
+  ja: MK-B の設定としてインポート
+  ru: "Импортировать как параметры MK-B"
+  fr: "Importer comme paramètres d'MK-B"
+  ko: "MK-B 설정으로 가져오기"
+  th: "นำเข้าเป็นการตั้งค่าของ MK-B"
+  vi: Nhập làm cài đặt MK-B
+  it: Importa come impostazioni di MK-B
+  pl: Importuj jako ustawienia MK-B
+  uk: Імпортувати як налаштування MK-B
 openwith.title:
   en: Open with
   ar: "فتح باستخدام"
@@ -1541,56 +1541,56 @@ tray.open:
   pl: Nowe okno
   uk: Створити вікно
 tray.takeover:
-  en: Open folders in Arke
-  ar: "فتح المجلدات في Arke"
-  zh-TW: 用 Arke 開啟資料夾
-  zh-CN: 用 Arke 打开文件夹
-  de: Ordner in Arke öffnen
-  es: Abrir carpetas en Arke
-  pt-BR: Abrir pastas no Arke
-  ja: フォルダーを Arke で開く
-  ru: "Открывать папки в Arke"
-  fr: "Ouvrir les dossiers dans Arke"
-  ko: "Arke에서 폴더 열기"
-  th: "เปิดโฟลเดอร์ใน Arke"
-  vi: Mở thư mục bằng Arke
-  it: Apri le cartelle in Arke
-  pl: Otwieraj foldery w Arke
-  uk: Відкривати папки в Arke
+  en: Open folders in MK-B
+  ar: "فتح المجلدات في MK-B"
+  zh-TW: 用 MK-B 開啟資料夾
+  zh-CN: 用 MK-B 打开文件夹
+  de: Ordner in MK-B öffnen
+  es: Abrir carpetas en MK-B
+  pt-BR: Abrir pastas no MK-B
+  ja: フォルダーを MK-B で開く
+  ru: "Открывать папки в MK-B"
+  fr: "Ouvrir les dossiers dans MK-B"
+  ko: "MK-B에서 폴더 열기"
+  th: "เปิดโฟลเดอร์ใน MK-B"
+  vi: Mở thư mục bằng MK-B
+  it: Apri le cartelle in MK-B
+  pl: Otwieraj foldery w MK-B
+  uk: Відкривати папки в MK-B
 tray.quit:
-  en: Quit Arke
-  ar: "إنهاء Arke"
-  zh-TW: 結束 Arke
-  zh-CN: 退出 Arke
-  de: Arke beenden
-  es: Salir de Arke
-  pt-BR: Sair do Arke
-  ja: Arke を終了
-  ru: "Выйти из Arke"
-  fr: "Quitter Arke"
-  ko: "Arke 종료"
-  th: "ออกจาก Arke"
-  vi: Thoát Arke
-  it: Esci da Arke
-  pl: Zakończ Arke
-  uk: Вийти з Arke
+  en: Quit MK-B
+  ar: "إنهاء MK-B"
+  zh-TW: 結束 MK-B
+  zh-CN: 退出 MK-B
+  de: MK-B beenden
+  es: Salir de MK-B
+  pt-BR: Sair do MK-B
+  ja: MK-B を終了
+  ru: "Выйти из MK-B"
+  fr: "Quitter MK-B"
+  ko: "MK-B 종료"
+  th: "ออกจาก MK-B"
+  vi: Thoát MK-B
+  it: Esci da MK-B
+  pl: Zakończ MK-B
+  uk: Вийти з MK-B
 tray.update:
-  en: "Update to Arke %{version}"
-  ar: "التحديث إلى Arke %{version}"
-  zh-TW: "更新到 Arke %{version}"
-  zh-CN: "更新到 Arke %{version}"
-  de: Auf Arke %{version} aktualisieren
-  es: Actualizar a Arke %{version}
-  pt-BR: Atualizar para o Arke %{version}
-  ja: Arke %{version} に更新
-  ru: "Обновить до Arke %{version}"
-  fr: "Mettre à jour vers Arke %{version}"
-  ko: "Arke %{version}(으)로 업데이트"
-  th: "อัปเดตเป็น Arke %{version}"
-  vi: Cập nhật lên Arke %{version}
-  it: Aggiorna ad Arke %{version}
-  pl: Zaktualizuj do Arke %{version}
-  uk: Оновити до Arke %{version}
+  en: "Update to MK-B %{version}"
+  ar: "التحديث إلى MK-B %{version}"
+  zh-TW: "更新到 MK-B %{version}"
+  zh-CN: "更新到 MK-B %{version}"
+  de: Auf MK-B %{version} aktualisieren
+  es: Actualizar a MK-B %{version}
+  pt-BR: Atualizar para o MK-B %{version}
+  ja: MK-B %{version} に更新
+  ru: "Обновить до MK-B %{version}"
+  fr: "Mettre à jour vers MK-B %{version}"
+  ko: "MK-B %{version}(으)로 업데이트"
+  th: "อัปเดตเป็น MK-B %{version}"
+  vi: Cập nhật lên MK-B %{version}
+  it: Aggiorna ad MK-B %{version}
+  pl: Zaktualizuj do MK-B %{version}
+  uk: Оновити до MK-B %{version}
 menu.host_blocked:
   en: "The Windows menu was blocked (usually by antivirus)"
   zh-TW: "Windows 選單遭到封鎖（通常是防毒軟體）"
@@ -2382,7 +2382,7 @@ menu.add_to_shelf:
   it: Aggiungi allo scaffale
   pl: Dodaj do półki
   uk: Додати на полицю
-# ─── Access keys of Arke's own context menus: the letter only, in every language. The key is the
+# ─── Access keys of MK-B's own context menus: the letter only, in every language. The key is the
 # first such letter in the matching menu.* label (the key names are in the access_tests of
 # explorer/menu/access.rs); Chinese and Japanese write it after the text, as "(C)". "-" is no key.
 # Within one menu level every letter must differ (a unit test checks it for each language).

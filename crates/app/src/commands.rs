@@ -195,6 +195,13 @@ pub(crate) static COMMANDS: &[Command] = &[
         ["ctrl-alt-u"],
         crate::workspace::CheckUpdates
     ),
+    // MK-B: copy the running share's link to the clipboard again (Ctrl+Alt+C).
+    command!(
+        "copy_share_link",
+        WORKSPACE,
+        ["ctrl-alt-c"],
+        crate::workspace::CopyShareLink
+    ),
     command!(
         "new_window",
         WORKSPACE,

@@ -25,8 +25,8 @@ use arke_mkb::share_routes::{
 use arke_mkb::tags::TagStore;
 
 use crate::workspace::{
-    AiSuggestRenames, AiSuggestTags, AiSummarize, OpenInOpenCode, SaveSearch, ShareFolder,
-    UndoRuleMove, Workspace,
+    AiSuggestRenames, AiSuggestTags, AiSummarize, CopyShareLink, OpenInOpenCode, SaveSearch,
+    ShareFolder, UndoRuleMove, Workspace,
 };
 
 /// Colours given to new tags in turn (`#rrggbb`).
@@ -125,13 +125,61 @@ impl Workspace {
         };
         match toggle_share(&dir) {
             ShareResult::Started(url) => {
-                cx.write_to_clipboard(gpui::ClipboardItem::new_string(url.clone()));
-                self.show_notice(format!("المشاركة مفعّلة (نُسخ الرابط): {url}"), false, cx);
+                let copied = copy_text(cx, &url);
+                let text = if copied {
+                    format!("المشاركة مفعّلة (نُسخ الرابط): {url}")
+                } else {
+                    format!("المشاركة مفعّلة: {url}")
+                };
+                let url_for_action = url.clone();
+                let label = if copied {
+                    "نسخ الرابط مجددًا"
+                } else {
+                    "نسخ الرابط"
+                };
+                self.show_notice_with_action(
+                    text.clone(),
+                    false,
+                    crate::explorer::NoticeAction {
+                        text,
+                        label: gpui::SharedString::from(label),
+                        run: std::rc::Rc::new(move |cx: &mut gpui::App| {
+                            let _ = copy_text(cx, &url_for_action);
+                        }),
+                    },
+                    cx,
+                );
             }
             ShareResult::Stopped => {
                 self.show_notice("أُوقفت المشاركة".to_owned(), false, cx);
             }
             ShareResult::Failed(err) => self.show_notice(err, true, cx),
+        }
+    }
+
+    /// Command palette: copies the running share's link to the clipboard again (`Ctrl+Alt+C`).
+    pub(crate) fn copy_share_link(
+        &mut self,
+        _: &CopyShareLink,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(url) = current_share_url() else {
+            self.show_notice(
+                "لا توجد مشاركة مفعّلة الآن — شغّل مشاركة المجلد أولًا".to_owned(),
+                true,
+                cx,
+            );
+            return;
+        };
+        if copy_text(cx, &url) {
+            self.show_notice(format!("نُسخ رابط المشاركة: {url}"), false, cx);
+        } else {
+            self.show_notice(
+                format!("تعذّر النسخ (الحافظة مشغولة مؤقتًا) — الرابط: {url}"),
+                true,
+                cx,
+            );
         }
     }
 
@@ -447,6 +495,30 @@ fn launch_opencode(dir: &Path) -> std::io::Result<()> {
         .map(|_| ())
 }
 
+/// Copies `text` to the clipboard and checks the clipboard really got it (retrying: another
+/// program can hold the clipboard for a moment). Returns whether the text is on the clipboard.
+fn copy_text(cx: &mut gpui::App, text: &str) -> bool {
+    let item = gpui::ClipboardItem::new_string(text.to_owned());
+    for attempt in 0..6 {
+        cx.write_to_clipboard(item.clone());
+        if cx.read_from_clipboard().and_then(|clip| clip.text()).as_deref() == Some(text) {
+            return true;
+        }
+        if attempt < 5 {
+            std::thread::sleep(Duration::from_millis(25));
+        }
+    }
+    false
+}
+
+/// The URL (with its secret token) of the share running right now, if any.
+fn current_share_url() -> Option<String> {
+    share_slot()
+        .lock()
+        .ok()
+        .and_then(|guard| guard.as_ref().map(|active| active.url.clone()))
+}
+
 // ── Local share (HTTP, port 53318) ──────────────────────────────────────────────────────────────
 
 /// The folder being shared right now, if any.
@@ -608,7 +680,7 @@ fn serve_client(mut stream: TcpStream, dir: &Path, token: &str) -> std::io::Resu
             });
             let title = dir
                 .file_name()
-                .map_or_else(|| "Arke".to_owned(), |n| n.to_string_lossy().into_owned());
+                .map_or_else(|| "MK-B".to_owned(), |n| n.to_string_lossy().into_owned());
             let page = html_index(&entries, &title);
             write_page(
                 &mut stream,

@@ -2094,6 +2094,9 @@ cmd.undo_rule_move:
 cmd.check_updates:
   en: Check for updates (MK-B)
   ar: "التحقق من التحديثات (MK-B)"
+cmd.copy_share_link:
+  en: Copy share link
+  ar: "نسخ رابط المشاركة"
 cmd.open_terminal:
   en: Open in Terminal
   ar: "فتح في الطرفية"
@@ -2485,21 +2488,21 @@ cmd.focus_computer_search:
   pl: Szukaj na tym komputerze
   uk: Пошук на цьому ПК
 cmd.global_search:
-  en: Bring Arke forward and search this PC
-  zh-TW: 叫出 Arke 並搜尋這台電腦
-  zh-CN: 调出 Arke 并搜索这台电脑
-  de: Arke nach vorn holen und diesen PC durchsuchen
-  es: Traer Arke al frente y buscar en este equipo
-  pt-BR: Trazer o Arke para a frente e pesquisar neste computador
-  ja: Arke を前面に出して PC を検索
-  ru: "Вывести Arke на передний план и искать на этом компьютере"
-  fr: "Mettre Arke au premier plan et rechercher dans ce PC"
-  ko: "Arke를 앞으로 가져와 내 PC 검색"
-  th: "นำ Arke มาด้านหน้าและค้นหาพีซีเครื่องนี้"
-  vi: Đưa Arke lên trước và tìm kiếm trong PC này
-  it: Porta Arke in primo piano e cerca in Questo PC
-  pl: Przywołaj Arke i szukaj na tym komputerze
-  uk: Показати Arke й шукати на цьому ПК
+  en: Bring MK-B forward and search this PC
+  zh-TW: 叫出 MK-B 並搜尋這台電腦
+  zh-CN: 调出 MK-B 并搜索这台电脑
+  de: MK-B nach vorn holen und diesen PC durchsuchen
+  es: Traer MK-B al frente y buscar en este equipo
+  pt-BR: Trazer o MK-B para a frente e pesquisar neste computador
+  ja: MK-B を前面に出して PC を検索
+  ru: "Вывести MK-B на передний план и искать на этом компьютере"
+  fr: "Mettre MK-B au premier plan et rechercher dans ce PC"
+  ko: "MK-B를 앞으로 가져와 내 PC 검색"
+  th: "นำ MK-B มาด้านหน้าและค้นหาพีซีเครื่องนี้"
+  vi: Đưa MK-B lên trước và tìm kiếm trong PC này
+  it: Porta MK-B in primo piano e cerca in Questo PC
+  pl: Przywołaj MK-B i szukaj na tym komputerze
+  uk: Показати MK-B й шукати на цьому ПК
 cmd.refresh:
   en: Refresh
   ar: "تحديث"

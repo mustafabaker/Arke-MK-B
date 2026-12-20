@@ -1076,21 +1076,21 @@ archive.wrong_password:
   pl: Hasło jest nieprawidłowe
   uk: Неправильний пароль
 archive.unsupported_method:
-  en: "Compressed with %{method}, which Arke can't read"
-  zh-TW: "以 %{method} 壓縮，Arke 無法讀取"
-  zh-CN: "以 %{method} 压缩，Arke 无法读取"
-  de: "Mit %{method} komprimiert, das kann Arke nicht lesen"
-  es: Comprimido con %{method}, que Arke no puede leer
-  pt-BR: Compactado com %{method}, que o Arke não consegue ler
-  ja: "%{method} で圧縮されており、Arke では読み取れません"
-  ru: "Сжато методом %{method}, который Arke не может прочитать"
-  fr: "Compressé avec %{method}, qu'Arke ne peut pas lire"
-  ko: "%{method}(으)로 압축되어 있어 Arke에서 읽을 수 없습니다"
-  th: "บีบอัดด้วย %{method} ซึ่ง Arke อ่านไม่ได้"
-  vi: Được nén bằng %{method}, mà Arke không thể đọc
-  it: Compresso con %{method}, che Arke non può leggere
-  pl: Skompresowano metodą %{method}, której Arke nie może odczytać
-  uk: Стиснуто методом %{method}, який Arke не може прочитати
+  en: "Compressed with %{method}, which MK-B can't read"
+  zh-TW: "以 %{method} 壓縮，MK-B 無法讀取"
+  zh-CN: "以 %{method} 压缩，MK-B 无法读取"
+  de: "Mit %{method} komprimiert, das kann MK-B nicht lesen"
+  es: Comprimido con %{method}, que MK-B no puede leer
+  pt-BR: Compactado com %{method}, que o MK-B não consegue ler
+  ja: "%{method} で圧縮されており、MK-B では読み取れません"
+  ru: "Сжато методом %{method}, который MK-B не может прочитать"
+  fr: "Compressé avec %{method}, qu'MK-B ne peut pas lire"
+  ko: "%{method}(으)로 압축되어 있어 MK-B에서 읽을 수 없습니다"
+  th: "บีบอัดด้วย %{method} ซึ่ง MK-B อ่านไม่ได้"
+  vi: Được nén bằng %{method}, mà MK-B không thể đọc
+  it: Compresso con %{method}, che MK-B non può leggere
+  pl: Skompresowano metodą %{method}, której MK-B nie może odczytać
+  uk: Стиснуто методом %{method}, який MK-B не може прочитати
 archive.system_missing:
   en: "Opening %{format} files needs Windows 11 version 23H2 or later"
   zh-TW: "開啟 %{format} 檔需要 Windows 11 23H2 以上版本"
@@ -1364,21 +1364,21 @@ archive.fixed_signed:
   pl: Ten plik zip jest podpisany, a jego zmiana unieważniłaby podpis
   uk: Цей файл zip підписано, і зміна порушить підпис
 archive.fixed_unknown:
-  en: This zip file has something in it that Arke doesn't know and could lose, so it can't be changed
-  zh-TW: 這個 zip 檔裡有 Arke 不認得、可能會遺失的內容，所以無法更動
-  zh-CN: 此 zip 文件里有 Arke 不认识、可能会丢失的内容，所以无法更改
-  de: Diese ZIP-Datei enthält etwas, das Arke nicht kennt und verlieren könnte, daher kann sie nicht geändert werden
-  es: Este archivo zip contiene algo que Arke no reconoce y que podría perderse, por lo que no se puede modificar
-  pt-BR: Este arquivo zip contém algo que o Arke não reconhece e que poderia se perder, por isso não pode ser alterado
-  ja: この zip ファイルには Arke が認識できず、失われるおそれのある内容が含まれているため、変更できません
-  ru: "В этом ZIP-файле есть данные, которые Arke не распознает и может потерять, поэтому его нельзя изменить"
-  fr: "Ce fichier zip contient quelque chose qu'Arke ne reconnaît pas et pourrait perdre, il ne peut donc pas être modifié"
-  ko: "이 zip 파일에는 Arke가 인식하지 못해 잃을 수 있는 내용이 있어 변경할 수 없습니다"
-  th: "ไฟล์ zip นี้มีบางอย่างที่ Arke ไม่รู้จักและอาจสูญหาย จึงเปลี่ยนไม่ได้"
-  vi: Tệp zip này có thứ mà Arke không nhận ra và có thể làm mất, nên không thể thay đổi
-  it: Questo file zip contiene qualcosa che Arke non conosce e potrebbe perdere, quindi non può essere modificato
-  pl: Ten plik zip zawiera coś, czego Arke nie zna i co mógłby utracić, więc nie można go zmienić
-  uk: У цьому файлі zip є щось невідоме Arke, що може втратитися, тому його не можна змінити
+  en: This zip file has something in it that MK-B doesn't know and could lose, so it can't be changed
+  zh-TW: 這個 zip 檔裡有 MK-B 不認得、可能會遺失的內容，所以無法更動
+  zh-CN: 此 zip 文件里有 MK-B 不认识、可能会丢失的内容，所以无法更改
+  de: Diese ZIP-Datei enthält etwas, das MK-B nicht kennt und verlieren könnte, daher kann sie nicht geändert werden
+  es: Este archivo zip contiene algo que MK-B no reconoce y que podría perderse, por lo que no se puede modificar
+  pt-BR: Este arquivo zip contém algo que o MK-B não reconhece e que poderia se perder, por isso não pode ser alterado
+  ja: この zip ファイルには MK-B が認識できず、失われるおそれのある内容が含まれているため、変更できません
+  ru: "В этом ZIP-файле есть данные, которые MK-B не распознает и может потерять, поэтому его нельзя изменить"
+  fr: "Ce fichier zip contient quelque chose qu'MK-B ne reconnaît pas et pourrait perdre, il ne peut donc pas être modifié"
+  ko: "이 zip 파일에는 MK-B가 인식하지 못해 잃을 수 있는 내용이 있어 변경할 수 없습니다"
+  th: "ไฟล์ zip นี้มีบางอย่างที่ MK-B ไม่รู้จักและอาจสูญหาย จึงเปลี่ยนไม่ได้"
+  vi: Tệp zip này có thứ mà MK-B không nhận ra và có thể làm mất, nên không thể thay đổi
+  it: Questo file zip contiene qualcosa che MK-B non conosce e potrebbe perdere, quindi non può essere modificato
+  pl: Ten plik zip zawiera coś, czego MK-B nie zna i co mógłby utracić, więc nie można go zmienić
+  uk: У цьому файлі zip є щось невідоме MK-B, що може втратитися, тому його не можна змінити
 archive.fixed_nested:
   en: This archive is inside another one, so it can't be changed. Items can still be copied out of it.
   zh-TW: 這個壓縮檔在另一個壓縮檔裡，所以無法更動。裡面的項目仍然可以複製出來。
