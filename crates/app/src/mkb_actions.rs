@@ -339,37 +339,13 @@ fn http_post_json(
     headers: &[(String, String)],
     body: &str,
 ) -> Result<(u32, String), String> {
-    use arke_remote::http::{Session, error_text, split_url};
-
-    let url = split_url(url).ok_or_else(|| format!("عنوان غير صالح: {url}"))?;
-    let session = Session::open("Arke MK-B", None, 15_000).map_err(|err| error_text(&err))?;
-    let exchange = session
-        .exchange(&url, "POST")
-        .map_err(|err| error_text(&err))?;
-    let _ = exchange.no_redirects();
-    for (name, value) in headers {
-        exchange
-            .add_header(&format!("{name}: {value}"))
-            .map_err(|err| error_text(&err))?;
-    }
-    exchange
-        .send_bytes(body.as_bytes())
-        .map_err(|err| error_text(&err))?;
-    exchange.receive().map_err(|err| error_text(&err))?;
-    let status = exchange.status().unwrap_or(0);
-    let mut out: Vec<u8> = Vec::new();
-    let mut buffer = [0_u8; 65_536];
-    loop {
-        let read = exchange.read(&mut buffer).map_err(|err| error_text(&err))?;
-        if read == 0 {
-            break;
-        }
-        out.extend_from_slice(&buffer[..read]);
-        if out.len() >= 2 * 1024 * 1024 {
-            break;
-        }
-    }
-    Ok((status, String::from_utf8_lossy(&out).into_owned()))
+    let lines: Vec<String> = headers
+        .iter()
+        .map(|(name, value)| format!("{name}: {value}"))
+        .collect();
+    let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
+    crate::platform::http::post_text(url, &lines, body, 2 * 1024 * 1024)
+        .map_err(|err| err.to_string())
 }
 
 // ── Open in OpenCode ────────────────────────────────────────────────────────────────────────────

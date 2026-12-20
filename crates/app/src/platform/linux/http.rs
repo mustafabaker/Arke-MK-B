@@ -9,6 +9,17 @@ pub(crate) fn get_text(url: &str, headers: &[&str]) -> Result<String, HttpError>
     arke_platform::linux::http::get_text(&user_agent(), url, headers)
 }
 
+/// POSTs `body` to `url` with `headers` (`Name: value` lines); returns the HTTP status and at
+/// most `limit` bytes of the response text.
+pub(crate) fn post_text(
+    url: &str,
+    headers: &[&str],
+    body: &str,
+    limit: usize,
+) -> Result<(u32, String), HttpError> {
+    arke_platform::linux::http::post_text(&user_agent(), url, headers, body, limit)
+}
+
 /// [`get_text`] through the HTTP proxy `proxy` (`host:port`) when given.
 pub(crate) fn get_text_via(
     url: &str,

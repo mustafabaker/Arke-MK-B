@@ -145,3 +145,8 @@ git push mkb main
 - arke.rc: ProductName/FileDescription/CompanyName = MK-B / MK-B Explorer / MK-B.
 - scripts/build-windows.sh مع RUSTFLAGS + --remap-path-prefix (root/cargo registry/rustup) و static CRT.
 - share_routes::resolve_download + اختباران جديدان (إجمالي 95 اختبارًا يمر بدون rules_plan) ومربوط بالسيرفر.
+
+## تحديث 2026-12-20 (0.16.0 — عام + CI + أول HTTP مشترك)
+- المستودع عام؛ CI.yml (mkb-linux + mkb-windows) أخضر على 15dbac49؛ mkb-release يعمل على Actions.
+- post_text في arke_platform windows/linux + منصة التطبيق + mkb_actions يستعملها؛ اختبارات arke-platform http 7 تمر.
+- 109 اختبارًا لـ arke-mkb تمر على Linux بعد تحييد مسارات rules_plan؛ اختبار arabic أُصلح.

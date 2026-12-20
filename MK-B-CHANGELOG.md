@@ -1,5 +1,18 @@
 # سجل تغييرات MK-B
 
+## 0.16.0 — 2026-12-20
+
+### النشر العام و CI
+- المستودع صار عامًا (رخصة AGPL-3.0 متوافقة)، ونُظّفت المسارات الشخصية من الوثائق الحية.
+- `.github/workflows/ci.yml`: وظيفة Linux ووظيفة Windows تشغّلان `cargo test -p arke-mkb` و`cargo test -p arke-core arabic` و`cargo check --release -p arke-app --bin arke` على Windows.
+- اختبارات `rules_plan` صارت محايدة لنظام التشغيل (109 اختبارًا تمر على Linux وWindows)، وأُصلح اختبار `arabic.rs` الذي كان يقارن `أحمد.txt` بـ `احمد`.
+
+### P2 — أول خطوة Linux: HTTP مشترك للذكاء
+- `arke_platform::windows::http::post_text` (WinHTTP، بلا redirects) و`arke_platform::linux::http::post_text` (ureq؛ https إلا loopback) مع اختبارات `post_url`/`is_loopback_http`.
+- واجهة `platform::http::post_text` في التطبيق + تنفيذ Linux + stub لغير المدعوم.
+- `mkb_actions::http_post_json` لم يعد يستورد `arke_remote::http` (Windows فقط).
+- الإصدار 0.16.0 بُني بواسطة GitHub Actions الرسمي (fxc) ونُشر تلقائيًا.
+
 ## 0.15.5 — 2026-12-19
 
 ### هوية ونظافة بناء

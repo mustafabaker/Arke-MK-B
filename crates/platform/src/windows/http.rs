@@ -211,9 +211,76 @@ pub fn get_text_via(
     Ok(String::from_utf8(body)?)
 }
 
+/// `url` taken apart for a POST: `https://`, or plain `http://` only for a loopback host (a
+/// local model/mock server on this machine).
+fn post_url(url: &str) -> Result<Url<'_>, HttpError> {
+    match split_url(url) {
+        Some(parts) if parts.secure || is_loopback_host(parts.host) => Ok(parts),
+        Some(_) => Err(HttpError::NotHttps {
+            url: url.to_owned(),
+        }),
+        None if url.starts_with("http://") => Err(HttpError::NotHttps {
+            url: url.to_owned(),
+        }),
+        None => Err(HttpError::BadUrl {
+            url: url.to_owned(),
+        }),
+    }
+}
+
+/// Whether `host` (no brackets, as `split_url` returns it) names this machine.
+fn is_loopback_host(host: &str) -> bool {
+    host.eq_ignore_ascii_case("localhost") || host == "127.0.0.1" || host == "::1"
+}
+
+/// POSTs `body` to `url` with `headers` (each a `Name: value` line) and returns the HTTP status
+/// and the response text (at most `limit` bytes). `https://` only, except loopback `http://`.
+/// Redirects are not followed, so the API key never goes to another host.
+pub fn post_text(
+    agent: &str,
+    url: &str,
+    headers: &[&str],
+    body: &str,
+    limit: usize,
+) -> Result<(u32, String), HttpError> {
+    let parts = post_url(url)?;
+    if !crate::windows::dll::system_dll("winhttp.dll") {
+        return Err(windows::core::Error::from(
+            windows::Win32::Foundation::ERROR_MOD_NOT_FOUND.to_hresult(),
+        )
+        .into());
+    }
+    let session = Session::open(agent, None, 15_000)?;
+    let exchange = session.exchange(&parts, "POST")?;
+    let _ = exchange.no_redirects();
+    for header in headers {
+        exchange.add_header(header)?;
+    }
+    exchange.send_bytes(body.as_bytes())?;
+    exchange.receive()?;
+    let status = exchange.status()?;
+    let mut out: Vec<u8> = Vec::new();
+    let mut buf = [0u8; 64 * 1024];
+    loop {
+        let read = exchange.read(&mut buf)?;
+        if read == 0 {
+            break;
+        }
+        let room = limit.saturating_sub(out.len());
+        if room == 0 {
+            break;
+        }
+        out.extend_from_slice(&buf[..read.min(room)]);
+        if out.len() >= limit {
+            break;
+        }
+    }
+    Ok((status, String::from_utf8(out)?))
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{HttpError, https_url};
+    use super::{HttpError, https_url, is_loopback_host, post_url};
 
     /// Only `https://` URLs are fetched, and the ones that can't be taken apart are refused.
     #[test]
@@ -228,6 +295,24 @@ mod tests {
             https_url("https://example.com:port/x"),
             Err(HttpError::BadUrl { .. })
         ));
+    }
+
+    /// A POST goes to `https://`, or to plain `http://` only on this machine (a local model).
+    #[test]
+    fn post_urls_only_allow_plain_http_on_loopback() {
+        assert!(post_url("https://api.example.com/v1/chat/completions").is_ok());
+        assert!(post_url("http://localhost:11434/v1/chat/completions").is_ok());
+        assert!(post_url("http://127.0.0.1:8080/v1").is_ok());
+        assert!(post_url("http://[::1]:8080/v1").is_ok());
+        assert!(matches!(
+            post_url("http://api.example.com/v1"),
+            Err(HttpError::NotHttps { .. })
+        ));
+        assert!(matches!(
+            post_url("http://192.168.1.5:8080/v1"),
+            Err(HttpError::NotHttps { .. })
+        ));
+        assert!(is_loopback_host("LOCALHOST") && !is_loopback_host("localhost.example.com"));
     }
 
     /// Without `winhttp.dll` a request fails with an error, before anything calls into the DLL.

@@ -29,6 +29,29 @@ pub(crate) fn get_text_via(
     super::windows::http::get_text_via(&user_agent(), url, headers, proxy)
 }
 
+/// POSTs `body` to `url` with `headers` (each a `Name: value` line) and returns the HTTP status
+/// and the response text (at most `limit` bytes). `https://` only, or loopback `http://`.
+#[cfg(windows)]
+pub(crate) fn post_text(
+    url: &str,
+    headers: &[&str],
+    body: &str,
+    limit: usize,
+) -> Result<(u32, String), HttpError> {
+    super::windows::http::post_text(&user_agent(), url, headers, body, limit)
+}
+
+/// [`post_text`] on systems other than Windows.
+#[cfg(not(windows))]
+pub(crate) fn post_text(
+    url: &str,
+    headers: &[&str],
+    body: &str,
+    limit: usize,
+) -> Result<(u32, String), HttpError> {
+    super::port::http::post_text(url, headers, body, limit)
+}
+
 /// GETs `url` into `file`, continuing after what the file already holds (a download stopped
 /// earlier). `progress(done, total)` counts the whole file and returns `false` to stop
 /// ([`HttpError::Stopped`]). Through the HTTP proxy `proxy` (`host:port`) when given.

@@ -422,6 +422,99 @@ pub fn get_text_via(
     Ok(String::from_utf8(body)?)
 }
 
+/// Whether `url` is plain `http://` on a loopback host (a local model/mock server): the only
+/// plain-HTTP URL a POST may carry the API key to.
+fn is_loopback_http(url: &str) -> bool {
+    let lower = url.to_ascii_lowercase();
+    let Some(rest) = lower.strip_prefix("http://") else {
+        return false;
+    };
+    let host_port = rest.split(['/', '?', '#']).next().unwrap_or("");
+    let host_port = host_port.rsplit_once('@').map_or(host_port, |(_, h)| h);
+    ["localhost", "127.0.0.1", "[::1]"].iter().any(|host| {
+        host_port == *host
+            || host_port
+                .strip_prefix(host)
+                .is_some_and(|rest| rest.starts_with(':'))
+    })
+}
+
+/// POSTs `body` to `url` with `headers` (each a `Name: value` line) and returns the HTTP status
+/// and the response text (at most `limit` bytes). `https://` only, except loopback `http://`.
+/// Redirects are not followed, so the API key never goes to another host.
+///
+/// # Errors
+///
+/// The URL is refused, the request failed, or the response isn't text.
+pub fn post_text(
+    agent: &str,
+    url: &str,
+    headers: &[&str],
+    body: &str,
+    limit: usize,
+) -> Result<(u32, String), HttpError> {
+    let https = url
+        .get(..8)
+        .is_some_and(|scheme| scheme.eq_ignore_ascii_case("https://"));
+    if https {
+        check_https(url)?;
+    } else if !is_loopback_http(url) {
+        return Err(if url.to_ascii_lowercase().starts_with("http://") {
+            HttpError::NotHttps {
+                url: url.to_owned(),
+            }
+        } else {
+            HttpError::BadUrl {
+                url: url.to_owned(),
+            }
+        });
+    }
+    let client = self::agent(
+        agent,
+        None,
+        Options {
+            https_only: https,
+            follow_redirects: false,
+            connect: Duration::from_secs(15),
+        },
+    )
+    .map_err(|e| HttpError::System(error_text(&e)))?;
+    let mut request = ureq::http::Request::builder().method("POST").uri(url);
+    for line in headers {
+        let (name, value) = split_header(line)
+            .ok_or_else(|| HttpError::System(format!("not a header line: {line}")))?;
+        request = request.header(name, value);
+    }
+    let request = request
+        .body(body.as_bytes().to_vec())
+        .map_err(|e| HttpError::System(e.to_string()))?;
+    let mut response = client
+        .run(request)
+        .map_err(|e| HttpError::System(error_text(&e)))?;
+    let status = u32::from(response.status().as_u16());
+    let mut out: Vec<u8> = Vec::new();
+    let mut reader = response.body_mut().as_reader();
+    let mut buf = [0u8; CHUNK];
+    loop {
+        match reader.read(&mut buf) {
+            Ok(0) => break,
+            Ok(read) => {
+                let room = limit.saturating_sub(out.len());
+                if room == 0 {
+                    break;
+                }
+                out.extend_from_slice(&buf[..read.min(room)]);
+                if out.len() >= limit {
+                    break;
+                }
+            }
+            Err(err) if err.kind() == io::ErrorKind::Interrupted => {}
+            Err(err) => return Err(HttpError::System(io_text(&err))),
+        }
+    }
+    Ok((status, String::from_utf8(out)?))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -463,6 +556,19 @@ mod tests {
             check_https("https://[::1"),
             Err(HttpError::BadUrl { .. })
         ));
+    }
+
+    /// A POST may go to plain `http://` only on this machine (a local model/mock server).
+    #[test]
+    fn loopback_http_is_allowed_for_posts() {
+        assert!(is_loopback_http("http://localhost:11434/v1"));
+        assert!(is_loopback_http("http://127.0.0.1:8080/v1"));
+        assert!(is_loopback_http("http://[::1]:8080/v1"));
+        assert!(is_loopback_http("http://user@localhost:8080/v1"));
+        assert!(!is_loopback_http("http://api.example.com/v1"));
+        assert!(!is_loopback_http("http://localhost.example.com/v1"));
+        assert!(!is_loopback_http("http://192.168.1.5:8080/v1"));
+        assert!(!is_loopback_http("https://localhost/v1"));
     }
 
     /// The host is what is left after the user part, the port and the brackets.
