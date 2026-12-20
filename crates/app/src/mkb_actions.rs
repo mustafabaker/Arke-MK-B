@@ -352,6 +352,7 @@ fn http_post_json(
 
 /// Path of OpenCode's CLI: the desktop app's bundled `opencode-cli.exe` under this account's
 /// `%LOCALAPPDATA%`, or `opencode-cli.exe` on PATH when it isn't there.
+#[cfg(windows)]
 fn opencode_cli() -> PathBuf {
     let bundled = std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
@@ -364,8 +365,25 @@ fn opencode_cli() -> PathBuf {
     bundled.unwrap_or_else(|| PathBuf::from("opencode-cli.exe"))
 }
 
+/// OpenCode's CLI on Linux: `opencode-cli` or `opencode` on PATH, else the bare `opencode`.
+#[cfg(not(windows))]
+fn opencode_cli() -> PathBuf {
+    if let Some(paths) = std::env::var_os("PATH") {
+        for dir in std::env::split_paths(&paths) {
+            for name in ["opencode-cli", "opencode"] {
+                let candidate = dir.join(name);
+                if candidate.is_file() {
+                    return candidate;
+                }
+            }
+        }
+    }
+    PathBuf::from("opencode")
+}
+
 /// Opens `dir` in OpenCode: `wt.exe -d <dir> opencode-cli.exe <dir>`, falling back to the CLI
 /// directly (its own console window) when Windows Terminal can't be started.
+#[cfg(windows)]
 fn launch_opencode(dir: &Path) -> std::io::Result<()> {
     let cli = opencode_cli();
     // `;` separates commands in a Windows Terminal command line and must be escaped.
@@ -384,6 +402,49 @@ fn launch_opencode(dir: &Path) -> std::io::Result<()> {
             .spawn()
             .map(|_| ()),
     }
+}
+
+/// Opens `dir` in OpenCode on Linux: a terminal emulator (`$TERMINAL`, `x-terminal-emulator`,
+/// or a common one) runs the CLI in `dir`; without one the CLI runs detached.
+#[cfg(not(windows))]
+fn launch_opencode(dir: &Path) -> std::io::Result<()> {
+    use std::process::Stdio;
+
+    let cli = opencode_cli();
+    let mut terminals: Vec<std::ffi::OsString> = Vec::new();
+    if let Some(term) = std::env::var_os("TERMINAL").filter(|t| !t.is_empty()) {
+        terminals.push(term);
+    }
+    for name in [
+        "x-terminal-emulator",
+        "konsole",
+        "gnome-terminal",
+        "alacritty",
+        "kitty",
+        "foot",
+    ] {
+        terminals.push(name.into());
+    }
+    for term in terminals {
+        if Command::new(&term)
+            .arg("-e")
+            .arg(&cli)
+            .arg(dir)
+            .current_dir(dir)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .is_ok()
+        {
+            return Ok(());
+        }
+    }
+    Command::new(&cli)
+        .arg(dir)
+        .current_dir(dir)
+        .spawn()
+        .map(|_| ())
 }
 
 // ── Local share (HTTP, port 53318) ──────────────────────────────────────────────────────────────

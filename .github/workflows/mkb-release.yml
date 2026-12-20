@@ -4,15 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - .github/workflows/mkb-release.yml
       - mkb-version.txt
-      - release.toml
-      - Cargo.toml
-      - Cargo.lock
-      - about.toml
-      - crates/**
-      - third_party/**
-      - installer/**
   workflow_dispatch:
 
 permissions:

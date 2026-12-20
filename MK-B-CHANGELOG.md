@@ -1,5 +1,13 @@
 # سجل تغييرات MK-B
 
+## 0.16.1 — 2026-12-20
+
+### Linux: خطوة ثانية (تشغيل فعلي)
+- بناء Linux الفعلي (`ARKE_UNPORTED=1 cargo build --release --target x86_64-unknown-linux-gnu -p arke-app --bin arke`) نجح: ELF 64-bit بحجم 73.6MB، `--version` يعيد `arke 0.16.0 (1605a772)`، وتشغيله على CachyOS بقي حيًا 12 ثانية بلا انهيار (تحذير Mesa/Intel Vulkan فقط) [FACT].
+- `total_physical_memory` على Linux تقرأ `MemTotal` من `/proc/meminfo` لتفعيل وضع توفير الذاكرة تلقائيًا (<12GB).
+- «فتح المجلد في OpenCode» على Linux: يبحث عن `opencode-cli`/`opencode` في PATH ويفتحه في `$TERMINAL`/`x-terminal-emulator`/konsole/… أو detached.
+- إصدار 0.16.1 يُبنى رسميًا على Actions عند تغيير `mkb-version.txt` فقط؛ تعديلات الكود تمر عبر CI (`mkb-release` لم يعد يعمل على كل دفعة كود).
+
 ## 0.16.0 — 2026-12-20
 
 ### النشر العام و CI

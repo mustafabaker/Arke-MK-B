@@ -150,3 +150,9 @@ git push mkb main
 - المستودع عام؛ CI.yml (mkb-linux + mkb-windows) أخضر على 15dbac49؛ mkb-release يعمل على Actions.
 - post_text في arke_platform windows/linux + منصة التطبيق + mkb_actions يستعملها؛ اختبارات arke-platform http 7 تمر.
 - 109 اختبارًا لـ arke-mkb تمر على Linux بعد تحييد مسارات rules_plan؛ اختبار arabic أُصلح.
+
+## تحديث 2026-12-20 (0.16.1 — Linux يعمل فعليًا)
+- Linux build release نجح (ELF 73.6MB)؛ --version = arke 0.16.0 (1605a772)؛ تشغيل 12s بلا انهيار مع XDG معزول.
+- media.rs total_physical_memory Linux من /proc/meminfo؛ mkb_actions launch_opencode/open_opencode_cli نسخة Linux.
+- mkb-release.yml: push فقط على mkb-version.txt + workflow_dispatch؛ إصدار 0.16.1 سينشر عبر Actions.
+- v0.16.0 منشور رسميًا (digest 4002e9d4…، 59,890,176 بايت).

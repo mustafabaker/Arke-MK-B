@@ -110,7 +110,25 @@ fn total_physical_memory() -> u64 {
 
 #[cfg(not(windows))]
 fn total_physical_memory() -> u64 {
-    0
+    #[cfg(target_os = "linux")]
+    {
+        // MemTotal from /proc/meminfo (kB), the same figure GlobalMemoryStatusEx reports.
+        let Ok(text) = std::fs::read_to_string("/proc/meminfo") else {
+            return 0;
+        };
+        return text
+            .lines()
+            .find_map(|line| {
+                let rest = line.strip_prefix("MemTotal:")?;
+                let kb: u64 = rest.split_whitespace().next()?.parse().ok()?;
+                kb.checked_mul(1024)
+            })
+            .unwrap_or(0);
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        0
+    }
 }
 
 /// A cache's budget, halved on machines with little memory (8 GB laptops), where these caches are
