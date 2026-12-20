@@ -71,14 +71,14 @@
   "rules": [
     {
       "name": "PDF إلى الفواتير",
-      "folder": "C:\\Users\\TURKI\\Downloads",
+      "folder": "%USERPROFILE%\\Downloads",
       "conditions": [{ "Extension": "pdf" }],
-      "action": { "MoveTo": "C:\\Users\\TURKI\\Documents\\Invoices" },
+      "action": { "MoveTo": "%USERPROFILE%\\Documents\\Invoices" },
       "enabled": true
     },
     {
       "name": "وسم الصور",
-      "folder": "C:\\Users\\TURKI\\Downloads",
+      "folder": "%USERPROFILE%\\Downloads",
       "conditions": [{ "Extension": "jpg" }],
       "action": { "Tag": "صور" },
       "enabled": true
@@ -187,13 +187,13 @@ PLAN_MK-B_v0.15.md           خطة التطوير
 
 ## 5) البناء والتحديث
 ```powershell
-$env:PATH="C:\Users\TURKI\.cargo\bin;$env:PATH"
+$env:PATH="$env:USERPROFILE\.cargo\bin;$env:PATH"
 $env:CARGO_BUILD_JOBS="2"
-Set-Location 'C:\Users\TURKI\Documents\Default Project\Arke-src'
+Set-Location "$env:USERPROFILE\Documents\Default Project\Arke-src"
 cargo test -p arke-mkb
 cargo build --release                     # ~14 دقيقة
 # ثم: إغلاق كل عمليات arke (بما فيها نسخة الخلفية) ونسخ target\release\arke.exe إلى:
-#     C:\Users\TURKI\AppData\Local\Programs\Arke\arke.exe
+#     $env:LOCALAPPDATA\Programs\Arke\arke.exe
 ```
 - **مزامنة مع الأصل**: الأصل قد يعمل force push، فاستخدم `git fetch origin main --depth 1 && git reset --hard origin/main`
   ثم أعد تطبيق تعديلاتنا (أو `git pull` إن توافق التاريخ)، واحذف `.github/workflows` مجدداً قبل الدفع

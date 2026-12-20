@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-Set-Location 'C:\Users\TURKI\Documents\Default Project\Arke-src'
+Set-Location "$env:USERPROFILE\Documents\Default Project\Arke-src"
 $files = git ls-tree -r --name-only HEAD
 $build = @{}
 foreach ($f in $files) {
@@ -37,5 +37,5 @@ foreach ($f in ($files | Sort-Object)) {
     $lines.Add(('  ' * $depth) + $parts[-1])
 }
 $lines.Add('```')
-[IO.File]::WriteAllLines('C:\Users\TURKI\Documents\Default Project\Arke-src\GIT_TREE.md', $lines, (New-Object System.Text.UTF8Encoding($false)))
+[IO.File]::WriteAllLines("$env:USERPROFILE\Documents\Default Project\Arke-src\GIT_TREE.md", $lines, (New-Object System.Text.UTF8Encoding($false)))
 "written: $((Get-Item GIT_TREE.md).Length) bytes, $($lines.Count) lines"
