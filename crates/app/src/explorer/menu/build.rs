@@ -706,6 +706,16 @@ impl Explorer {
             entries.extend([
                 item(lab("copy_path", t!("menu.copy_path")), None, C::CopyPath),
                 item(
+                    lab("copy_names", t!("menu.copy_names")),
+                    None,
+                    C::CopyNames,
+                ),
+                item(
+                    lab("copy_table", t!("menu.copy_table")),
+                    None,
+                    C::CopyNameTable,
+                ),
+                item(
                     lab("open_explorer", super::open_in_file_manager_label()),
                     None,
                     C::RevealInExplorer,
@@ -948,6 +958,16 @@ impl Explorer {
             lab("copy_path", t!("menu.copy_path")),
             None,
             C::CopyPath,
+        ));
+        entries.push(item(
+            lab("copy_names", t!("menu.copy_names")),
+            None,
+            C::CopyNames,
+        ));
+        entries.push(item(
+            lab("copy_table", t!("menu.copy_table")),
+            None,
+            C::CopyNameTable,
         ));
         // The tree names nested rows by their path below the folder shown.
         if self.tree_active() {

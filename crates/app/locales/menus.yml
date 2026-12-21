@@ -859,6 +859,12 @@ menu.copy_path:
   it: Copia percorso
   pl: Kopiuj ścieżkę
   uk: Копіювати шлях
+menu.copy_names:
+  en: Copy file names
+  ar: "نسخ أسماء الملفات"
+menu.copy_table:
+  en: Copy file list as table
+  ar: "نسخ قائمة الملفات كجدول"
 menu.open_in_explorer:
   en: Open in Windows File Explorer
   ar: "الفتح في مستكشف ملفات Windows"
@@ -2705,7 +2711,7 @@ access.import:
   fr: "T"
   ko: "S"
   th: "S"
-  vi: A
+  vi: "Ậ"
   it: I
   pl: "N"
   uk: Н
@@ -2870,6 +2876,10 @@ access.shelf:
   it: G
   pl: D
   uk: Ю
+access.copy_names:
+  en: "N"
+access.copy_table:
+  en: "T"
 access.copy_path:
   en: "A"
   zh-TW: "A"
@@ -2933,7 +2943,7 @@ access.reveal_linux:
   fr: "X"
   ko: "X"
   th: "X"
-  vi: Q
+  vi: "Ể"
   it: "X"
   pl: E
   uk: П
@@ -3201,14 +3211,14 @@ access.open_explorer_linux:
   zh-TW: "X"
   zh-CN: "X"
   de: "I"
-  es: "G"
+  es: "H"
   pt-BR: "N"
   ja: "X"
   ru: "Ы"
   fr: "H"
   ko: "X"
   th: "X"
-  vi: Q
+  vi: "Ở"
   it: E
   pl: E
   uk: У

@@ -190,6 +190,114 @@ impl Explorer {
             let _ = tx.send(event);
         });
     }
+
+    /// Copies the names of the selected items (or of everything shown when nothing is
+    /// selected), in the order they are shown, to the clipboard: one name per line, ready to
+    /// paste into a spreadsheet or a document without the browser round-trip.
+    pub(crate) fn copy_file_names(&self, without_extension: bool) {
+        let rows = self.listing_name_rows();
+        if rows.is_empty() {
+            let _ = self.events_tx.send(AppEvent::Notice(Err(
+                "لا توجد ملفات لنسخ أسمائها في هذا المجلد".to_owned(),
+            )));
+            return;
+        }
+        let text = if without_extension {
+            arke_mkb::names::names_without_extension(&rows)
+        } else {
+            arke_mkb::names::names_text(&rows)
+        };
+        let count = rows.len();
+        let notice = if count == 1 {
+            "نُسخ اسم ملف واحد".to_owned()
+        } else {
+            format!("نُسخت أسماء {count} ملفًا")
+        };
+        self.copy_listing_text(text, notice);
+    }
+
+    /// Copies the listing as a tab-separated table (Name, Size, Type, Modified, Path) that
+    /// pastes into spreadsheet columns in one go. Selection and order as in
+    /// [`copy_file_names`](Self::copy_file_names).
+    pub(crate) fn copy_file_table(&self) {
+        let rows = self.listing_name_rows();
+        if rows.is_empty() {
+            let _ = self.events_tx.send(AppEvent::Notice(Err(
+                "لا توجد ملفات لنسخ قائمتها في هذا المجلد".to_owned(),
+            )));
+            return;
+        }
+        let text = arke_mkb::names::table_tsv(&rows);
+        let count = rows.len();
+        let notice = if count == 1 {
+            "نُسخ جدول ملف واحد".to_owned()
+        } else {
+            format!("نُسخ جدول {count} ملفًا")
+        };
+        self.copy_listing_text(text, notice);
+    }
+
+    /// The rows [`copy_file_names`](Self::copy_file_names) copies: the selection when there is
+    /// one (a search's hits included), otherwise everything the pane shows, in shown order.
+    fn listing_name_rows(&self) -> Vec<arke_mkb::names::NameRow> {
+        if self.search.mode {
+            return self.menu_targets().iter().map(|(path, is_dir)| {
+                let meta = std::fs::metadata(path).ok();
+                arke_mkb::names::NameRow {
+                    name: path
+                        .file_name()
+                        .map_or_else(|| path.to_string_lossy().into_owned(), |n| n.to_string_lossy().into_owned()),
+                    is_dir: *is_dir,
+                    is_link: false,
+                    size: meta.as_ref().map_or(0, std::fs::Metadata::len),
+                    modified: meta
+                        .and_then(|m| m.modified().ok())
+                        .map(|t| self.date_text(Some(t), true).to_string())
+                        .unwrap_or_default(),
+                    path: path.to_string_lossy().into_owned(),
+                }
+            }).collect();
+        }
+        let (Some(model), Some(view)) = (self.model.as_ref(), self.view()) else {
+            return Vec::new();
+        };
+        let has_selection = !self.selection.is_empty();
+        view.iter()
+            .filter(|e| !has_selection || self.selection.contains(&e.name))
+            .map(|e| {
+                let (is_dir, is_link) = match e.kind {
+                    arke_core::EntryKind::Dir => (true, false),
+                    arke_core::EntryKind::File => (false, false),
+                    arke_core::EntryKind::Link { .. } => (false, true),
+                };
+                arke_mkb::names::NameRow {
+                    name: e.name.to_string(),
+                    is_dir,
+                    is_link,
+                    size: e.size,
+                    modified: e
+                        .modified
+                        .map(|t| self.date_text(Some(t), true).to_string())
+                        .unwrap_or_default(),
+                    path: model.path.join(&*e.name).to_string_lossy().into_owned(),
+                }
+            })
+            .collect()
+    }
+
+    /// Puts `text` on the clipboard on a worker thread and reports `notice` (like
+    /// `copy_paths` in the context menu).
+    fn copy_listing_text(&self, text: String, notice: String) {
+        let shell = std::sync::Arc::clone(&self.services.shell);
+        let tx = self.events_tx.clone();
+        crate::platform::spawn_thread("copy-names", move || {
+            let result = shell
+                .set_clipboard_text(&text)
+                .map(|()| notice)
+                .map_err(|e| e.to_string());
+            let _ = tx.send(AppEvent::Notice(result));
+        });
+    }
 }
 
 /// Colours given to new tags in turn (`#rrggbb`).

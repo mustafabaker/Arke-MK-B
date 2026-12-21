@@ -178,6 +178,10 @@ pub(crate) enum MenuCommand {
     /// Delete's key with Shift: no Recycle Bin, after asking (Shift+Delete).
     DeleteForever,
     CopyPath,
+    /// MK-B: the shown names (selection, or all) as lines of text.
+    CopyNames,
+    /// MK-B: the shown listing as a tab-separated table for spreadsheets.
+    CopyNameTable,
     /// Details tree: the item's path below the folder shown (`src\ui\view.rs`).
     CopyRelativePath,
     NewFolder,
@@ -352,7 +356,7 @@ pub(crate) const fn glyph_for(command: MenuCommand) -> Option<Icon> {
         C::Delete | C::DeleteForever | C::ClearHistory | C::DropRecycle | C::DropDelete => {
             Icon::Trash
         }
-        C::CopyPath | C::CopyRelativePath => Icon::CopyPath,
+        C::CopyPath | C::CopyRelativePath | C::CopyNames | C::CopyNameTable => Icon::CopyPath,
         C::NewFolder | C::NewFolderIn | C::MoveToNewFolder => Icon::FolderPlus,
         C::Undo => Icon::Undo,
         C::Redo => Icon::Redo,

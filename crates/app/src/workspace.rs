@@ -123,6 +123,12 @@ actions!(
         CheckUpdates,
         /// MK-B: copies the running share's link to the clipboard again (Ctrl+Alt+C).
         CopyShareLink,
+        /// MK-B: copies the shown file names (selection, or all) to the clipboard.
+        CopyFileNames,
+        /// MK-B: copies the shown file names without extensions.
+        CopyFileNamesNoExt,
+        /// MK-B: copies the listing as a tab-separated table for spreadsheets.
+        CopyFileTable,
         /// Ctrl+N: another Arke window, on the folder of this tab.
         NewWindow,
         OpenPalette,
@@ -185,6 +191,8 @@ pub(crate) fn bind_keys(cx: &mut App) {
         KeyBinding::new("ctrl-alt-r", AiSuggestRenames, ctx),
         KeyBinding::new("ctrl-alt-u", CheckUpdates, ctx),
         KeyBinding::new("ctrl-alt-c", CopyShareLink, ctx),
+        KeyBinding::new("ctrl-alt-n", CopyFileNames, ctx),
+        KeyBinding::new("ctrl-alt-v", CopyFileTable, ctx),
     ]);
     sidebar_keys::bind_keys(cx);
     // Shift+Alt with the arrows moves a favorite or a pinned command, as a drag does (#836).

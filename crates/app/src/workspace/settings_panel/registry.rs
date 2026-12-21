@@ -1429,6 +1429,12 @@ pub(super) static ROWS: &[Row] = &[
         about::report,
     ),
     Row::new(
+        (P::About, G::AboutRows, 60),
+        "mkb-ai",
+        "mkb_ai.title",
+        about::ai_card,
+    ),
+    Row::new(
         (P::About, G::AboutAdvanced, 10),
         "update-route",
         "update.route",

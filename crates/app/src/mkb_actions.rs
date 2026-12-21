@@ -25,8 +25,9 @@ use arke_mkb::share_routes::{
 use arke_mkb::tags::TagStore;
 
 use crate::workspace::{
-    AiSuggestRenames, AiSuggestTags, AiSummarize, CopyShareLink, OpenInOpenCode, SaveSearch,
-    ShareFolder, UndoRuleMove, Workspace,
+    AiSuggestRenames, AiSuggestTags, AiSummarize, CopyFileNames, CopyFileNamesNoExt,
+    CopyFileTable, CopyShareLink, OpenInOpenCode, SaveSearch, ShareFolder, UndoRuleMove,
+    Workspace,
 };
 
 /// Colours given to new tags in turn (`#rrggbb`).
@@ -181,6 +182,41 @@ impl Workspace {
                 cx,
             );
         }
+    }
+
+    /// Command palette: copies the shown names (selection, or all when nothing is selected)
+    /// in shown order, one per line.
+    pub(crate) fn copy_file_names(
+        &mut self,
+        _: &CopyFileNames,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let view = self.active_view().clone();
+        view.update(cx, |e, _cx| e.copy_file_names(false));
+    }
+
+    /// Command palette: copies the shown names without their extensions.
+    pub(crate) fn copy_file_names_no_ext(
+        &mut self,
+        _: &CopyFileNamesNoExt,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let view = self.active_view().clone();
+        view.update(cx, |e, _cx| e.copy_file_names(true));
+    }
+
+    /// Command palette: copies the listing as a tab-separated table (pastes into spreadsheet
+    /// columns).
+    pub(crate) fn copy_file_table(
+        &mut self,
+        _: &CopyFileTable,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let view = self.active_view().clone();
+        view.update(cx, |e, _cx| e.copy_file_table());
     }
 
     /// Command palette: undo the last file move a rule made: the file goes back to its original
@@ -338,6 +374,78 @@ fn ai_key() -> String {
     }
 }
 
+/// Writes `key` to `ai_key.txt`: DPAPI-encrypted on Windows, plain text elsewhere (the format
+/// [`ai_key`] reads back). The key itself is never logged.
+fn write_key_file(path: &Path, key: &str) -> Result<(), String> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(|err| err.to_string())?;
+    }
+    #[cfg(windows)]
+    {
+        let Some(enc) = key_protect::protect(key) else {
+            return Err("رفض Windows تشفير المفتاح (DPAPI)".to_owned());
+        };
+        let mut file = Vec::with_capacity(key_protect::MAGIC.len() + enc.len());
+        file.extend_from_slice(key_protect::MAGIC);
+        file.extend_from_slice(&enc);
+        std::fs::write(path, file).map_err(|err| err.to_string())?;
+    }
+    #[cfg(not(windows))]
+    {
+        std::fs::write(path, format!("{key}\n")).map_err(|err| err.to_string())?;
+    }
+    Ok(())
+}
+
+/// Saves a cloud-AI API key from the settings page (encrypted at rest on Windows).
+pub(crate) fn set_ai_key(key: &str) -> Result<(), String> {
+    let key = key.trim();
+    if key.is_empty() {
+        return Err("المفتاح فارغ — الصق المفتاح أولًا ثم اضغط حفظ".to_owned());
+    }
+    if key.contains(['\n', '\r']) {
+        return Err("المفتاح يجب أن يكون سطرًا واحدًا".to_owned());
+    }
+    write_key_file(&arke_mkb::data_dir().join("ai_key.txt"), key)?;
+    log::info!("MK-B: AI key saved");
+    Ok(())
+}
+
+/// Removes the saved cloud-AI API key.
+pub(crate) fn clear_ai_key() -> Result<(), String> {
+    match std::fs::remove_file(arke_mkb::data_dir().join("ai_key.txt")) {
+        Ok(()) => {
+            log::info!("MK-B: AI key removed");
+            Ok(())
+        }
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(err) => Err(err.to_string()),
+    }
+}
+
+/// Whether an AI key is saved (without reading it into the UI).
+pub(crate) fn ai_key_is_set() -> bool {
+    let Ok(raw) = std::fs::read(arke_mkb::data_dir().join("ai_key.txt")) else {
+        return false;
+    };
+    #[cfg(windows)]
+    {
+        if let Some(enc) = raw.strip_prefix(key_protect::MAGIC) {
+            return key_protect::unprotect(enc).is_some_and(|key| !key.trim().is_empty());
+        }
+    }
+    !String::from_utf8_lossy(&raw).trim().is_empty()
+}
+
+/// One tiny chat round-trip for the settings page's "test connection" button.
+pub(crate) fn ai_ping() -> Result<String, String> {
+    ai_chat(
+        "أنت مساعد ذكي يعمل بالعربية. أجب بكلمة ok فقط.",
+        "ok",
+    )
+    .map(|answer| answer.trim().to_owned())
+}
+
 /// Sends one chat request to the configured cloud AI (`%APPDATA%\Arke\mkb\ai.json` for provider,
 /// endpoint and model; `ai_key.txt` next to it for the API key) and returns the assistant's text
 /// or an Arabic error. Blocking: call from a worker thread.
@@ -345,7 +453,7 @@ pub(crate) fn ai_chat(system: &str, user: &str) -> Result<String, String> {
     let cfg = arke_mkb::ai::AiConfig::load();
     if !cfg.is_ready() {
         return Err(
-            "إعدادات الذكاء غير جاهزة: ai.json يحتاج enabled=true و model، والمفتاح في ai_key.txt"
+            "إعدادات الذكاء غير جاهزة: فعّل الذكاء واملأ النموذج من Settings ← About and updates ← MK-B AI"
                 .to_owned(),
         );
     }
@@ -358,7 +466,7 @@ pub(crate) fn ai_chat(system: &str, user: &str) -> Result<String, String> {
     let key = ai_key();
     if key.is_empty() {
         return Err(
-            "مفتاح الذكاء غير موجود: ضع المفتاح في ai_key.txt داخل مجلد mkb (يُشفَّر تلقائيًا)"
+            "مفتاح الذكاء غير موجود: أضفه من Settings ← About and updates ← MK-B AI (يُحفظ مشفّرًا)"
                 .to_owned(),
         );
     }

@@ -194,6 +194,12 @@ pub(crate) struct SettingsPanel {
     pub(super) menu_editor: Option<super::menu_editor::Editor>,
     /// About › Updates: the download route (`update_route.rs`).
     route_input: Entity<TextInput>,
+    /// MK-B AI settings (`ai.json`), edited on About.
+    ai: arke_mkb::ai::AiConfig,
+    ai_model_input: Entity<TextInput>,
+    ai_base_input: Entity<TextInput>,
+    ai_key_input: Entity<TextInput>,
+    ai_note: Option<(String, bool)>,
     /// The external copy and preview programs' command lines (`external.rs`).
     copy_input: Entity<TextInput>,
     preview_input: Entity<TextInput>,
@@ -824,6 +830,40 @@ impl SettingsPanel {
             input
         });
         subscriptions.push(cx.subscribe_in(&route_input, window, Self::on_route_input));
+        let ai = arke_mkb::ai::AiConfig::load();
+        let ai_model_input = cx.new(|cx| {
+            let mut input =
+                TextInput::new(t!("mkb_ai.model_placeholder").to_string(), cx).key_stop();
+            input.set_text(ai.model.clone(), cx);
+            input
+        });
+        subscriptions.push(cx.subscribe_in(
+            &ai_model_input,
+            window,
+            Self::on_ai_model_input,
+        ));
+        let ai_base_input = cx.new(|cx| {
+            let mut input =
+                TextInput::new(t!("mkb_ai.base_placeholder").to_string(), cx).key_stop();
+            input.set_text(ai.base_url.clone(), cx);
+            input
+        });
+        subscriptions.push(cx.subscribe_in(
+            &ai_base_input,
+            window,
+            Self::on_ai_base_input,
+        ));
+        let ai_key_input = cx.new(|cx| {
+            let mut input =
+                TextInput::new(t!("mkb_ai.key_placeholder").to_string(), cx).key_stop();
+            input.set_masked(true, cx);
+            input
+        });
+        subscriptions.push(cx.subscribe_in(
+            &ai_key_input,
+            window,
+            Self::on_ai_key_input,
+        ));
         let copy_input = cx.new(|cx| {
             let mut input = TextInput::new(files::COPY_PLACEHOLDER.to_owned(), cx).key_stop();
             input.set_text(settings.external_copy.clone(), cx);
@@ -933,6 +973,11 @@ impl SettingsPanel {
             menu_rows: super::menuprefs::RowKeys::default(),
             menu_editor: None,
             route_input,
+            ai,
+            ai_model_input,
+            ai_base_input,
+            ai_key_input,
+            ai_note: None,
             copy_input,
             preview_input,
             switch_input,

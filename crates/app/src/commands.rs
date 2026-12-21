@@ -202,6 +202,26 @@ pub(crate) static COMMANDS: &[Command] = &[
         ["ctrl-alt-c"],
         crate::workspace::CopyShareLink
     ),
+    // MK-B: copy the shown file names (selection, or all) as plain lines.
+    command!(
+        "copy_file_names",
+        WORKSPACE,
+        ["ctrl-alt-n"],
+        crate::workspace::CopyFileNames
+    ),
+    command!(
+        "copy_file_names_no_ext",
+        WORKSPACE,
+        [],
+        crate::workspace::CopyFileNamesNoExt
+    ),
+    // MK-B: copy the listing as a tab-separated table for spreadsheets.
+    command!(
+        "copy_file_table",
+        WORKSPACE,
+        ["ctrl-alt-v"],
+        crate::workspace::CopyFileTable
+    ),
     command!(
         "new_window",
         WORKSPACE,

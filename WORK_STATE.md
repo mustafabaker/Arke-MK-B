@@ -166,3 +166,9 @@ git push mkb main
 - إشعار المشاركة بزر NoticeAction ينسخ الرابط + copy_text يعيد المحاولة ويتحقق بالقراءة؛ copy_share_link/Ctrl+Alt+C.
 - استبدال Arke بـ MK-B في 1375 نصًا بملفات اللغات (عدا 15 سطر NixOS لمستودع Koimsurai) + عنوان النافذة/التبويب/صفحة المشاركة.
 - cargo xwin check Finished 1m06s؛ Linux check Finished 31.7s.
+
+## تحديث 2026-12-21 (0.19.0 — واجهة مفتاح الذكاء + نسخ الأسماء)
+- arke-mkb::names (6 اختبارات، المجموع 115)؛ Explorer::copy_file_names/copy_file_table في explorer/mkb.rs بترتيب view()/المحدد.
+- أوامر copy_file_names (Ctrl+Alt+N) و_no_ext وcopy_file_table (Ctrl+Alt+V) في workspace/commands/render/locales + قائمة سياق (MenuCommand::CopyNames/CopyNameTable).
+- SettingsPanel: حقول ai/ai_model_input/ai_base_input/ai_key_input/ai_note + بطاقة mkb-ai في About (registry order 60) + handlers في about.rs؛ mkb_actions: set_ai_key/clear_ai_key/ai_key_is_set/ai_ping.
+- حروف الوصول: ar صارت AfterText في crates/lang؛ access.open_explorer_linux es=H وvi import=Ậ وvi reveal_linux=Ễ وvi open_explorer_linux=Ở؛ اختبارات menu::access 18/18 وmenu:: 49/49 تمر.

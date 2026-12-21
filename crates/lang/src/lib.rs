@@ -246,7 +246,10 @@ pub const LANGS: &[Lang] = &[
         native: "العربية",
         system: &["ar"],
         system_scripts: &[],
-        keys: AccessKeys::InWord,
+        // MK-B: Arabic menus write the key after the text, like zh/ja/ko/th: there are no
+        // Arabic access.* letters, and the fallbacks were Latin letters from "Arke" that the
+        // MK-B rename removed from the labels.
+        keys: AccessKeys::AfterText,
         plural: Plural::OneOther,
         text_locale: Some(TextLocale {
             tag: "ar",

@@ -7102,3 +7102,90 @@ settings.reset_undo:
   it: Annulla
   pl: Cofnij
   uk: Скасувати
+mkb_ai.title:
+  en: MK-B AI
+  ar: "ذكاء MK-B"
+mkb_ai.desc:
+  en: "Cloud AI commands over an OpenAI-compatible API. File names only, never file contents."
+  ar: "أوامر الذكاء السحابي عبر واجهة متوافقة مع OpenAI. تُرسل أسماء الملفات فقط، لا المحتوى."
+mkb_ai.enabled:
+  en: Enable AI commands
+  ar: "تفعيل أوامر الذكاء"
+mkb_ai.enabled_desc:
+  en: "Off by default. When on, the AI commands in the palette work."
+  ar: "مطفأ افتراضيًا. عند التفعيل تعمل أوامر الذكاء في لوحة الأوامر."
+mkb_ai.provider:
+  en: Provider
+  ar: "المزود"
+mkb_ai.model:
+  en: Model
+  ar: "النموذج"
+mkb_ai.model_desc:
+  en: "Model id sent with each request. Press Enter to save."
+  ar: "معرّف النموذج المرسل مع كل طلب. اضغط Enter للحفظ."
+mkb_ai.model_placeholder:
+  en: deepseek-v4.1-flash
+  ar: deepseek-v4.1-flash
+mkb_ai.base_url:
+  en: "Base URL (optional)"
+  ar: "العنوان الأساسي (اختياري)"
+mkb_ai.base_placeholder:
+  en: "Provider default"
+  ar: "افتراضي المزود"
+mkb_ai.base_default:
+  en: "Using {url}"
+  ar: "يُستخدم {url}"
+mkb_ai.base_invalid:
+  en: "Must be https:// (http only for localhost)"
+  ar: "يجب أن يبدأ بـ https:// (أو http للمحلي فقط)"
+mkb_ai.base_custom_needed:
+  en: "A custom provider needs a base URL."
+  ar: "المزود المخصص يحتاج عنوانًا أساسيًا."
+mkb_ai.api_key:
+  en: API key
+  ar: "مفتاح API"
+mkb_ai.key_placeholder:
+  en: Paste API key
+  ar: "الصق مفتاح API"
+mkb_ai.key_set:
+  en: "A key is saved (encrypted on Windows)."
+  ar: "يوجد مفتاح محفوظ (مشفّر على ويندوز)."
+mkb_ai.key_not_set:
+  en: "No key saved yet."
+  ar: "لا يوجد مفتاح محفوظ بعد."
+mkb_ai.save_key:
+  en: Save key
+  ar: "حفظ المفتاح"
+mkb_ai.clear_key:
+  en: Clear
+  ar: "مسح"
+mkb_ai.key_saved:
+  en: Key saved.
+  ar: "حُفظ المفتاح."
+mkb_ai.key_cleared:
+  en: Key removed.
+  ar: "حُذف المفتاح."
+mkb_ai.ready:
+  en: Ready
+  ar: "جاهز"
+mkb_ai.not_ready:
+  en: Incomplete
+  ar: "غير مكتمل"
+mkb_ai.off:
+  en: "Off"
+  ar: "مطفأ"
+mkb_ai.saved:
+  en: Settings saved.
+  ar: "حُفظت الإعدادات."
+mkb_ai.save_failed:
+  en: "Could not save settings"
+  ar: "تعذّر حفظ الإعدادات"
+mkb_ai.test:
+  en: Test connection
+  ar: "اختبار الاتصال"
+mkb_ai.test_desc:
+  en: "Sends a tiny request to the provider."
+  ar: "يرسل طلبًا صغيرًا إلى المزود."
+mkb_ai.testing:
+  en: "Testing…"
+  ar: "جارٍ الاختبار…"

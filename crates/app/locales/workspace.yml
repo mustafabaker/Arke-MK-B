@@ -2097,6 +2097,15 @@ cmd.check_updates:
 cmd.copy_share_link:
   en: Copy share link
   ar: "نسخ رابط المشاركة"
+cmd.copy_file_names:
+  en: Copy file names
+  ar: "نسخ أسماء الملفات"
+cmd.copy_file_names_no_ext:
+  en: Copy file names without extensions
+  ar: "نسخ أسماء الملفات بدون الامتداد"
+cmd.copy_file_table:
+  en: Copy file list as table (for Excel)
+  ar: "نسخ قائمة الملفات كجدول (لأكسل)"
 cmd.open_terminal:
   en: Open in Terminal
   ar: "فتح في الطرفية"
