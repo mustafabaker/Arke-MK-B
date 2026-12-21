@@ -7189,3 +7189,27 @@ mkb_ai.test_desc:
 mkb_ai.testing:
   en: "Testing…"
   ar: "جارٍ الاختبار…"
+mkb_ai.fetch_models:
+  en: Fetch models
+  ar: "جلب النماذج"
+mkb_ai.fetching:
+  en: "Fetching models…"
+  ar: "جارٍ جلب النماذج…"
+mkb_ai.model_pick:
+  en: "Model (from provider)"
+  ar: "النموذج (من المزود)"
+mkb_ai.files:
+  en: "JSON files (advanced)"
+  ar: "ملفات JSON المتقدمة"
+mkb_ai.files_desc:
+  en: "Edit ai.json and ai_key.txt by hand in the settings folder, then reload here."
+  ar: "عدّل ai.json وai_key.txt يدويًا في مجلد الإعدادات ثم أعد التحميل هنا."
+mkb_ai.open_folder:
+  en: "Open settings folder"
+  ar: "فتح مجلد الإعدادات"
+mkb_ai.reload:
+  en: "Reload from file"
+  ar: "إعادة التحميل من الملف"
+mkb_ai.reloaded:
+  en: "Reloaded from ai.json."
+  ar: "أُعيد التحميل من ai.json."

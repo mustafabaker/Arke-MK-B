@@ -850,6 +850,22 @@ impl Workspace {
         });
     }
 
+    /// MK-B: stores model ids fetched by a worker thread into the open settings page's AI
+    /// card, so its model picker can offer them.
+    pub(crate) fn set_ai_models(&mut self, models: Vec<String>, cx: &mut Context<Self>) {
+        let count = models.len();
+        if let Some(page) = &self.pages.settings {
+            page.panel.update(cx, |panel, cx| {
+                panel.ai_models = models;
+                panel.ai_note = Some((
+                    format!("جُلب {count} نموذجًا — اختر نموذجًا من قائمة النموذج"),
+                    false,
+                ));
+                cx.notify();
+            });
+        }
+    }
+
     /// Tab and pane index of this `Explorer`.
     fn locate(&self, view: &Entity<Explorer>) -> Option<(usize, usize)> {
         self.tabs.iter().enumerate().find_map(|(t, tab)| {

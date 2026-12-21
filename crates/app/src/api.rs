@@ -482,6 +482,8 @@ pub(crate) enum Action {
         error: bool,
         text: String,
     },
+    /// MK-B: model ids fetched for the settings page's AI card (posted by a worker thread).
+    AiModels(Vec<String>),
 }
 
 /// What a path is, as far as could be told in time.

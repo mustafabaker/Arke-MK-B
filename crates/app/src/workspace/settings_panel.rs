@@ -199,7 +199,9 @@ pub(crate) struct SettingsPanel {
     ai_model_input: Entity<TextInput>,
     ai_base_input: Entity<TextInput>,
     ai_key_input: Entity<TextInput>,
-    ai_note: Option<(String, bool)>,
+    pub(super) ai_note: Option<(String, bool)>,
+    /// Model ids fetched from the provider for the AI card's picker.
+    pub(super) ai_models: Vec<String>,
     /// The external copy and preview programs' command lines (`external.rs`).
     copy_input: Entity<TextInput>,
     preview_input: Entity<TextInput>,
@@ -978,6 +980,7 @@ impl SettingsPanel {
             ai_base_input,
             ai_key_input,
             ai_note: None,
+            ai_models: Vec::new(),
             copy_input,
             preview_input,
             switch_input,

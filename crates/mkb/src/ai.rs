@@ -77,20 +77,36 @@ impl AiConfig {
     /// Name of the JSON file holding these settings.
     pub const FILE_NAME: &'static str = "ai.json";
 
-    /// The configured base URL, trimmed; falls back to the provider default when blank.
+    /// The configured base URL, trimmed and normalized (a pasted `/models` or
+    /// `/chat/completions` endpoint folds back to its base); falls back to the provider
+    /// default when blank.
     pub fn effective_base_url(&self) -> &str {
-        let base = self.base_url.trim();
+        let base = self.base_url.trim().trim_end_matches('/');
         if base.is_empty() {
-            self.provider.default_base_url()
-        } else {
-            base
+            return self.provider.default_base_url();
         }
+        let lower = base.to_ascii_lowercase();
+        for suffix in ["/chat/completions", "/models"] {
+            if lower.ends_with(suffix) && base.len() > suffix.len() {
+                // The suffix is ASCII, so this byte index is a char boundary.
+                return base[..base.len() - suffix.len()].trim_end_matches('/');
+            }
+        }
+        base
     }
 
     /// The full chat-completions URL for the effective base.
     pub fn chat_endpoint(&self) -> String {
         format!(
             "{}/chat/completions",
+            self.effective_base_url().trim_end_matches('/')
+        )
+    }
+
+    /// The models-list URL for the effective base (`GET`, OpenAI-shaped `data[].id`).
+    pub fn models_endpoint(&self) -> String {
+        format!(
+            "{}/models",
             self.effective_base_url().trim_end_matches('/')
         )
     }
@@ -160,16 +176,51 @@ pub fn request_headers(
     api_key: &str,
     session_id: Option<&str>,
 ) -> Vec<(String, String)> {
+    request_headers_for(provider, "", api_key, session_id)
+}
+
+/// [`request_headers`] for one concrete endpoint: the session header also goes when the
+/// endpoint itself is OpenCode Go's, even under the `Custom` provider (the common mistake:
+/// picking a custom provider with a Go base URL gets a bare 400 without it).
+pub fn request_headers_for(
+    provider: ProviderKind,
+    endpoint: &str,
+    api_key: &str,
+    session_id: Option<&str>,
+) -> Vec<(String, String)> {
     let mut headers = vec![
         ("Authorization".to_owned(), format!("Bearer {}", api_key.trim())),
         ("Content-Type".to_owned(), "application/json".to_owned()),
     ];
-    if provider.needs_session_header()
+    if needs_session_header(provider, endpoint)
         && let Some(id) = session_id.filter(|id| !id.is_empty())
     {
         headers.push(("x-opencode-session".to_owned(), id.to_owned()));
     }
     headers
+}
+
+/// Whether requests to `endpoint` under `provider` need the `x-opencode-session` header.
+pub fn needs_session_header(provider: ProviderKind, endpoint: &str) -> bool {
+    provider.needs_session_header()
+        || endpoint.to_ascii_lowercase().contains("opencode.ai/inference/go")
+}
+
+/// The model ids of a `GET /models` reply (`data[].id`), in order, without duplicates.
+pub fn parse_model_ids(response: &serde_json::Value) -> Vec<String> {
+    let mut seen = std::collections::HashSet::new();
+    let mut ids = Vec::new();
+    if let Some(list) = response.pointer("/data").and_then(serde_json::Value::as_array) {
+        for item in list {
+            if let Some(id) = item.pointer("/id").and_then(serde_json::Value::as_str) {
+                let id = id.trim();
+                if !id.is_empty() && seen.insert(id.to_owned()) {
+                    ids.push(id.to_owned());
+                }
+            }
+        }
+    }
+    ids
 }
 
 /// A fresh, non-empty session id for one claimed OpenCode Go session.
@@ -422,5 +473,66 @@ mod tests {
         ] {
             assert!(!AiConfig::url_is_allowed(bad), "{bad}");
         }
+    }
+
+    #[test]
+    fn pasted_endpoints_fold_back_to_the_base() {
+        let cfg = |base_url: &str| AiConfig {
+            base_url: base_url.to_owned(),
+            ..AiConfig::default()
+        };
+        assert_eq!(
+            cfg("https://opencode.ai/inference/go/v1/models").chat_endpoint(),
+            "https://opencode.ai/inference/go/v1/chat/completions"
+        );
+        assert_eq!(
+            cfg("https://api.example.com/v1/chat/completions").chat_endpoint(),
+            "https://api.example.com/v1/chat/completions"
+        );
+        assert_eq!(
+            cfg("https://api.example.com/v1/").models_endpoint(),
+            "https://api.example.com/v1/models"
+        );
+        assert_eq!(
+            cfg("https://api.example.com/v1").effective_base_url(),
+            "https://api.example.com/v1"
+        );
+        assert_eq!(cfg("  ").effective_base_url(), cfg("").effective_base_url());
+    }
+
+    #[test]
+    fn session_header_follows_the_endpoint_too() {
+        let go = "https://opencode.ai/inference/go/openai/v1/chat/completions";
+        assert!(needs_session_header(ProviderKind::Custom, go));
+        assert!(needs_session_header(ProviderKind::OpenCodeGo, "https://example.com/v1"));
+        assert!(!needs_session_header(
+            ProviderKind::Custom,
+            "https://api.example.com/v1/chat/completions"
+        ));
+        let headers = request_headers_for(ProviderKind::Custom, go, "key", Some("s1"));
+        assert!(headers.iter().any(|(n, v)| n == "x-opencode-session" && v == "s1"));
+        let headers = request_headers_for(ProviderKind::OpenRouter, go, "key", Some("s1"));
+        assert!(headers.iter().any(|(n, _)| n == "x-opencode-session"));
+    }
+
+    #[test]
+    fn model_ids_come_from_the_data_list_in_order() {
+        let json = serde_json::json!({
+            "object": "list",
+            "data": [
+                {"id": "deepseek-v4.1-flash"},
+                {"id": "muse-ember-1.1"},
+                {"id": "deepseek-v4.1-flash"},
+                {"id": " "},
+                {"name": "no id"},
+                "junk",
+            ],
+        });
+        assert_eq!(
+            parse_model_ids(&json),
+            ["deepseek-v4.1-flash", "muse-ember-1.1"]
+        );
+        assert!(parse_model_ids(&serde_json::json!({})).is_empty());
+        assert!(parse_model_ids(&serde_json::json!({"data": []})).is_empty());
     }
 }

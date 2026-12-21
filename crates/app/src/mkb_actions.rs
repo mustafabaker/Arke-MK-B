@@ -437,13 +437,97 @@ pub(crate) fn ai_key_is_set() -> bool {
     !String::from_utf8_lossy(&raw).trim().is_empty()
 }
 
-/// One tiny chat round-trip for the settings page's "test connection" button.
-pub(crate) fn ai_ping() -> Result<String, String> {
-    ai_chat(
-        "أنت مساعد ذكي يعمل بالعربية. أجب بكلمة ok فقط.",
-        "ok",
-    )
-    .map(|answer| answer.trim().to_owned())
+/// Fetches the provider's model list (`GET /models`): the settings page offers these ids so a
+/// mistyped model name never reaches the chat call. Works keyless where the provider allows
+/// it (OpenCode Go does); a saved key is sent when there is one. Blocking: worker thread.
+pub(crate) fn fetch_ai_models() -> Result<Vec<String>, String> {
+    let cfg = arke_mkb::ai::AiConfig::load();
+    let endpoint = cfg.models_endpoint();
+    if !arke_mkb::ai::AiConfig::url_is_allowed(&endpoint) {
+        return Err(format!(
+            "العنوان غير مسموح: {endpoint} — يجب https:// (أو http للمحلي فقط)"
+        ));
+    }
+    let key = ai_key();
+    let session_id = arke_mkb::ai::claimed_session_id();
+    let mut pairs: Vec<(String, String)> = Vec::new();
+    if !key.is_empty() {
+        pairs.push(("Authorization".to_owned(), format!("Bearer {key}")));
+    }
+    if arke_mkb::ai::needs_session_header(cfg.provider, &endpoint) {
+        pairs.push(("x-opencode-session".to_owned(), session_id));
+    }
+    let lines: Vec<String> = pairs.iter().map(|(n, v)| format!("{n}: {v}")).collect();
+    let refs: Vec<&str> = lines.iter().map(String::as_str).collect();
+    let text = crate::platform::http::get_text(&endpoint, &refs).map_err(|err| match err {
+        crate::platform::http::HttpError::Status(code) => {
+            format!("رد المزود HTTP {code} — تحقق من العنوان الأساسي والمفتاح")
+        }
+        other => other.to_string(),
+    })?;
+    let json: serde_json::Value = serde_json::from_str(&text)
+        .map_err(|_| "رد غير متوقع من قائمة النماذج".to_owned())?;
+    let ids = arke_mkb::ai::parse_model_ids(&json);
+    if ids.is_empty() {
+        return Err("رد المزود لا يحتوي نماذج".to_owned());
+    }
+    Ok(ids)
+}
+
+/// The settings page's connection test, step by step, so a failure says where it stopped:
+/// config complete, endpoint allowed, key saved, models list answers, tiny chat answers.
+/// Blocking: worker thread.
+pub(crate) fn ai_test_detailed() -> Result<String, String> {
+    let cfg = arke_mkb::ai::AiConfig::load();
+    if !cfg.enabled {
+        return Err(
+            "الخطوة 1: الذكاء مطفأ — فعّل «تفعيل أوامر الذكاء» ثم أعد الاختبار".to_owned(),
+        );
+    }
+    if cfg.model.trim().is_empty() {
+        return Err(
+            "الخطوة 1: النموذج فارغ — اكتب اسمه واضغط Enter، أو اجلب النماذج واختر منها".to_owned(),
+        );
+    }
+    if !arke_mkb::ai::AiConfig::url_is_allowed(&cfg.chat_endpoint()) {
+        return Err(format!(
+            "الخطوة 1: العنوان غير مسموح ({}) — يجب https:// (أو http للمحلي فقط)",
+            cfg.effective_base_url()
+        ));
+    }
+    if ai_key().is_empty() {
+        return Err(
+            "الخطوة 2: لا يوجد مفتاح محفوظ — الصق المفتاح في الحقل واضغط «حفظ المفتاح»".to_owned(),
+        );
+    }
+    let note = match fetch_ai_models() {
+        Ok(ids) => {
+            let mut note = format!(
+                "الخطوة 3 نجحت: المزود رد بقائمة من {} نموذجًا. ",
+                ids.len()
+            );
+            if !ids.iter().any(|id| id == cfg.model.trim()) {
+                note += &format!(
+                    "تنبيه: النموذج «{}» غير موجود في القائمة — اختر نموذجًا منها بدل كتابته. ",
+                    cfg.model.trim()
+                );
+            }
+            note
+        }
+        Err(err) => {
+            return Err(format!(
+                "الخطوة 3 (جلب النماذج والتحقق من العنوان والمفتاح) فشلت: {err}"
+            ));
+        }
+    };
+    match ai_chat("أنت مساعد ذكي يعمل بالعربية. أجب بكلمة ok فقط.", "ok") {
+        Ok(answer) => {
+            let short: String = answer.split_whitespace().collect::<Vec<_>>().join(" ");
+            let short: String = short.chars().take(80).collect();
+            Ok(format!("{note}الخطوة 4 نجحت: رد النموذج: {short}"))
+        }
+        Err(err) => Err(format!("{note}الخطوة 4 (طلب الدردشة) فشلت: {err}")),
+    }
 }
 
 /// Sends one chat request to the configured cloud AI (`%APPDATA%\Arke\mkb\ai.json` for provider,
@@ -472,7 +556,7 @@ pub(crate) fn ai_chat(system: &str, user: &str) -> Result<String, String> {
     }
     let body = arke_mkb::ai::chat_request(&cfg.model, system, user).to_string();
     let session_id = arke_mkb::ai::claimed_session_id();
-    let headers = arke_mkb::ai::request_headers(cfg.provider, &key, Some(&session_id));
+    let headers = arke_mkb::ai::request_headers_for(cfg.provider, &cfg.chat_endpoint(), &key, Some(&session_id));
     let (status, text) = http_post_json(&cfg.chat_endpoint(), &headers, &body)?;
     let json: serde_json::Value = serde_json::from_str(&text)
         .map_err(|_| format!("رد غير متوقع (HTTP {status}): {}", clip(&text)))?;

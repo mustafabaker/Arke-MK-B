@@ -118,9 +118,23 @@ pub(super) fn ai_card(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEleme
     );
 
     let model_focused = panel.ai_model_input.focus_handle(cx).is_focused(p.window);
-    let model_field = crate::components::field_frame(model_focused)
-        .w_full()
-        .child(panel.ai_model_input.clone())
+    let model_control = div()
+        .flex()
+        .items_center()
+        .gap(theme::s_8())
+        .flex_1()
+        .min_w_0()
+        .child(
+            crate::components::field_frame(model_focused)
+                .flex_1()
+                .min_w_0()
+                .child(panel.ai_model_input.clone()),
+        )
+        .child(text_button(
+            "mkb-ai-fetch-models",
+            t!("mkb_ai.fetch_models"),
+            cx.listener(|panel, _: &ClickEvent, _, cx| panel.fetch_ai_models(cx)),
+        ))
         .into_any_element();
     let base_focused = panel.ai_base_input.focus_handle(cx).is_focused(p.window);
     let base_field = crate::components::field_frame(base_focused)
@@ -128,14 +142,16 @@ pub(super) fn ai_card(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEleme
         .child(panel.ai_base_input.clone())
         .into_any_element();
     let base_typed = panel.ai_base_input.read(cx).text();
-    let effective = if base_typed.trim().is_empty() {
-        cfg.provider.default_base_url().to_owned()
-    } else {
-        base_typed.trim().trim_end_matches('/').to_owned()
+    let probe = arke_mkb::ai::AiConfig {
+        enabled: true,
+        provider: cfg.provider,
+        base_url: base_typed.to_owned(),
+        model: String::new(),
     };
+    let effective = probe.effective_base_url().to_owned();
     let (base_desc, base_color) = if effective.is_empty() {
         (t!("mkb_ai.base_custom_needed").into_owned(), theme::danger())
-    } else if arke_mkb::ai::AiConfig::url_is_allowed(&format!("{effective}/chat/completions")) {
+    } else if arke_mkb::ai::AiConfig::url_is_allowed(&probe.chat_endpoint()) {
         (
             t!("mkb_ai.base_default", url = effective).into_owned(),
             theme::text_subtle(),
@@ -194,7 +210,7 @@ pub(super) fn ai_card(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEleme
             t!("mkb_ai.model").into_owned(),
             Some(t!("mkb_ai.model_desc").into_owned()),
             false,
-            row_control(model_field).flex_1().min_w_0().max_w(theme::scaled_px(420.)),
+            model_control,
         ))
         .child(ai_row(
             t!("mkb_ai.base_url").into_owned(),
@@ -219,7 +235,70 @@ pub(super) fn ai_card(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEleme
             Some(t!("mkb_ai.test_desc").into_owned()),
             false,
             row_control(test_button),
+        ))
+        .child(ai_row(
+            t!("mkb_ai.files").into_owned(),
+            Some(t!("mkb_ai.files_desc").into_owned()),
+            false,
+            div()
+                .flex()
+                .items_center()
+                .gap(theme::s_8())
+                .child(text_button(
+                    "mkb-ai-open-folder",
+                    t!("mkb_ai.open_folder"),
+                    cx.listener(|_, _: &ClickEvent, _, cx| {
+                        cx.emit(SettingsEvent::Reveal(arke_mkb::data_dir()));
+                    }),
+                ))
+                .child(text_button(
+                    "mkb-ai-reload",
+                    t!("mkb_ai.reload"),
+                    cx.listener(|panel, _: &ClickEvent, _, cx| {
+                        panel.reload_ai_from_disk(cx);
+                    }),
+                )),
         ));
+    if !panel.ai_models.is_empty() {
+        let options: Vec<(usize, Cow<'static, str>)> = panel
+            .ai_models
+            .iter()
+            .enumerate()
+            .map(|(ix, model)| (ix, Cow::Owned(model.clone())))
+            .collect();
+        let at = panel
+            .ai_models
+            .iter()
+            .position(|model| model == &panel.ai.model)
+            .unwrap_or(0);
+        let models: std::sync::Arc<[String]> = std::sync::Arc::from(panel.ai_models.as_slice());
+        let weak = cx.weak_entity();
+        let picker = choice_with(
+            "mkb-ai-model-pick",
+            &options,
+            at,
+            move |value, cx| {
+                let _ = weak.update(cx, |panel, cx| {
+                    if let Some(model) = models.get(value) {
+                        panel.ai.model = model.clone();
+                        let model = model.clone();
+                        panel
+                            .ai_model_input
+                            .update(cx, |input, cx| input.set_text(model, cx));
+                        panel.save_ai_config(cx);
+                    }
+                });
+            },
+            None,
+            p.ui,
+        );
+        body = body.child(ai_row(
+            t!("mkb_ai.model_pick").into_owned(),
+            None,
+            false,
+            row_control(picker),
+        ));
+    }
     if let Some((note, is_error)) = &panel.ai_note {
         body = body.child(
             div()
@@ -624,14 +703,80 @@ impl SettingsPanel {
         cx.notify();
     }
 
-    /// Sends one tiny request with the saved settings and shows the answer as a notice.
+    /// Writes the card's current inputs (model, base URL, a typed key) to disk first, so the
+    /// test and the model fetch always run on what is on screen. False (with a note) when the
+    /// key or the config could not be saved.
+    fn persist_ai_inputs(&mut self, cx: &mut Context<Self>) -> bool {
+        self.ai.model = self.ai_model_input.read(cx).text().trim().to_owned();
+        self.ai.base_url = self.ai_base_input.read(cx).text().trim().to_owned();
+        let typed = self.ai_key_input.read(cx).text();
+        if !typed.trim().is_empty() {
+            if let Err(err) = crate::mkb_actions::set_ai_key(&typed) {
+                self.ai_note = Some((err, true));
+                cx.notify();
+                return false;
+            }
+            self.ai_key_input
+                .update(cx, |input, cx| input.set_text("", cx));
+        }
+        match self.ai.save() {
+            Ok(()) => true,
+            Err(err) => {
+                self.ai_note = Some((
+                    format!("{}: {err}", t!("mkb_ai.save_failed")),
+                    true,
+                ));
+                cx.notify();
+                false
+            }
+        }
+    }
+
+    /// Fetches the provider's model list in the background; the answer lands in the card's
+    /// model picker (see `Workspace::set_ai_models`).
+    fn fetch_ai_models(&mut self, cx: &mut Context<Self>) {
+        if !self.persist_ai_inputs(cx) {
+            return;
+        }
+        self.ai_note = Some((t!("mkb_ai.fetching").into_owned(), false));
+        cx.notify();
+        std::thread::spawn(move || match crate::mkb_actions::fetch_ai_models() {
+            Ok(ids) => {
+                crate::api_host::post_ai_models(ids);
+            }
+            Err(err) => {
+                crate::api_host::post_notice(true, format!("تعذّر جلب النماذج: {err}"));
+            }
+        });
+    }
+
+    /// Reloads the card from `ai.json` on disk (after editing the files by hand).
+    fn reload_ai_from_disk(&mut self, cx: &mut Context<Self>) {
+        self.ai = arke_mkb::ai::AiConfig::load();
+        let model = self.ai.model.clone();
+        let base = self.ai.base_url.clone();
+        self.ai_model_input
+            .update(cx, |input, cx| input.set_text(model, cx));
+        self.ai_base_input
+            .update(cx, |input, cx| input.set_text(base, cx));
+        self.ai_key_input
+            .update(cx, |input, cx| input.set_text("", cx));
+        self.ai_note = Some((t!("mkb_ai.reloaded").into_owned(), false));
+        cx.notify();
+    }
+
+    /// Saves the card, then sends the stepped connection test; the answer comes back as a
+    /// notice naming the step that stopped it.
     fn test_ai_connection(&mut self, cx: &mut Context<Self>) {
+        if !self.persist_ai_inputs(cx) {
+            return;
+        }
         self.ai_note = Some((t!("mkb_ai.testing").into_owned(), false));
         cx.notify();
         std::thread::spawn(move || {
-            let (error, text) = match crate::mkb_actions::ai_ping() {
-                Ok(answer) => (false, format!("MK-B AI: {answer}")),
-                Err(err) => (true, format!("MK-B AI: {err}")),
+            let (error, text) = match crate::mkb_actions::ai_test_detailed() {
+                Ok(text) => (false, text),
+                Err(err) => (true, err),
             };
             crate::api_host::post_notice(error, text);
         });
