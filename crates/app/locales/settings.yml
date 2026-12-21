@@ -7133,8 +7133,8 @@ mkb_ai.base_placeholder:
   en: "Provider default"
   ar: "افتراضي المزود"
 mkb_ai.base_default:
-  en: "Using {url}"
-  ar: "يُستخدم {url}"
+  en: "Using %{url}"
+  ar: "يُستخدم %{url}"
 mkb_ai.base_invalid:
   en: "Must be https:// (http only for localhost)"
   ar: "يجب أن يبدأ بـ https:// (أو http للمحلي فقط)"

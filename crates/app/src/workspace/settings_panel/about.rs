@@ -182,25 +182,25 @@ pub(super) fn ai_card(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEleme
             t!("mkb_ai.enabled").into_owned(),
             Some(t!("mkb_ai.enabled_desc").into_owned()),
             false,
-            enabled_switch,
+            row_control(enabled_switch),
         ))
         .child(ai_row(
             t!("mkb_ai.provider").into_owned(),
             None,
             false,
-            provider,
+            row_control(provider),
         ))
         .child(ai_row(
             t!("mkb_ai.model").into_owned(),
             Some(t!("mkb_ai.model_desc").into_owned()),
             false,
-            row_control(model_field).flex_1().max_w(theme::scaled_px(420.)).into_any_element(),
+            row_control(model_field).flex_1().min_w_0().max_w(theme::scaled_px(420.)),
         ))
         .child(ai_row(
             t!("mkb_ai.base_url").into_owned(),
             Some(base_desc),
             base_color == theme::danger(),
-            row_control(base_field).flex_1().max_w(theme::scaled_px(420.)).into_any_element(),
+            row_control(base_field).flex_1().min_w_0().max_w(theme::scaled_px(420.)),
         ))
         .child(ai_row(
             t!("mkb_ai.api_key").into_owned(),
@@ -218,7 +218,7 @@ pub(super) fn ai_card(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEleme
             t!("mkb_ai.test").into_owned(),
             Some(t!("mkb_ai.test_desc").into_owned()),
             false,
-            test_button,
+            row_control(test_button),
         ));
     if let Some((note, is_error)) = &panel.ai_note {
         body = body.child(
@@ -250,7 +250,7 @@ fn ai_row(
     title: String,
     desc: Option<String>,
     danger: bool,
-    control: AnyElement,
+    control: impl IntoElement,
 ) -> AnyElement {
     let desc = desc.map(|text| {
         div()
@@ -272,7 +272,7 @@ fn ai_row(
         .gap(theme::s_16())
         .child(row_icon(Icon::Bolt, theme::text_muted()))
         .child(row_text(title.into(), desc).text_size(theme::fs_14()))
-        .child(row_control(control))
+        .child(control)
         .into_any_element()
 }
 
