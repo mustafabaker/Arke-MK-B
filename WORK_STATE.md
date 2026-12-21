@@ -172,3 +172,7 @@ git push mkb main
 - أوامر copy_file_names (Ctrl+Alt+N) و_no_ext وcopy_file_table (Ctrl+Alt+V) في workspace/commands/render/locales + قائمة سياق (MenuCommand::CopyNames/CopyNameTable).
 - SettingsPanel: حقول ai/ai_model_input/ai_base_input/ai_key_input/ai_note + بطاقة mkb-ai في About (registry order 60) + handlers في about.rs؛ mkb_actions: set_ai_key/clear_ai_key/ai_key_is_set/ai_ping.
 - حروف الوصول: ar صارت AfterText في crates/lang؛ access.open_explorer_linux es=H وvi import=Ậ وvi reveal_linux=Ễ وvi open_explorer_linux=Ở؛ اختبارات menu::access 18/18 وmenu:: 49/49 تمر.
+
+## قاعدة الإصدارات (2026-12-21)
+- لا تُحذف الإصدارات المنشورة أبدًا؛ كل إصدار جديد يُضاف فوق السابق وتبقى السلسلة كاملة في Releases، لأن التحديث داخل البرنامج يقرأ أحدث إصدار من نفس المستودع، والقديم مرجع وتراجع عند الحاجة.
+- استُعيدت كل الإصدارات 0.15.1..0.18.0 بأصولها وبصماتها الأصلية في 2026-12-21 بعد حذفها خطأً في 2026-12-20.
