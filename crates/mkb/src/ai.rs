@@ -81,18 +81,24 @@ impl AiConfig {
     /// `/chat/completions` endpoint folds back to its base); falls back to the provider
     /// default when blank.
     pub fn effective_base_url(&self) -> &str {
-        let base = self.base_url.trim().trim_end_matches('/');
+        let mut base = self.base_url.trim().trim_end_matches('/');
         if base.is_empty() {
             return self.provider.default_base_url();
         }
-        let lower = base.to_ascii_lowercase();
-        for suffix in ["/chat/completions", "/models"] {
-            if lower.ends_with(suffix) && base.len() > suffix.len() {
-                // The suffix is ASCII, so this byte index is a char boundary.
-                return base[..base.len() - suffix.len()].trim_end_matches('/');
+        // Fold pasted full endpoints (`.../models`, `.../chat/completions`, even stacked
+        // `.../models/chat/completions`) back to the base, one suffix at a time.
+        loop {
+            let lower = base.to_ascii_lowercase();
+            let stripped = ["/chat/completions", "/models"].iter().find_map(|suffix| {
+                (lower.ends_with(suffix) && base.len() > suffix.len())
+                    // The suffix is ASCII, so this byte index is a char boundary.
+                    .then(|| base[..base.len() - suffix.len()].trim_end_matches('/'))
+            });
+            match stripped {
+                Some(next) if !next.is_empty() => base = next,
+                _ => return base,
             }
         }
-        base
     }
 
     /// The full chat-completions URL for the effective base.
@@ -484,6 +490,14 @@ mod tests {
         assert_eq!(
             cfg("https://opencode.ai/inference/go/v1/models").chat_endpoint(),
             "https://opencode.ai/inference/go/v1/chat/completions"
+        );
+        assert_eq!(
+            cfg("https://opencode.ai/inference/go/v1/models/chat/completions").chat_endpoint(),
+            "https://opencode.ai/inference/go/v1/chat/completions"
+        );
+        assert_eq!(
+            cfg("https://opencode.ai/inference/go/v1/chat/completions/models").models_endpoint(),
+            "https://opencode.ai/inference/go/v1/models"
         );
         assert_eq!(
             cfg("https://api.example.com/v1/chat/completions").chat_endpoint(),

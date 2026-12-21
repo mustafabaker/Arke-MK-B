@@ -298,6 +298,70 @@ impl Explorer {
             let _ = tx.send(AppEvent::Notice(result));
         });
     }
+
+    /// What the AI chat panel sends as context: the folder's display name, the shown names
+    /// (capped at 200) and the selected names (capped at 100), in shown order.
+    pub(crate) fn ai_chat_context(&self) -> (String, Vec<String>, Vec<String>) {
+        let folder = self
+            .current_path()
+            .map(|p| {
+                p.file_name()
+                    .map_or_else(|| p.to_string_lossy().into_owned(), |n| n.to_string_lossy().into_owned())
+            })
+            .unwrap_or_default();
+        if self.search.mode {
+            let names: Vec<String> = self
+                .menu_targets()
+                .iter()
+                .map(|(path, _)| {
+                    path.file_name()
+                        .map_or_else(|| path.to_string_lossy().into_owned(), |n| n.to_string_lossy().into_owned())
+                })
+                .collect();
+            return (folder, names.clone(), names);
+        }
+        let Some(view) = self.view() else {
+            return (folder, Vec::new(), Vec::new());
+        };
+        let has_selection = !self.selection.is_empty();
+        let mut names = Vec::new();
+        let mut selected = Vec::new();
+        for entry in view.iter() {
+            if names.len() < 200 {
+                names.push(entry.name.to_string());
+            }
+            if has_selection && self.selection.contains(&entry.name) && selected.len() < 100 {
+                selected.push(entry.name.to_string());
+            }
+        }
+        (folder, names, selected)
+    }
+
+    /// Counts for the chat panel's context line: folder display name, shown count, selected
+    /// count (no name lists built).
+    pub(crate) fn ai_chat_header(&self) -> (String, usize, usize) {
+        let folder = self
+            .current_path()
+            .map(|p| {
+                p.file_name()
+                    .map_or_else(|| p.to_string_lossy().into_owned(), |n| n.to_string_lossy().into_owned())
+            })
+            .unwrap_or_default();
+        if self.search.mode {
+            let count = self.menu_targets().len();
+            return (folder, count, count);
+        }
+        let Some(view) = self.view() else {
+            return (folder, 0, 0);
+        };
+        let has_selection = !self.selection.is_empty();
+        let selected = if has_selection {
+            view.iter().filter(|e| self.selection.contains(&e.name)).count()
+        } else {
+            0
+        };
+        (folder, view.len(), selected)
+    }
 }
 
 /// Colours given to new tags in turn (`#rrggbb`).

@@ -26,6 +26,7 @@ use crate::redraw::Stores;
 use crate::settings::{SettingsStore, TabLayout};
 use crate::theme::{self, UiFont as _};
 
+mod ai_chat;
 mod arrange;
 mod dialogs;
 mod drag_watch;
@@ -123,6 +124,8 @@ actions!(
         CheckUpdates,
         /// MK-B: copies the running share's link to the clipboard again (Ctrl+Alt+C).
         CopyShareLink,
+        /// MK-B: toggles the AI chat side panel (Ctrl+Alt+A).
+        AiChatPanel,
         /// MK-B: copies the shown file names (selection, or all) to the clipboard.
         CopyFileNames,
         /// MK-B: copies the shown file names without extensions.
@@ -191,6 +194,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
         KeyBinding::new("ctrl-alt-r", AiSuggestRenames, ctx),
         KeyBinding::new("ctrl-alt-u", CheckUpdates, ctx),
         KeyBinding::new("ctrl-alt-c", CopyShareLink, ctx),
+        KeyBinding::new("ctrl-alt-a", AiChatPanel, ctx),
         KeyBinding::new("ctrl-alt-n", CopyFileNames, ctx),
         KeyBinding::new("ctrl-alt-v", CopyFileTable, ctx),
     ]);
@@ -476,6 +480,13 @@ pub(crate) struct Workspace {
     opener_run: Option<(u64, u64)>,
     /// The Ctrl+T palette, open or fading out.
     pub(crate) palette: PaletteOverlay,
+    /// MK-B: the AI chat side panel (`ai_chat.rs`): open state, transcript, input, scroll.
+    ai_chat_open: bool,
+    ai_chat_messages: Vec<(bool, String)>,
+    ai_chat_input: Entity<crate::text_input::TextInput>,
+    ai_chat_scroll: gpui::ScrollHandle,
+    ai_chat_busy: bool,
+    _ai_chat_sub: Subscription,
     /// MK-B: while the palette picks the folder for a new split side, the tab to split and the
     /// pane that asked (`palette_overlay::pick_folder_for_split`).
     pub(crate) split_from: Option<(usize, usize)>,
@@ -711,6 +722,14 @@ impl Workspace {
         let this_ws = cx.entity().downgrade();
         let sidebar = cx.new(|cx| sidebar::Sidebar::new(this_ws, cx));
         let sidebar_events = cx.subscribe_in(&sidebar, window, Self::on_sidebar_event);
+        let ai_chat_input = cx.new(|cx| {
+            crate::text_input::TextInput::new(
+                rust_i18n::t!("mkb_chat.placeholder").to_string(),
+                cx,
+            )
+            .key_stop()
+        });
+        let ai_chat_sub = cx.subscribe_in(&ai_chat_input, window, Self::on_ai_chat_input);
         let mut this = Self {
             closed: Vec::new(),
             services,
@@ -726,6 +745,12 @@ impl Workspace {
             tab_flash: None,
             opener_run: None,
             palette: PaletteOverlay::default(),
+            ai_chat_open: false,
+            ai_chat_messages: Vec::new(),
+            ai_chat_input,
+            ai_chat_scroll: gpui::ScrollHandle::new(),
+            ai_chat_busy: false,
+            _ai_chat_sub: ai_chat_sub,
             split_from: None,
             dialogs: dialogs::Dialogs::default(),
             saved: saved::Saved::new(),

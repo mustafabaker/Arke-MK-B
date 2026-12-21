@@ -140,6 +140,7 @@ impl Render for Workspace {
             .on_action(cx.listener(Self::undo_rule_move))
             .on_action(cx.listener(Self::check_updates))
             .on_action(cx.listener(Self::copy_share_link))
+            .on_action(cx.listener(Self::toggle_ai_chat_panel))
             .on_action(cx.listener(Self::copy_file_names))
             .on_action(cx.listener(Self::copy_file_names_no_ext))
             .on_action(cx.listener(Self::copy_file_table))
@@ -319,6 +320,7 @@ impl Render for Workspace {
             .children(self.render_recycle_ask())
             .children(self.dialogs.net())
             .children(self.dialogs.archive_password())
+            .children(self.render_ai_chat_panel(window, cx))
             .children(self.saved.panel())
             .children(self.palette.open.as_ref().map(|(palette, _)| {
                 // Ctrl+T: clicking the backdrop closes it.

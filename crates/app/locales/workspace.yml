@@ -2097,6 +2097,12 @@ cmd.check_updates:
 cmd.copy_share_link:
   en: Copy share link
   ar: "نسخ رابط المشاركة"
+cmd.ai_chat_panel:
+  en: AI chat panel
+  ar: "محادثة الذكاء"
+mkb_chat.placeholder:
+  en: "Ask about this folder or the selected files…"
+  ar: "اسأل عن هذا المجلد أو الملفات المحددة…"
 cmd.copy_file_names:
   en: Copy file names
   ar: "نسخ أسماء الملفات"

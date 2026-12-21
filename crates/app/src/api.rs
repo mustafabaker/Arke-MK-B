@@ -484,6 +484,12 @@ pub(crate) enum Action {
     },
     /// MK-B: model ids fetched for the settings page's AI card (posted by a worker thread).
     AiModels(Vec<String>),
+    /// MK-B: one AI chat answer for the side panel (posted by a worker thread).
+    AiChatReply {
+        /// Show as a failed reply instead of the assistant's text.
+        failed: bool,
+        text: String,
+    },
 }
 
 /// What a path is, as far as could be told in time.

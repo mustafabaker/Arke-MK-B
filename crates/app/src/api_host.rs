@@ -32,6 +32,11 @@ pub(crate) fn post_ai_models(models: Vec<String>) -> bool {
     post_ui(api::Action::AiModels(models))
 }
 
+/// Queues one AI chat reply for the side panel; false before the UI loop starts.
+pub(crate) fn post_ai_chat_reply(failed: bool, text: String) -> bool {
+    post_ui(api::Action::AiChatReply { failed, text })
+}
+
 /// The integration API (`api.rs`): requests sent to any window as `WM_COPYDATA` are answered in its
 /// window procedure, and those from `arke.exe --api` on the resident pipe thread; both queue their
 /// `open` and `run` here, for the UI thread. Returns the queue for the pipe.
@@ -73,6 +78,15 @@ fn api_window(cx: &App, target: api::Target) -> Option<gpui::WindowHandle<Worksp
 fn apply_api(cx: &mut App, services: &Services, action: api::Action) {
     match action {
         api::Action::FreshRedraw => crate::fresh_redraw::run(cx),
+        api::Action::AiChatReply { failed, text } => {
+            let Some(host) = last_window(cx) else {
+                log::info!("MK-B AI chat reply ({failed}): {text}");
+                return;
+            };
+            let _ = host.update(cx, |workspace, _window, cx| {
+                workspace.append_ai_chat_reply(text.clone(), failed, cx);
+            });
+        }
         api::Action::AiModels(models) => {
             let Some(host) = last_window(cx) else {
                 log::info!("MK-B: fetched {} AI models (no window open)", models.len());

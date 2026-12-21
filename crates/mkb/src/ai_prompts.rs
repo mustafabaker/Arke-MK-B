@@ -13,6 +13,7 @@ const MAX_PARSED_RENAMES: usize = 50;
 const SUMMARY_SYSTEM: &str = "أنت مساعد ذكي يعمل بالعربية. اكتب ملخصاً قصيراً من 3 إلى 6 جمل يشرح ما يبدو أن هذا المجلد يحتويه، ثم اقترح خطوات تالية مناسبة. لاحظ أنك استلمت أسماء الملفات فقط دون محتواها، فلا تدّع معرفة محتوى ملف بعينه.";
 const TAGS_SYSTEM: &str = "أنت مساعد ذكي يعمل بالعربية. اقرأ أسماء الملفات واقترح وسوماً قصيرة بالعربية أو الإنجليزية بدون رمز #. أجب بصيغة JSON فقط إن أمكن: مصفوفة من سلاسل نصية لا تتجاوز 8 وسوماً، دون أي نص آخر.";
 const RENAMES_SYSTEM: &str = "أنت مساعد ذكي يعمل بالعربية. اقرأ أسماء الملفات واقترح أسماءً أنظف لها. أجب بصيغة JSON فقط إن أمكن: مصفوفة كائنات لكل كائن حقلان \"from\" و \"to\". ضع في \"from\" الاسم الأصلي كما هو، وفي \"to\" الاسم المقترح مع الاحتفاظ بالامتداد الأصلي. لا تخترع ملفات لم تُرسل، ولا تقترح أكثر من اسم لكل ملف.";
+const CHAT_SYSTEM: &str = "أنت مساعد ذكي يعمل بالعربية داخل مستكشف ملفات. أجب بالعربية باختصار ومباشرة. عندك أسماء الملفات فقط دون محتواها، فلا تدّع معرفة محتوى ملف بعينه. إن طلب المستخدم أفعالًا على ملفات (إعادة تسمية أو وسوم أو نقل) فاقترح الخطوات والأسماء المقترحة فقط، ولا تدّع أنك نفّذت شيئًا على القرص.";
 
 /// (system, user) messages for "summarise this folder". `names` are file names; only the first
 /// `max_names` (clamped to `1..=200`) are listed, one per line, then a line "(و N ملفاً آخر)" when
@@ -70,6 +71,46 @@ pub fn suggest_renames_messages(names: &[String]) -> (String, String) {
     append_names(&mut user, &names[..shown]);
 
     (RENAMES_SYSTEM.to_owned(), user)
+}
+
+/// (system, user) for the chat side panel: the folder and selection context, the last few
+/// exchanges, then the new request. `names` cap at 200 shown, `selected` at 100, history at
+/// its last 6 messages (kept in order).
+pub fn chat_messages(
+    folder: &str,
+    names: &[String],
+    selected: &[String],
+    history: &[(bool, String)],
+    user_text: &str,
+) -> (String, String) {
+    let mut user = format!("المجلد: {folder}\n");
+    if selected.is_empty() {
+        user.push_str("الملفات المحددة: (لا يوجد تحديد)\n");
+    } else {
+        user.push_str("الملفات المحددة:\n");
+        let shown = selected.len().min(MAX_LIST_NAMES);
+        append_names(&mut user, &selected[..shown]);
+        if selected.len() > shown {
+            user.push_str(&format!("(و {} ملفًا محددًا آخر)\n", selected.len() - shown));
+        }
+    }
+    let shown = names.len().min(MAX_SUMMARY_NAMES);
+    user.push_str(&format!("كل الأسماء الظاهرة ({}):\n", names.len()));
+    append_names(&mut user, &names[..shown]);
+    if names.len() > shown {
+        user.push_str(&format!("(و {} اسمًا آخر)\n", names.len() - shown));
+    }
+    if !history.is_empty() {
+        user.push_str("المحادثة السابقة:\n");
+        for (mine, text) in history.iter().rev().take(6).rev() {
+            user.push_str(if *mine { "أنت: " } else { "الذكاء: " });
+            user.push_str(text.trim());
+            user.push('\n');
+        }
+    }
+    user.push_str("طلب المستخدم الآن:\n");
+    user.push_str(user_text.trim());
+    (CHAT_SYSTEM.to_owned(), user)
 }
 
 /// Parses the model's tag reply: finds the first `[` and the last `]` (if either is missing,
@@ -349,5 +390,28 @@ mod tests {
         assert!(parse_rename_suggestions("broken").is_empty());
         assert!(parse_rename_suggestions("[{}]").is_empty());
         assert!(parse_rename_suggestions(r#"[{"from":1,"to":"x"}]"#).is_empty());
+    }
+
+    #[test]
+    fn chat_messages_carry_context_history_and_request() {
+        let names: Vec<String> = (0..250).map(|i| format!("f{i}.pdf")).collect();
+        let selected = vec!["f1.pdf".to_owned()];
+        let history = vec![
+            (true, "مرحبا".to_owned()),
+            (false, "أهلًا".to_owned()),
+        ];
+        let (system, user) = chat_messages("PDF", &names, &selected, &history, "لخص هذا");
+        assert!(system.contains("مستكشف ملفات"), "{system}");
+        assert!(user.contains("المجلد: PDF"), "{user}");
+        assert!(user.contains("f1.pdf"), "{user}");
+        assert!(user.contains("كل الأسماء الظاهرة (250)"), "{user}");
+        assert!(user.contains("(و 50 اسمًا آخر)"), "{user}");
+        assert!(user.contains("أنت: مرحبا"), "{user}");
+        assert!(user.contains("الذكاء: أهلًا"), "{user}");
+        assert!(user.ends_with("طلب المستخدم الآن:\nلخص هذا"), "{user}");
+        // No selection and no history stay plain.
+        let (_, user) = chat_messages("PDF", &[], &[], &[], "سؤال");
+        assert!(user.contains("لا يوجد تحديد"), "{user}");
+        assert!(!user.contains("المحادثة السابقة"), "{user}");
     }
 }

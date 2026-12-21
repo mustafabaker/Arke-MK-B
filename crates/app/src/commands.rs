@@ -202,6 +202,13 @@ pub(crate) static COMMANDS: &[Command] = &[
         ["ctrl-alt-c"],
         crate::workspace::CopyShareLink
     ),
+    // MK-B: toggle the AI chat side panel (Ctrl+Alt+A).
+    command!(
+        "ai_chat_panel",
+        WORKSPACE,
+        ["ctrl-alt-a"],
+        crate::workspace::AiChatPanel
+    ),
     // MK-B: copy the shown file names (selection, or all) as plain lines.
     command!(
         "copy_file_names",

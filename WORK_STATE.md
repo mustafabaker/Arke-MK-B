@@ -179,3 +179,4 @@ git push mkb main
 - 0.19.1: إصلاح عرض حقول بطاقة MK-B AI (row_control مزدوج كان يقتل flex_1) + %{url} بدل {url}.
 - قاعدة: لا حذف لأي إصدار منشور؛ الكل يبقى متتابعًا في Releases.
 - 0.20.0: ai.rs normalize base (strip /models|/chat/completions) + needs_session_header_for + parse_model_ids؛ mkb_actions fetch_ai_models + ai_test_detailed (خطوات مسماة)؛ api Action::AiModels + post_ai_models؛ بطاقة about: persist قبل الاختبار/الجلب + قائمة نماذج + صف ملفات JSON.
+- 0.21.0: effective_base_url يطوي اللواحق بتكرار؛ لوحة ai_chat (Workspace fields + ai_chat.rs + Action::AiChatReply + Explorer::ai_chat_context/header + chat_messages).
