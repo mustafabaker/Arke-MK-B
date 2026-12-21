@@ -13,7 +13,7 @@ const MAX_PARSED_RENAMES: usize = 50;
 const SUMMARY_SYSTEM: &str = "أنت مساعد ذكي يعمل بالعربية. اكتب ملخصاً قصيراً من 3 إلى 6 جمل يشرح ما يبدو أن هذا المجلد يحتويه، ثم اقترح خطوات تالية مناسبة. لاحظ أنك استلمت أسماء الملفات فقط دون محتواها، فلا تدّع معرفة محتوى ملف بعينه.";
 const TAGS_SYSTEM: &str = "أنت مساعد ذكي يعمل بالعربية. اقرأ أسماء الملفات واقترح وسوماً قصيرة بالعربية أو الإنجليزية بدون رمز #. أجب بصيغة JSON فقط إن أمكن: مصفوفة من سلاسل نصية لا تتجاوز 8 وسوماً، دون أي نص آخر.";
 const RENAMES_SYSTEM: &str = "أنت مساعد ذكي يعمل بالعربية. اقرأ أسماء الملفات واقترح أسماءً أنظف لها. أجب بصيغة JSON فقط إن أمكن: مصفوفة كائنات لكل كائن حقلان \"from\" و \"to\". ضع في \"from\" الاسم الأصلي كما هو، وفي \"to\" الاسم المقترح مع الاحتفاظ بالامتداد الأصلي. لا تخترع ملفات لم تُرسل، ولا تقترح أكثر من اسم لكل ملف.";
-const CHAT_SYSTEM: &str = "أنت مساعد ذكي يعمل بالعربية داخل مستكشف ملفات. أجب بالعربية باختصار ومباشرة. عندك أسماء الملفات فقط دون محتواها، فلا تدّع معرفة محتوى ملف بعينه. إن طلب المستخدم أفعالًا على ملفات (إعادة تسمية أو وسوم أو نقل) فاقترح الخطوات والأسماء المقترحة فقط، ولا تدّع أنك نفّذت شيئًا على القرص.";
+const CHAT_SYSTEM: &str = "أنت مساعد ذكي يعمل بالعربية داخل مستكشف ملفات. أجب بالعربية باختصار ومباشرة. عندك أسماء الملفات فقط دون محتواها، فلا تدّع معرفة محتوى ملف بعينه. إن طلب المستخدم أفعالًا على ملفات (نقل أو إعادة تسمية أو إنشاء مجلد) فاشرح الخطة بالعربية ثم أضف في نهاية الرد كتلة JSON واحدة بصيغة ```json {\"actions\":[{\"op\":\"move\",\"from\":\"اسم الملف\",\"to\":\"مجلد/الاسم\"}]} ``` بمسارات نسبية إلى المجلد الحالي فقط (مجلدات فرعية مسموحة، ولا .. ولا مسارات مطلقة). العمليات المدعومة: move وrename بالحقول from وto، وmkdir بالحقل path. لا تدّع أنك نفّذت شيئًا على القرص.";
 
 /// (system, user) messages for "summarise this folder". `names` are file names; only the first
 /// `max_names` (clamped to `1..=200`) are listed, one per line, then a line "(و N ملفاً آخر)" when
@@ -111,6 +111,139 @@ pub fn chat_messages(
     user.push_str("طلب المستخدم الآن:\n");
     user.push_str(user_text.trim());
     (CHAT_SYSTEM.to_owned(), user)
+}
+
+/// One file action parsed from a chat reply's plan block. Paths are relative to the folder the
+/// chat was opened on; the app applies them only after the user approves each one.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum AiAction {
+    /// Move `from` to `to` (cross-volume copies then removes, like a rule move).
+    Move {
+        /// Source name, relative to the folder.
+        from: String,
+        /// Destination path, relative to the folder.
+        to: String,
+    },
+    /// Rename `from` to `to` inside its folder.
+    Rename {
+        /// Current name, relative to the folder.
+        from: String,
+        /// New name, relative to the folder.
+        to: String,
+    },
+    /// Create the folder `path` (and parents) inside the current folder.
+    Mkdir {
+        /// Folder path, relative to the folder.
+        path: String,
+    },
+}
+
+impl AiAction {
+    /// One-line Arabic description for the plan list in the chat panel.
+    pub fn describe(&self) -> String {
+        match self {
+            AiAction::Move { from, to } => format!("نقل: {from} ← {to}"),
+            AiAction::Rename { from, to } => format!("إعادة تسمية: {from} ← {to}"),
+            AiAction::Mkdir { path } => format!("إنشاء مجلد: {path}"),
+        }
+    }
+}
+
+/// Parses the plan block of a chat reply: the first fenced ```json block holding
+/// `{"actions":[...]}`, else the outermost `{...}` in the text. Only folder-relative paths
+/// survive (no absolute paths, no `..`); at most 20 actions. Invalid input -> empty (no panic).
+pub fn parse_action_plan(text: &str) -> Vec<AiAction> {
+    let Some(block) = plan_block(text) else {
+        return Vec::new();
+    };
+    let Ok(value) = serde_json::from_str::<Value>(&block) else {
+        return Vec::new();
+    };
+    let Some(list) = value.pointer("/actions").and_then(Value::as_array) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for item in list.iter().take(20) {
+        let field = |name: &str| {
+            item.pointer(&format!("/{name}"))
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|v| valid_rel_path(v))
+                .map(ToOwned::to_owned)
+        };
+        let op = item.pointer("/op").and_then(Value::as_str).unwrap_or("");
+        let action = match op {
+            "move" => match (field("from"), field("to").or_else(|| field("dest"))) {
+                (Some(from), Some(to)) => Some(AiAction::Move { from, to }),
+                _ => None,
+            },
+            "rename" => match (field("from"), field("to").or_else(|| field("name"))) {
+                (Some(from), Some(to)) => Some(AiAction::Rename { from, to }),
+                _ => None,
+            },
+            "mkdir" => field("path").map(|path| AiAction::Mkdir { path }),
+            _ => None,
+        };
+        if let Some(action) = action {
+            out.push(action);
+        }
+    }
+    out
+}
+
+/// `text` with its plan block removed (for showing the sentence part of a reply); the original
+/// trimmed text when there is no fenced plan or removing it would leave nothing.
+pub fn strip_action_block(text: &str) -> String {
+    if let Some(at) = text.find("```") {
+        if let Some(end) = text[at + 3..].find("```") {
+            let fence_end = at + 3 + end + 3;
+            let kept = format!("{}{}", &text[..at], &text[fence_end..]);
+            let kept = kept.trim();
+            if !kept.is_empty() {
+                return kept.to_owned();
+            }
+        }
+    }
+    text.trim().to_owned()
+}
+
+/// The plan block's JSON text: a fenced block first, else the outermost `{...}` span.
+fn plan_block(text: &str) -> Option<String> {
+    if let Some(at) = text.find("```") {
+        if let Some(end) = text[at + 3..].find("```") {
+            let inner = &text[at + 3..at + 3 + end];
+            // Drop a fence language tag ("json") and anything before the first '{'.
+            let start = inner.find('{')?;
+            let stop = inner.rfind('}')?;
+            if start <= stop {
+                return Some(inner[start..=stop].to_owned());
+            }
+            return None;
+        }
+    }
+    let start = text.find('{')?;
+    let end = text.rfind('}')?;
+    (start < end).then(|| text[start..=end].to_owned())
+}
+
+/// Whether `path` stays inside the folder it is relative to: non-empty, relative, no drive or
+/// UNC prefix, and no `..` component.
+fn valid_rel_path(path: &str) -> bool {
+    use std::path::{Component, Path};
+    if path.trim().is_empty() {
+        return false;
+    }
+    let bytes = path.as_bytes();
+    if bytes.len() >= 2 && bytes[1] == b':' && bytes[0].is_ascii_alphabetic() {
+        return false; // drive-absolute like C:...
+    }
+    if path.starts_with("\\") {
+        return false; // UNC
+    }
+    let parsed = Path::new(path);
+    !parsed.is_absolute()
+        && parsed.components().all(|c| !matches!(c, Component::ParentDir))
+        && parsed.components().next().is_some()
 }
 
 /// Parses the model's tag reply: finds the first `[` and the last `]` (if either is missing,
@@ -413,5 +546,44 @@ mod tests {
         let (_, user) = chat_messages("PDF", &[], &[], &[], "سؤال");
         assert!(user.contains("لا يوجد تحديد"), "{user}");
         assert!(!user.contains("المحادثة السابقة"), "{user}");
+    }
+
+    #[test]
+    fn action_plan_parses_fenced_and_bare_blocks() {
+        let fenced = "سأنقل الملفات:\n```json\n{\"actions\":[{\"op\":\"move\",\"from\":\"a.pdf\",\"to\":\"sub/a.pdf\"},{\"op\":\"mkdir\",\"path\":\"جديد\"}]}\n```";
+        assert_eq!(
+            parse_action_plan(fenced),
+            [
+                AiAction::Move { from: "a.pdf".into(), to: "sub/a.pdf".into() },
+                AiAction::Mkdir { path: "جديد".into() },
+            ]
+        );
+        let bare = r#"{"actions":[{"op":"rename","from":"x.txt","to":"y.txt"}]}"#;
+        assert_eq!(
+            parse_action_plan(bare),
+            [AiAction::Rename { from: "x.txt".into(), to: "y.txt".into() }]
+        );
+        assert_eq!(strip_action_block(fenced), "سأنقل الملفات:");
+        assert_eq!(strip_action_block("نص عادي"), "نص عادي");
+    }
+
+    #[test]
+    fn action_plan_rejects_escapes_and_junk() {
+        for bad in [
+            r#"{"actions":[{"op":"move","from":"../secret.txt","to":"x.txt"}]}"#,
+            r#"{"actions":[{"op":"move","from":"C:\a.txt","to":"x.txt"}]}"#,
+            r#"{"actions":[{"op":"delete","path":"x"}]}"#,
+            r#"{"actions":[{"op":"mkdir","path":"/abs/path"}]}"#,
+            r#"{"actions":[{"op":"move","from":"a.txt"}]}"#,
+            "no plan here",
+            "{broken json",
+        ] {
+            assert!(parse_action_plan(bad).is_empty(), "{bad}");
+        }
+        assert!(valid_rel_path(r"sub\a.pdf"));
+        assert!(valid_rel_path("a.pdf"));
+        assert!(!valid_rel_path(""));
+        assert!(!valid_rel_path("../x"));
+        assert!(!valid_rel_path(r"\\server\share"));
     }
 }

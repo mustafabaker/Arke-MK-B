@@ -164,6 +164,23 @@ impl AiConfig {
     }
 }
 
+/// Builds a non-streaming request whose user message is `content` (a string, or OpenAI-style
+/// parts: `{"type":"text",...}` / `{"type":"image_url",...}` for attachments).
+pub fn chat_request_parts(
+    model: &str,
+    system: &str,
+    content: serde_json::Value,
+) -> serde_json::Value {
+    serde_json::json!({
+        "model": model,
+        "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": content},
+        ],
+        "stream": false,
+    })
+}
+
 /// Builds a non-streaming OpenAI-compatible chat-completions request body.
 pub fn chat_request(model: &str, system: &str, user: &str) -> serde_json::Value {
     serde_json::json!({
@@ -549,4 +566,44 @@ mod tests {
         assert!(parse_model_ids(&serde_json::json!({})).is_empty());
         assert!(parse_model_ids(&serde_json::json!({"data": []})).is_empty());
     }
+
+    #[test]
+    fn parts_request_carries_attachments_verbatim() {
+        let content = serde_json::json!([
+            {"type": "text", "text": "ما هذا؟"},
+            {"type": "image_url", "image_url": {"url": "data:image/png;base64,AA=="}},
+        ]);
+        let request = chat_request_parts("m1", "sys", content);
+        assert_eq!(request["model"], "m1");
+        assert_eq!(request["messages"][0]["role"], "system");
+        assert_eq!(request["messages"][1]["content"][1]["type"], "image_url");
+        assert!(request["stream"].as_bool() == Some(false));
+    }
+
+    #[test]
+    fn base64_matches_the_standard_vectors() {
+        assert_eq!(base64_encode(b""), "");
+        assert_eq!(base64_encode(b"f"), "Zg==");
+        assert_eq!(base64_encode(b"fo"), "Zm8=");
+        assert_eq!(base64_encode(b"foo"), "Zm9v");
+        assert_eq!(base64_encode(b"foobar"), "Zm9vYmFy");
+        assert_eq!(base64_encode(&[0xff, 0xee]), "/+4=");
+    }
+}
+
+/// Standard-alphabet base64 with padding (for `data:` image attachments).
+pub fn base64_encode(data: &[u8]) -> String {
+    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(data.len().div_ceil(3) * 4);
+    for chunk in data.chunks(3) {
+        let b0 = u32::from(chunk[0]);
+        let b1 = u32::from(*chunk.get(1).unwrap_or(&0));
+        let b2 = u32::from(*chunk.get(2).unwrap_or(&0));
+        let n = (b0 << 16) | (b1 << 8) | b2;
+        out.push(ALPHABET[(n >> 18) as usize & 63] as char);
+        out.push(ALPHABET[(n >> 12) as usize & 63] as char);
+        out.push(if chunk.len() > 1 { ALPHABET[(n >> 6) as usize & 63] as char } else { '=' });
+        out.push(if chunk.len() > 2 { ALPHABET[n as usize & 63] as char } else { '=' });
+    }
+    out
 }

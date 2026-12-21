@@ -79,6 +79,7 @@ impl UreqTransport {
                 https_only: false,
                 follow_redirects: false,
                 connect: Duration::from_secs(10),
+                recv: Duration::from_secs(30),
             },
         )
         .map_err(|e| RemoteError::Server(error_text(&e)))?;

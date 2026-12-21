@@ -490,6 +490,17 @@ pub(crate) enum Action {
         failed: bool,
         text: String,
     },
+    /// MK-B: outcome of one approved chat plan entry (posted by a worker thread).
+    AiPlanResult {
+        /// Index of the assistant message in the panel transcript.
+        message: usize,
+        /// Index of the entry inside that message's plan.
+        entry: usize,
+        /// Whether the action ran.
+        ok: bool,
+        /// Arabic result note (success or the refusal reason).
+        note: String,
+    },
 }
 
 /// What a path is, as far as could be told in time.

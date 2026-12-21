@@ -37,6 +37,16 @@ pub(crate) fn post_ai_chat_reply(failed: bool, text: String) -> bool {
     post_ui(api::Action::AiChatReply { failed, text })
 }
 
+/// Queues one approved plan entry's outcome for the chat panel.
+pub(crate) fn post_ai_plan_result(message: usize, entry: usize, ok: bool, note: String) -> bool {
+    post_ui(api::Action::AiPlanResult {
+        message,
+        entry,
+        ok,
+        note,
+    })
+}
+
 /// The integration API (`api.rs`): requests sent to any window as `WM_COPYDATA` are answered in its
 /// window procedure, and those from `arke.exe --api` on the resident pipe thread; both queue their
 /// `open` and `run` here, for the UI thread. Returns the queue for the pipe.
@@ -78,6 +88,20 @@ fn api_window(cx: &App, target: api::Target) -> Option<gpui::WindowHandle<Worksp
 fn apply_api(cx: &mut App, services: &Services, action: api::Action) {
     match action {
         api::Action::FreshRedraw => crate::fresh_redraw::run(cx),
+        api::Action::AiPlanResult {
+            message,
+            entry,
+            ok,
+            note,
+        } => {
+            let Some(host) = last_window(cx) else {
+                log::info!("MK-B AI plan result ({ok}): {note}");
+                return;
+            };
+            let _ = host.update(cx, |workspace, _window, cx| {
+                workspace.mark_ai_plan_result(message, entry, ok, note.clone(), cx);
+            });
+        }
         api::Action::AiChatReply { failed, text } => {
             let Some(host) = last_window(cx) else {
                 log::info!("MK-B AI chat reply ({failed}): {text}");

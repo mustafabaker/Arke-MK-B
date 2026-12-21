@@ -534,6 +534,18 @@ pub(crate) fn ai_test_detailed() -> Result<String, String> {
 /// endpoint and model; `ai_key.txt` next to it for the API key) and returns the assistant's text
 /// or an Arabic error. Blocking: call from a worker thread.
 pub(crate) fn ai_chat(system: &str, user: &str) -> Result<String, String> {
+    ai_chat_parts(
+        system,
+        serde_json::json!([{"type": "text", "text": user}]),
+    )
+}
+
+/// [`ai_chat`] with a full content array (text and image parts from attachments).
+/// Blocking: call from a worker thread.
+pub(crate) fn ai_chat_parts(
+    system: &str,
+    content: serde_json::Value,
+) -> Result<String, String> {
     let cfg = arke_mkb::ai::AiConfig::load();
     if !cfg.is_ready() {
         return Err(
@@ -554,7 +566,7 @@ pub(crate) fn ai_chat(system: &str, user: &str) -> Result<String, String> {
                 .to_owned(),
         );
     }
-    let body = arke_mkb::ai::chat_request(&cfg.model, system, user).to_string();
+    let body = arke_mkb::ai::chat_request_parts(&cfg.model, system, content).to_string();
     let session_id = arke_mkb::ai::claimed_session_id();
     let headers = arke_mkb::ai::request_headers_for(cfg.provider, &cfg.chat_endpoint(), &key, Some(&session_id));
     let (status, text) = http_post_json(&cfg.chat_endpoint(), &headers, &body)?;
@@ -584,8 +596,316 @@ fn http_post_json(
         .map(|(name, value)| format!("{name}: {value}"))
         .collect();
     let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
-    crate::platform::http::post_text(url, &lines, body, 2 * 1024 * 1024)
-        .map_err(|err| err.to_string())
+    // One retry on a timeout: a model thinking past the first timeout must not lose the answer.
+    for attempt in 0..2 {
+        match crate::platform::http::post_text(url, &lines, body, 2 * 1024 * 1024) {
+            Ok(done) => return Ok(done),
+            Err(err) => {
+                let text = err.to_string();
+                if is_timeout_text(&text) && attempt == 0 {
+                    std::thread::sleep(Duration::from_millis(800));
+                    continue;
+                }
+                return Err(if is_timeout_text(&text) {
+                    "انتهت مهلة انتظار رد النموذج (12002) — الشبكة بطيئة أو النموذج مشغول، أعد المحاولة"
+                        .to_owned()
+                } else {
+                    text
+                });
+            }
+        }
+    }
+    unreachable!("the loop returns on the first or second attempt")
+}
+
+/// Whether an HTTP error text is a timeout (WinHTTP 12002 words it "timed out (12002)").
+fn is_timeout_text(text: &str) -> bool {
+    let lower = text.to_ascii_lowercase();
+    lower.contains("12002") || lower.contains("timed out") || lower.contains("timeout")
+}
+
+/// Largest attachment read whole (images go as base64; bigger ones are noted, not sent).
+const MAX_ATTACH_BYTES: u64 = 8 * 1024 * 1024;
+/// Characters of extracted text sent per attachment.
+const MAX_ATTACH_CHARS: usize = 12_000;
+
+/// Builds the content parts for a chat send: the user's text first, then one part per
+/// attachment (image as `image_url`, documents and text files as extracted text, anything
+/// else as a name-and-size note). Blocking IO: call from a worker thread.
+pub(crate) fn prepare_chat_parts(
+    user_text: &str,
+    attachments: &[std::path::PathBuf],
+) -> Vec<serde_json::Value> {
+    let mut parts = vec![serde_json::json!({"type": "text", "text": user_text})];
+    for path in attachments {
+        let name = path
+            .file_name()
+            .map_or_else(|| path.to_string_lossy().into_owned(), |n| n.to_string_lossy().into_owned());
+        let ext = path
+            .extension()
+            .map(|e| e.to_string_lossy().to_ascii_lowercase())
+            .unwrap_or_default();
+        let note = |text: String| serde_json::json!({"type": "text", "text": text});
+        match ext.as_str() {
+            "png" | "jpg" | "jpeg" | "gif" | "webp" => {
+                let mime = match ext.as_str() {
+                    "jpg" | "jpeg" => "image/jpeg",
+                    "gif" => "image/gif",
+                    "webp" => "image/webp",
+                    _ => "image/png",
+                };
+                match std::fs::read(path) {
+                    Ok(bytes) if (bytes.len() as u64) <= MAX_ATTACH_BYTES => {
+                        parts.push(serde_json::json!({
+                            "type": "image_url",
+                            "image_url": {"url": format!("data:{mime};base64,{}", arke_mkb::ai::base64_encode(&bytes))},
+                        }));
+                    }
+                    Ok(_) => parts.push(note(format!("--- مرفق صورة: {name} (كبيرة جدًا، لم تُرسل) ---"))),
+                    Err(_) => parts.push(note(format!("--- مرفق: {name} (تعذّرت قراءته) ---"))),
+                }
+            }
+            "pdf" => {
+                let text = extract_pdf_text(path);
+                parts.push(note(if text.trim().is_empty() {
+                    format!("--- مرفق PDF: {name} (لم يُستخرج منه نص) ---")
+                } else {
+                    format!("--- ملف PDF: {name} ---\n{}", truncate_chars(&text, MAX_ATTACH_CHARS))
+                }));
+            }
+            "docx" => {
+                let text = extract_docx_text(path);
+                parts.push(note(if text.trim().is_empty() {
+                    format!("--- مرفق Word: {name} (لم يُستخرج منه نص) ---")
+                } else {
+                    format!("--- ملف Word: {name} ---\n{}", truncate_chars(&text, MAX_ATTACH_CHARS))
+                }));
+            }
+            "xlsx" => {
+                let text = extract_xlsx_text(path);
+                parts.push(note(if text.trim().is_empty() {
+                    format!("--- مرفق Excel: {name} (لم يُستخرج منه نص) ---")
+                } else {
+                    format!("--- ملف Excel: {name} ---\n{}", truncate_chars(&text, MAX_ATTACH_CHARS))
+                }));
+            }
+            "pptx" => {
+                let text = extract_pptx_text(path);
+                parts.push(note(if text.trim().is_empty() {
+                    format!("--- مرفق PowerPoint: {name} (لم يُستخرج منه نص) ---")
+                } else {
+                    format!("--- ملف PowerPoint: {name} ---\n{}", truncate_chars(&text, MAX_ATTACH_CHARS))
+                }));
+            }
+            _ => {
+                // Text-like files (and anything that decodes as text without NULs).
+                match std::fs::read(path) {
+                    Ok(bytes) if (bytes.len() as u64) <= MAX_ATTACH_BYTES && !bytes[..bytes.len().min(4096)].contains(&0) => {
+                        let text = String::from_utf8_lossy(&bytes).into_owned();
+                        parts.push(note(format!(
+                            "--- ملف: {name} ---\n{}",
+                            truncate_chars(&text, MAX_ATTACH_CHARS)
+                        )));
+                    }
+                    Ok(bytes) => parts.push(note(format!(
+                        "--- مرفق: {name} ({} بايت، لم يُقرأ محتواه) ---",
+                        bytes.len()
+                    ))),
+                    Err(_) => parts.push(note(format!("--- مرفق: {name} (تعذّرت قراءته) ---"))),
+                }
+            }
+        }
+    }
+    parts
+}
+
+fn truncate_chars(text: &str, max: usize) -> String {
+    text.chars().take(max).collect()
+}
+
+/// PDF text lines via the same extractor the search uses, capped at the attachment limit.
+fn extract_pdf_text(path: &Path) -> String {
+    let Ok(file) = std::fs::File::open(path) else {
+        return String::new();
+    };
+    let mut out = String::new();
+    let _ = arke_core::pdf_text::search_text(file, &mut || false, &mut |line: &str| {
+        out.push_str(line);
+        out.push('\n');
+        (out.chars().count() > MAX_ATTACH_CHARS).then_some(())
+    });
+    out
+}
+
+/// Word text: paragraph, heading, list and table blocks joined in order.
+fn extract_docx_text(path: &Path) -> String {
+    let Ok(file) = std::fs::File::open(path) else {
+        return String::new();
+    };
+    let Ok(doc) = arke_core::office::read_document(file) else {
+        return String::new();
+    };
+    let mut out = String::new();
+    for block in &doc.blocks {
+        match block {
+            arke_core::office::Block::Heading { level, spans } => {
+                out.push_str(&"#".repeat(usize::from(*level)));
+                out.push(' ');
+                out.push_str(&spans_text(spans));
+                out.push('\n');
+            }
+            arke_core::office::Block::Paragraph(spans) => {
+                out.push_str(&spans_text(spans));
+                out.push('\n');
+            }
+            arke_core::office::Block::ListItem { spans, .. } => {
+                out.push_str(spans_text(spans).trim());
+                out.push('\n');
+            }
+            arke_core::office::Block::Table(rows) => {
+                for row in rows {
+                    out.push_str(&row.join(" | "));
+                    out.push('\n');
+                }
+            }
+            arke_core::office::Block::PageBreak | arke_core::office::Block::Image => {}
+        }
+        if out.chars().count() > MAX_ATTACH_CHARS {
+            break;
+        }
+    }
+    out
+}
+
+fn spans_text(spans: &[arke_core::office::Span]) -> String {
+    spans.iter().map(|s| s.text.as_str()).collect()
+}
+
+/// First sheet of a workbook as tab-separated rows (capped), prefixed by its sheet name.
+fn extract_xlsx_text(path: &Path) -> String {
+    let Ok(file) = std::fs::File::open(path) else {
+        return String::new();
+    };
+    let Ok(book) = arke_core::office::read_workbook(file, 0) else {
+        return String::new();
+    };
+    let mut out = String::new();
+    if let Some(name) = book.names.get(book.index) {
+        out.push_str(&format!("الورقة: {name}\n"));
+    }
+    for row in book.sheet.rows.iter().take(60) {
+        let cells: Vec<String> = row
+            .iter()
+            .take(12)
+            .map(|c| c.text.replace(['\t', '\n', '\r'], " "))
+            .collect();
+        out.push_str(&cells.join("\t"));
+        out.push('\n');
+        if out.chars().count() > MAX_ATTACH_CHARS {
+            break;
+        }
+    }
+    out
+}
+
+/// Presentation text: slide titles and lines in show order.
+fn extract_pptx_text(path: &Path) -> String {
+    let Ok(file) = std::fs::File::open(path) else {
+        return String::new();
+    };
+    let Ok(deck) = arke_core::office::read_presentation(file) else {
+        return String::new();
+    };
+    let mut out = String::new();
+    for (ix, slide) in deck.slides.iter().enumerate() {
+        out.push_str(&format!("شريحة {}: {}\n", ix + 1, slide.title));
+        for (_, line) in &slide.lines {
+            out.push_str(line.trim());
+            out.push('\n');
+        }
+        if out.chars().count() > MAX_ATTACH_CHARS {
+            break;
+        }
+    }
+    out
+}
+
+/// Executes one approved chat action inside `folder` (relative paths are confined there).
+/// Blocking IO: call from a worker thread.
+pub(crate) fn execute_ai_action(
+    folder: &Path,
+    action: &arke_mkb::ai_prompts::AiAction,
+) -> Result<String, String> {
+    use arke_mkb::ai_prompts::AiAction;
+    match action {
+        AiAction::Mkdir { path } => {
+            let dest = confined_join(folder, path)?;
+            std::fs::create_dir_all(&dest)
+                .map_err(|err| format!("تعذّر إنشاء المجلد {path}: {err}"))?;
+            Ok(format!("أُنشئ المجلد {path}"))
+        }
+        AiAction::Move { from, to } | AiAction::Rename { from, to } => {
+            let source = confined_join(folder, from)?;
+            let dest = confined_join(folder, to)?;
+            if !source.exists() {
+                return Err(format!("ملف المصدر غير موجود: {from}"));
+            }
+            if dest.exists() {
+                return Err(format!("الهدف موجود مسبقًا: {to}"));
+            }
+            if let Some(parent) = dest.parent() {
+                std::fs::create_dir_all(parent)
+                    .map_err(|err| format!("تعذّر إنشاء مجلد الوجهة: {err}"))?;
+            }
+            if std::fs::rename(&source, &dest).is_ok() {
+                return Ok(format!("نُقل: {from} ← {to}"));
+            }
+            // Another volume: copy then remove; a failed copy leaves neither behind.
+            match (std::fs::copy(&source, &dest), std::fs::remove_file(&source)) {
+                (Ok(_), Ok(())) => Ok(format!("نُقل: {from} ← {to}")),
+                _ => {
+                    let _ = std::fs::remove_file(&dest);
+                    Err("تعذّر النقل (الملف مقفل أو القرص ممتلئ؟)".to_owned())
+                }
+            }
+        }
+    }
+}
+
+/// Joins a model-suggested relative path onto `folder`, refusing anything that leaves it:
+/// `..` components are rejected outright, and the deepest existing ancestor must canonicalize
+/// inside the canonical folder.
+fn confined_join(folder: &Path, rel: &str) -> Result<PathBuf, String> {
+    use std::path::Component;
+    let rel_path = std::path::Path::new(rel);
+    if rel_path.is_absolute()
+        || rel_path
+            .components()
+            .any(|c| matches!(c, Component::ParentDir | Component::RootDir | Component::Prefix(_)))
+    {
+        return Err(format!("مسار خارج المجلد مرفوض: {rel}"));
+    }
+    let joined = folder.join(rel_path);
+    let base = folder
+        .canonicalize()
+        .map_err(|err| format!("تعذّر قراءة المجلد الحالي: {err}"))?;
+    let mut ancestor = joined.parent().unwrap_or(&joined).to_path_buf();
+    loop {
+        match ancestor.canonicalize() {
+            Ok(real) => {
+                if !real.starts_with(&base) {
+                    return Err(format!("مسار خارج المجلد مرفوض: {rel}"));
+                }
+                break;
+            }
+            Err(_) => {
+                if !ancestor.pop() {
+                    return Err(format!("مسار خارج المجلد مرفوض: {rel}"));
+                }
+            }
+        }
+    }
+    Ok(joined)
 }
 
 // ── Open in OpenCode ────────────────────────────────────────────────────────────────────────────

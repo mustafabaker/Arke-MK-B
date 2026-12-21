@@ -299,6 +299,11 @@ impl Explorer {
         });
     }
 
+    /// The selected items' paths (what the chat panel attaches on "attach selected").
+    pub(crate) fn selected_paths(&self) -> Vec<std::path::PathBuf> {
+        self.menu_targets().into_iter().map(|(path, _)| path).collect()
+    }
+
     /// What the AI chat panel sends as context: the folder's display name, the shown names
     /// (capped at 200) and the selected names (capped at 100), in shown order.
     pub(crate) fn ai_chat_context(&self) -> (String, Vec<String>, Vec<String>) {

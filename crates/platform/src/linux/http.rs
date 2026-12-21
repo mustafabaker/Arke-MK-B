@@ -25,6 +25,9 @@ pub struct Options {
     pub follow_redirects: bool,
     /// How long connecting may take.
     pub connect: Duration,
+    /// How long to wait for the response (headers) — 30 s normally; chat completions get
+    /// minutes, since a model can think before its first byte.
+    pub recv: Duration,
 }
 
 /// `proxy` (`host:port`, or a URL) as the URL ureq's proxy parser wants: a bare `host:port` is an
@@ -69,7 +72,7 @@ pub fn agent(
         .timeout_resolve(Some(Duration::from_secs(10)))
         .timeout_connect(Some(options.connect))
         .timeout_send_request(Some(Duration::from_secs(30)))
-        .timeout_recv_response(Some(Duration::from_secs(30)))
+        .timeout_recv_response(Some(options.recv))
         // A download may take as long as it likes, but not stand still: as WinHTTP's 30 s per
         // receive and per send.
         .timeout_per_read(Some(Duration::from_secs(30)))
@@ -238,6 +241,7 @@ fn fetch(
             https_only: true,
             follow_redirects: true,
             connect: Duration::from_secs(15),
+            recv: Duration::from_secs(30),
         },
     )
     .map_err(|e| HttpError::System(error_text(&e)))?;
@@ -476,6 +480,7 @@ pub fn post_text(
             https_only: https,
             follow_redirects: false,
             connect: Duration::from_secs(15),
+            recv: Duration::from_secs(300),
         },
     )
     .map_err(|e| HttpError::System(error_text(&e)))?;

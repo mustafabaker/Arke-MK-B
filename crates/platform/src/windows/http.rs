@@ -250,7 +250,7 @@ pub fn post_text(
         )
         .into());
     }
-    let session = Session::open(agent, None, 15_000)?;
+    let session = Session::open_with_recv(agent, None, 15_000, 300_000)?;
     let exchange = session.exchange(&parts, "POST")?;
     let _ = exchange.no_redirects();
     for header in headers {

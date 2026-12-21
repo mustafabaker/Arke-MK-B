@@ -482,7 +482,8 @@ pub(crate) struct Workspace {
     pub(crate) palette: PaletteOverlay,
     /// MK-B: the AI chat side panel (`ai_chat.rs`): open state, transcript, input, scroll.
     ai_chat_open: bool,
-    ai_chat_messages: Vec<(bool, String)>,
+    ai_chat_messages: Vec<ai_chat::ChatMsg>,
+    ai_chat_attachments: Vec<PathBuf>,
     ai_chat_input: Entity<crate::text_input::TextInput>,
     ai_chat_scroll: gpui::ScrollHandle,
     ai_chat_busy: bool,
@@ -747,6 +748,7 @@ impl Workspace {
             palette: PaletteOverlay::default(),
             ai_chat_open: false,
             ai_chat_messages: Vec::new(),
+            ai_chat_attachments: Vec::new(),
             ai_chat_input,
             ai_chat_scroll: gpui::ScrollHandle::new(),
             ai_chat_busy: false,

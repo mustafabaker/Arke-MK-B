@@ -180,3 +180,4 @@ git push mkb main
 - قاعدة: لا حذف لأي إصدار منشور؛ الكل يبقى متتابعًا في Releases.
 - 0.20.0: ai.rs normalize base (strip /models|/chat/completions) + needs_session_header_for + parse_model_ids؛ mkb_actions fetch_ai_models + ai_test_detailed (خطوات مسماة)؛ api Action::AiModels + post_ai_models؛ بطاقة about: persist قبل الاختبار/الجلب + قائمة نماذج + صف ملفات JSON.
 - 0.21.0: effective_base_url يطوي اللواحق بتكرار؛ لوحة ai_chat (Workspace fields + ai_chat.rs + Action::AiChatReply + Explorer::ai_chat_context/header + chat_messages).
+- 0.22.0: مهلة دردشة 300s (open_with_recv + Options.recv) + retry/timeout عربي؛ ai_chat_parts + base64؛ prepare_chat_parts (صور/نص/PDF/Office)؛ خطط AiAction + parse/strip؛ تنفيذ execute_ai_action محصور بالمجلد؛ لوحة ai_chat بالنجمة والمرفقات والخطط.
