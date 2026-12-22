@@ -47,6 +47,15 @@ pub(crate) fn post_ai_plan_result(message: usize, entry: usize, ok: bool, note: 
     })
 }
 
+/// Queues one DocNano message or status line for the chat panel.
+pub(crate) fn post_docnano_reply(failed: bool, text: String, done: bool) -> bool {
+    post_ui(api::Action::DocNanoReply {
+        failed,
+        text,
+        done,
+    })
+}
+
 /// The integration API (`api.rs`): requests sent to any window as `WM_COPYDATA` are answered in its
 /// window procedure, and those from `arke.exe --api` on the resident pipe thread; both queue their
 /// `open` and `run` here, for the UI thread. Returns the queue for the pipe.
@@ -88,6 +97,19 @@ fn api_window(cx: &App, target: api::Target) -> Option<gpui::WindowHandle<Worksp
 fn apply_api(cx: &mut App, services: &Services, action: api::Action) {
     match action {
         api::Action::FreshRedraw => crate::fresh_redraw::run(cx),
+        api::Action::DocNanoReply {
+            failed,
+            text,
+            done,
+        } => {
+            let Some(host) = last_window(cx) else {
+                log::info!("MK-B DocNano reply ({failed}, done {done}): {text}");
+                return;
+            };
+            let _ = host.update(cx, |workspace, _window, cx| {
+                workspace.append_docnano_reply(failed, text.clone(), done, cx);
+            });
+        }
         api::Action::AiPlanResult {
             message,
             entry,

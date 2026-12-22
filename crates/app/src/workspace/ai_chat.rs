@@ -577,6 +577,32 @@ impl Workspace {
                             this.attach_selected(cx);
                         }),
                     ))
+                    .child(text_button(
+                        "ai-chat-docnano-analyze",
+                        if self.ai_docnano_running {
+                            "جارٍ التحليل…"
+                        } else {
+                            "تحليل مستند"
+                        },
+                        cx.listener(|this, _: &ClickEvent, _, cx| {
+                            this.analyze_with_docnano(cx);
+                        }),
+                    ))
+                    .when(crate::mkb_docnano::docnano_exe().is_none(), |d| {
+                        d.child(text_button(
+                            "ai-chat-docnano-install",
+                            if self.ai_docnano_installing {
+                                "جارٍ التثبيت…"
+                            } else if self.ai_docnano_confirm {
+                                "تأكيد التثبيت (~240MB)"
+                            } else {
+                                "تثبيت DocNano"
+                            },
+                            cx.listener(|this, _: &ClickEvent, _, cx| {
+                                this.docnano_install(cx);
+                            }),
+                        ))
+                    })
                     .child(div().flex_1())
                     .child(preset("لخص هذا المجلد", "لخص هذا المجلد"))
                     .child(preset("اقترح وسومًا للمحدد", "اقترح وسومًا للملفات المحددة"))
@@ -607,5 +633,122 @@ impl Workspace {
                     )),
             );
         Some(panel.into_any_element())
+    }
+}
+
+/// MK-B: DocNano actions (`mkb_docnano.rs`): analyze the selection, and install on request.
+impl Workspace {
+    /// A DocNano message or status line from a worker thread; `done` clears the indicators.
+    pub(crate) fn append_docnano_reply(
+        &mut self,
+        failed: bool,
+        text: String,
+        done: bool,
+        cx: &mut Context<Self>,
+    ) {
+        if done {
+            self.ai_docnano_running = false;
+            self.ai_docnano_installing = false;
+        }
+        let text = if failed {
+            format!("تعذّر DocNano: {text}")
+        } else {
+            text
+        };
+        self.ai_chat_messages.push(ChatMsg {
+            mine: false,
+            text,
+            plan: Vec::new(),
+            folder: None,
+        });
+        cx.notify();
+    }
+
+    /// The install button: the first press asks for one confirmation (it downloads hundreds of
+    /// MB), the second installs on a worker thread.
+    fn docnano_install(&mut self, cx: &mut Context<Self>) {
+        if self.ai_docnano_installing {
+            return;
+        }
+        if !self.ai_docnano_confirm {
+            self.ai_docnano_confirm = true;
+            cx.notify();
+            return;
+        }
+        self.ai_docnano_confirm = false;
+        self.ai_docnano_installing = true;
+        self.append_docnano_reply(
+            false,
+            "بدأ تثبيت DocNano: uv إن لزم، ثم بيئة Python 3.12، ثم الحزم من commit مثبت، ثم ينزل نموذج OCR عند أول تحليل. قد يستغرق دقائق حسب الشبكة.".to_owned(),
+            false,
+            cx,
+        );
+        std::thread::spawn(move || {
+            let (failed, text) = match crate::mkb_docnano::install() {
+                Ok(note) => (false, note),
+                Err(err) => (true, err),
+            };
+            crate::api_host::post_docnano_reply(failed, text, true);
+        });
+    }
+
+    /// Analyzes the selected files (at most five) with DocNano on a worker thread.
+    fn analyze_with_docnano(&mut self, cx: &mut Context<Self>) {
+        if self.ai_docnano_running || self.ai_docnano_installing {
+            return;
+        }
+        if crate::mkb_docnano::docnano_exe().is_none() {
+            self.append_docnano_reply(
+                true,
+                "DocNano غير مثبت بعد: اضغط «تثبيت DocNano» ثم أعد المحاولة.".to_owned(),
+                true,
+                cx,
+            );
+            return;
+        }
+        let paths: Vec<PathBuf> = self
+            .active_view()
+            .read(cx)
+            .selected_paths()
+            .into_iter()
+            .take(5)
+            .collect();
+        if paths.is_empty() {
+            crate::api_host::post_notice(
+                true,
+                "حدد ملفًا أو مجلدًا في المجلد أولًا ليُحلَّل".to_owned(),
+            );
+            return;
+        }
+        self.ai_docnano_running = true;
+        self.append_docnano_reply(
+            false,
+            format!(
+                "جارٍ تحليل {} عنصرًا بـ DocNano… (أول تحليل ينزّل نموذج OCR مرة واحدة)",
+                paths.len()
+            ),
+            false,
+            cx,
+        );
+        std::thread::spawn(move || {
+            for path in paths {
+                let name = path
+                    .file_name()
+                    .map_or_else(|| path.to_string_lossy().into_owned(), |n| n.to_string_lossy().into_owned());
+                match crate::mkb_docnano::analyze(&path) {
+                    Ok(analyzed) => crate::api_host::post_docnano_reply(
+                        false,
+                        format!("**{name}**\n\n{}\n\n`{}`", analyzed.text, analyzed.command),
+                        false,
+                    ),
+                    Err(err) => crate::api_host::post_docnano_reply(
+                        true,
+                        format!("{name}: {err}"),
+                        false,
+                    ),
+                };
+            }
+            crate::api_host::post_docnano_reply(false, "انتهى تحليل DocNano.".to_owned(), true);
+        });
     }
 }

@@ -85,6 +85,7 @@ mod cloud_places;
 mod commands;
 mod crashlog;
 mod mkb_actions;
+mod mkb_docnano;
 #[cfg(feature = "demo-devices")]
 mod demo_phone;
 mod disk_turns;

@@ -501,6 +501,14 @@ pub(crate) enum Action {
         /// Arabic result note (success or the refusal reason).
         note: String,
     },
+    /// MK-B: one DocNano message or status line for the chat panel (posted by a worker thread).
+    DocNanoReply {
+        /// Show as a failed message instead of a result.
+        failed: bool,
+        text: String,
+        /// Whether the DocNano run (install or analysis) finished: clears the running indicator.
+        done: bool,
+    },
 }
 
 /// What a path is, as far as could be told in time.

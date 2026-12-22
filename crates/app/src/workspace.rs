@@ -488,6 +488,11 @@ pub(crate) struct Workspace {
     ai_chat_scroll: gpui::ScrollHandle,
     ai_chat_busy: bool,
     _ai_chat_sub: Subscription,
+    /// MK-B: DocNano state (`mkb_docnano.rs`): a run or install is in flight, and the install's
+    /// one-confirmation step is pending.
+    ai_docnano_running: bool,
+    ai_docnano_installing: bool,
+    ai_docnano_confirm: bool,
     /// MK-B: while the palette picks the folder for a new split side, the tab to split and the
     /// pane that asked (`palette_overlay::pick_folder_for_split`).
     pub(crate) split_from: Option<(usize, usize)>,
@@ -753,6 +758,9 @@ impl Workspace {
             ai_chat_scroll: gpui::ScrollHandle::new(),
             ai_chat_busy: false,
             _ai_chat_sub: ai_chat_sub,
+            ai_docnano_running: false,
+            ai_docnano_installing: false,
+            ai_docnano_confirm: false,
             split_from: None,
             dialogs: dialogs::Dialogs::default(),
             saved: saved::Saved::new(),
