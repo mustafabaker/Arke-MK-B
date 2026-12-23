@@ -187,3 +187,4 @@ git push mkb main
 - 0.23.3: valid_rel_path يرفض /abs و\abs على كل الأنظمة (كان /abs يمر على Windows فقط) + اختبار؛ دمج ملاحظات 0.23.2.
 - 0.24.0: لوحة DocNano مستقلة (docnano_panel.rs) + نسخ لكل بطاقة/رسالة؛ Office والنصوص محليًا عبر extract_document_text بلا LibreOffice؛ تنسيق أفصل لمحادثة الذكاء.
 - 0.24.1: PYTHONIOENCODING=utf-8 وPYTHONUTF8=1 لعملية docnano على ويندوز (charmap can't encode).
+- 0.24.2: docnano --summary + تحويل tables إلى Markdown في mkb_docnano (summary_text/table_cell).

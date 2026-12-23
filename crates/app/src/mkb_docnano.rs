@@ -330,6 +330,71 @@ pub(crate) struct Analyzed {
     pub(crate) text: String,
 }
 
+/// One table cell as Markdown: pipes escaped, newlines flattened.
+fn table_cell(value: &serde_json::Value) -> String {
+    let text = value
+        .as_str()
+        .map_or_else(|| value.to_string(), str::to_owned);
+    text.replace('|', "\\|")
+        .replace(['\n', '\r'], " ")
+        .trim()
+        .to_owned()
+}
+
+/// A `--summary` payload as Markdown: its text, then every recovered table as a real table.
+fn summary_text(payload: &serde_json::Value) -> String {
+    let mut out = String::new();
+    if let Some(text) = payload.get("text").and_then(|value| value.as_str()) {
+        out.push_str(text);
+    }
+    let Some(tables) = payload.get("tables").and_then(|value| value.as_array()) else {
+        return out;
+    };
+    for (index, table) in tables.iter().enumerate() {
+        let headers: Vec<String> = table
+            .get("headers")
+            .and_then(|value| value.as_array())
+            .map(|cells| cells.iter().map(table_cell).collect())
+            .unwrap_or_default();
+        let rows: Vec<Vec<String>> = table
+            .get("rows")
+            .and_then(|value| value.as_array())
+            .map(|rows| {
+                rows.iter()
+                    .map(|row| {
+                        row.as_array()
+                            .map(|cells| cells.iter().map(table_cell).collect())
+                            .unwrap_or_default()
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        if headers.is_empty() && rows.is_empty() {
+            continue;
+        }
+        let width = headers
+            .len()
+            .max(rows.iter().map(Vec::len).max().unwrap_or(0))
+            .max(1);
+        let page = table
+            .get("page")
+            .and_then(serde_json::Value::as_u64)
+            .map(|page| format!(" (صفحة {page})"))
+            .unwrap_or_default();
+        out.push_str(&format!("\n\n### جدول {}{page}\n\n", index + 1));
+        let mut header = headers;
+        header.resize(width, String::new());
+        out.push_str(&format!("| {} |\n", header.join(" | ")));
+        out.push_str(&format!("|{}|\n", vec![" --- "; width].join("|")));
+        for row in rows {
+            let mut row = row;
+            row.resize(width, String::new());
+            out.push_str(&format!("| {} |\n", row.join(" | ")));
+        }
+    }
+    out
+}
+
 /// Parses one file with DocNano (background thread). Blocking: the caller runs it off the UI
 /// thread. Output goes to files, not pipes, so a huge document cannot deadlock the wait.
 pub(crate) fn analyze(path: &Path) -> Result<Analyzed, String> {
@@ -347,8 +412,8 @@ pub(crate) fn analyze(path: &Path) -> Result<Analyzed, String> {
     let mut command = std::process::Command::new(&exe);
     command
         .arg(path)
-        .arg("-f")
-        .arg("markdown")
+        // The structured payload (text plus recovered tables); `-f json` alone prints raw text.
+        .arg("--summary")
         // A redirected stdout on Windows takes the ANSI code page (cp1252...), and OCR text
         // often holds Arabic or other characters it can't encode (charmap errors): force UTF-8.
         .env("PYTHONIOENCODING", "utf-8")
@@ -379,12 +444,26 @@ pub(crate) fn analyze(path: &Path) -> Result<Analyzed, String> {
             Err(err) => return Err(format!("تعذّر متابعة DocNano: {err}")),
         }
     };
-    let text = std::fs::read_to_string(&out_path).unwrap_or_default();
+    let raw = std::fs::read_to_string(&out_path).unwrap_or_default();
     let err = std::fs::read_to_string(&err_path).unwrap_or_default();
     if !status.success() {
-        let detail = if err.trim().is_empty() { text } else { err };
+        let detail = if err.trim().is_empty() { raw } else { err };
         return Err(format!("فشل DocNano: {}", tail(&detail)));
     }
+    // `--summary` is JSON: keep the text and append the recovered tables as real Markdown
+    // tables (the raw text often loses the cells' order). Not JSON: keep it as it came.
+    let text = match serde_json::from_str::<serde_json::Value>(&raw) {
+        Ok(serde_json::Value::Array(items)) => {
+            let joined: Vec<String> = items.iter().map(summary_text).collect();
+            let joined = joined.join("\n\n");
+            if joined.trim().is_empty() { raw } else { joined }
+        }
+        Ok(value) => {
+            let rendered = summary_text(&value);
+            if rendered.trim().is_empty() { raw } else { rendered }
+        }
+        Err(_) => raw,
+    };
     Ok(Analyzed {
         text: cap_text(&text),
     })
