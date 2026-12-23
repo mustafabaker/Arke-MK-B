@@ -349,6 +349,10 @@ pub(crate) fn analyze(path: &Path) -> Result<Analyzed, String> {
         .arg(path)
         .arg("-f")
         .arg("markdown")
+        // A redirected stdout on Windows takes the ANSI code page (cp1252...), and OCR text
+        // often holds Arabic or other characters it can't encode (charmap errors): force UTF-8.
+        .env("PYTHONIOENCODING", "utf-8")
+        .env("PYTHONUTF8", "1")
         .stdin(std::process::Stdio::null())
         .stdout(out_file)
         .stderr(err_file);
