@@ -96,28 +96,34 @@ impl Workspace {
             }
         };
         self.docnano_match = Some(next);
-        // The card holding match `next`.
+        // Where the match itself was drawn (the card's top only when that is unknown).
         let mut seen = 0;
-        let mut card = 0;
-        for (index, count) in counts.iter().enumerate() {
-            if next < seen + count {
-                card = index;
+        let mut target = None;
+        for (index, line) in self.docnano_lines.iter().enumerate() {
+            let ranges = match_ranges(&line.text, &self.docnano_query);
+            if next < seen + ranges.len() {
+                target = Some((
+                    index,
+                    ranges[next - seen].start,
+                    self.docnano_bounds.borrow().get(index).copied().flatten(),
+                ));
                 break;
             }
-            seen += count;
+            seen += ranges.len();
         }
-        if let Some(bounds) = self
-            .docnano_bounds
-            .borrow()
-            .get(card)
-            .copied()
-            .flatten()
+        let viewport = self.docnano_scroll.bounds();
+        if viewport.size.width > gpui::Pixels::ZERO
+            && let Some((piece, offset, card)) = target
         {
-            let viewport = self.docnano_scroll.bounds();
-            if viewport.size.width > gpui::Pixels::ZERO {
+            let top = self
+                .docnano_select
+                .spot_position(piece, offset)
+                .map(|position| position.y)
+                .or_else(|| card.map(|bounds| bounds.top()));
+            if let Some(top) = top {
                 let offset = self.docnano_scroll.offset();
                 let max = self.docnano_scroll.max_offset();
-                let y = (offset.y - (bounds.top() - viewport.top()))
+                let y = (offset.y - (top - viewport.top()) + theme::s_8())
                     .clamp(-max.y, gpui::Pixels::ZERO);
                 self.docnano_scroll
                     .set_offset(gpui::point(offset.x, y));
