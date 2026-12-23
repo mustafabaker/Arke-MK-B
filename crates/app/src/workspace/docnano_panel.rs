@@ -24,6 +24,13 @@ pub(super) struct DocLine {
 
 /// Every occurrence of `query` in `text`, case-insensitively when lowercasing keeps byte lengths
 /// (true for Arabic and ASCII); exact otherwise so the offsets stay valid.
+/// The red behind a search match: light for the others, stronger for the current one.
+fn match_color(alpha: f32) -> gpui::Hsla {
+    let mut color: gpui::Hsla = theme::danger().into();
+    color.a = alpha;
+    color
+}
+
 fn match_ranges(text: &str, query: &str) -> Vec<std::ops::Range<usize>> {
     let query = query.trim();
     if query.is_empty() {
@@ -76,11 +83,17 @@ impl Workspace {
             cx.notify();
             return;
         }
-        let current = self.docnano_match.unwrap_or(0).min(total - 1);
-        let next = if forward {
-            (current + 1) % total
-        } else {
-            (current + total - 1) % total
+        let next = match self.docnano_match {
+            None if forward => 0,
+            None => total - 1,
+            Some(current) => {
+                let current = current.min(total - 1);
+                if forward {
+                    (current + 1) % total
+                } else {
+                    (current + total - 1) % total
+                }
+            }
         };
         self.docnano_match = Some(next);
         // The card holding match `next`.
@@ -262,6 +275,15 @@ impl Workspace {
         });
     }
 
+    /// Empties the panel's results (they would otherwise pile up run after run).
+    fn clear_docnano_lines(&mut self, cx: &mut Context<Self>) {
+        self.docnano_lines.clear();
+        self.docnano_match = None;
+        self.docnano_select.clear();
+        self.docnano_bounds.borrow_mut().clear();
+        cx.notify();
+    }
+
     /// Copies the text selected by dragging in the panel (Ctrl+C equivalent lives in the
     /// button: the app's Ctrl+C copies files).
     fn copy_docnano_selection(&mut self, cx: &mut Context<Self>) {
@@ -361,9 +383,9 @@ impl Workspace {
                         range.clone(),
                         gpui::HighlightStyle {
                             background_color: Some(if hit {
-                                theme::text_selection().into()
+                                match_color(0.5)
                             } else {
-                                theme::signal_wash().into()
+                                match_color(0.16)
                             }),
                             ..gpui::HighlightStyle::default()
                         },
@@ -564,6 +586,13 @@ impl Workspace {
                     .py(theme::s_12())
                     .border_t_1()
                     .border_color(theme::line())
+                    .child(text_button(
+                        "docnano-clear",
+                        "مسح النتائج",
+                        cx.listener(|this, _: &ClickEvent, _, cx| {
+                            this.clear_docnano_lines(cx);
+                        }),
+                    ))
                     .child(text_button(
                         "docnano-copy-selection",
                         "نسخ المحدد",

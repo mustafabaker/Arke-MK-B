@@ -191,3 +191,4 @@ git push mkb main
 - 0.25.0: تحديد نص بالسحب في لوحة DocNano عبر TextSelect (أُعيد تصديره من explorer) + زر نسخ المحدد؛ النقر المزدوج/الثلاثي وShift.
 - 0.26.0: بحث في لوحة DocNano (TextInput + docnano_query) مع تظليل المطابقات (signal_wash) وعدّاد نتائج عبر match_ranges.
 - 0.27.0: التنقل بين نتائج البحث في لوحة DocNano: Enter=التالي، السابق/التالي، التطابق الحالي بلون أقوى، وتمرير البطاقة عبر canvas bounds + ScrollHandle.set_offset.
+- 0.28.0: تظليل البحث أحمر (match_color) مع الأقوى للحالي؛ أول Enter → أول تطابق؛ زر مسح النتائج في لوحة DocNano.
