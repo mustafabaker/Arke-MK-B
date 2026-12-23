@@ -324,12 +324,10 @@ pub(crate) fn install() -> Result<String, String> {
     ))
 }
 
-/// What an analysis returns: the document's text and the command that produced it.
+/// What an analysis returns.
 pub(crate) struct Analyzed {
     /// The document's Markdown/text (capped by [`OUTPUT_CAP`]).
     pub(crate) text: String,
-    /// The DocNano command used, for the message footer.
-    pub(crate) command: String,
 }
 
 /// Parses one file with DocNano (background thread). Blocking: the caller runs it off the UI
@@ -385,6 +383,5 @@ pub(crate) fn analyze(path: &Path) -> Result<Analyzed, String> {
     }
     Ok(Analyzed {
         text: cap_text(&text),
-        command: format!("docnano {} -f markdown", path.display()),
     })
 }

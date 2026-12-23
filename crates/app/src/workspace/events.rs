@@ -215,7 +215,7 @@ impl Workspace {
                 }
             }
             ExplorerEvent::DocNanoAnalyze => {
-                self.ai_chat_open = true;
+                self.docnano_open = true;
                 self.analyze_with_docnano(cx);
             }
             ExplorerEvent::Activated => self.activate_pane(tab_ix, pane_ix, window, cx),

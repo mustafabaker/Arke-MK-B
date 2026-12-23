@@ -12,7 +12,7 @@ use gpui::{
 };
 
 use super::settings_panel::text_button;
-use super::{AiChatPanel, DocNanoAnalyze, Workspace};
+use super::{AiChatPanel, Workspace};
 use crate::assets::Icon;
 use crate::text_input::{InputEvent, TextInput};
 use crate::theme;
@@ -349,22 +349,41 @@ impl Workspace {
                     .text_size(theme::fs_13())
                     .text_color(theme::text_muted())
                     .child(
-                        "اسأل عن هذا المجلد أو الملفات المحددة. تُرفق الصور والملفات وتُرسل أسماء الملفات فقط كنص. أو اضغط «تحليل مستند» لتحليل المحدد محليًا بـ DocNano."
+                        "اسأل عن هذا المجلد أو الملفات المحددة. تُرفق الصور والملفات وتُرسل أسماء الملفات فقط كنص."
                             .to_owned(),
                     ),
             );
         }
         for (mix, msg) in self.ai_chat_messages.iter().enumerate() {
+            let text = msg.text.clone();
             let mut column = div()
                 .flex()
                 .flex_col()
-                .gap(theme::s_2())
+                .gap(theme::s_4())
                 .when(msg.mine, |d| d.items_end())
                 .child(
                     div()
-                        .text_size(theme::fs_12())
-                        .text_color(theme::text_muted())
-                        .child(if msg.mine { "أنت" } else { "MK-B" }.to_owned()),
+                        .flex()
+                        .items_center()
+                        .gap(theme::s_8())
+                        .when(msg.mine, |d| d.flex_row_reverse())
+                        .child(
+                            div()
+                                .text_size(theme::fs_12())
+                                .text_color(theme::text_muted())
+                                .child(if msg.mine { "أنت" } else { "MK-B" }.to_owned()),
+                        )
+                        .child(
+                            crate::components::Button::new(format!("ai-copy-{mix}"), "نسخ")
+                                .in_row()
+                                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                    cx.write_to_clipboard(gpui::ClipboardItem::new_string(
+                                        text.clone(),
+                                    ));
+                                    this.show_notice("نُسخ النص".to_owned(), false, cx);
+                                }))
+                                .into_any_element(),
+                        ),
                 )
                 .child(
                     div()
@@ -373,6 +392,7 @@ impl Workspace {
                         .px(theme::s_12())
                         .py(theme::s_8())
                         .text_size(theme::fs_13())
+                        .line_height(gpui::relative(1.5))
                         .when(msg.mine, |d| d.bg(theme::surface()).border_1().border_color(theme::line()))
                         .when(!msg.mine, |d| d.bg(theme::wash()))
                         .child(msg.text.clone()),
@@ -565,47 +585,6 @@ impl Workspace {
                     .px(theme::s_16())
                     .pb(theme::s_8())
                     .child(text_button(
-                        "ai-chat-docnano-analyze",
-                        if self.ai_docnano_running {
-                            "جارٍ التحليل…"
-                        } else {
-                            "تحليل مستند"
-                        },
-                        cx.listener(|this, _: &ClickEvent, _, cx| {
-                            this.analyze_with_docnano(cx);
-                        }),
-                    ))
-                    .when(crate::mkb_docnano::docnano_exe().is_none(), |d| {
-                        d.child(text_button(
-                            "ai-chat-docnano-install",
-                            if self.ai_docnano_installing {
-                                "جارٍ التثبيت…"
-                            } else {
-                                "تثبيت DocNano (~240MB)"
-                            },
-                            cx.listener(|this, _: &ClickEvent, _, cx| {
-                                this.docnano_install(cx);
-                            }),
-                        ))
-                    })
-                    .when(self.ai_docnano_running || self.ai_docnano_installing, |d| {
-                        d.child(
-                            div()
-                                .text_size(theme::fs_12())
-                                .text_color(theme::text_muted())
-                                .child("DocNano يعمل…"),
-                        )
-                    }),
-            )
-            .child(
-                div()
-                    .flex()
-                    .flex_wrap()
-                    .items_center()
-                    .gap(theme::s_8())
-                    .px(theme::s_16())
-                    .pb(theme::s_8())
-                    .child(text_button(
                         "ai-chat-attach-file",
                         "إرفاق ملف",
                         cx.listener(|this, _: &ClickEvent, window, cx| {
@@ -657,128 +636,5 @@ impl Workspace {
                     )),
             );
         Some(panel.into_any_element())
-    }
-}
-
-/// MK-B: DocNano actions (`mkb_docnano.rs`): analyze the selection, and install on request.
-impl Workspace {
-    /// A DocNano message or status line from a worker thread; `done` clears the indicators.
-    pub(crate) fn append_docnano_reply(
-        &mut self,
-        failed: bool,
-        text: String,
-        done: bool,
-        cx: &mut Context<Self>,
-    ) {
-        if done {
-            self.ai_docnano_running = false;
-            self.ai_docnano_installing = false;
-        }
-        let text = if failed {
-            format!("تعذّر DocNano: {text}")
-        } else {
-            text
-        };
-        self.ai_chat_messages.push(ChatMsg {
-            mine: false,
-            text,
-            plan: Vec::new(),
-            folder: None,
-        });
-        cx.notify();
-    }
-
-    /// The install button: one press installs on a worker thread (the label carries the size).
-    fn docnano_install(&mut self, cx: &mut Context<Self>) {
-        if self.ai_docnano_installing {
-            return;
-        }
-        self.ai_docnano_installing = true;
-        self.append_docnano_reply(
-            false,
-            "بدأ تثبيت DocNano: uv إن لزم، ثم بيئة Python 3.12، ثم الحزم من commit مثبت، ثم ينزل نموذج OCR عند أول تحليل. قد يستغرق دقائق حسب الشبكة.".to_owned(),
-            false,
-            cx,
-        );
-        std::thread::spawn(move || {
-            let (failed, text) = match crate::mkb_docnano::install() {
-                Ok(note) => (false, note),
-                Err(err) => (true, err),
-            };
-            crate::api_host::post_docnano_reply(failed, text, true);
-        });
-    }
-
-    /// `Ctrl+Alt+D` / the explorer toolbar's page button: opens the chat panel (the results go
-    /// there) and analyzes the selection with DocNano.
-    pub(super) fn docnano_analyze(
-        &mut self,
-        _: &DocNanoAnalyze,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.ai_chat_open = true;
-        window.focus(&self.ai_chat_input.focus_handle(cx), cx);
-        self.analyze_with_docnano(cx);
-    }
-
-    /// Analyzes the selected files (at most five) with DocNano on a worker thread.
-    pub(super) fn analyze_with_docnano(&mut self, cx: &mut Context<Self>) {
-        if self.ai_docnano_running || self.ai_docnano_installing {
-            return;
-        }
-        if crate::mkb_docnano::docnano_exe().is_none() {
-            self.append_docnano_reply(
-                true,
-                "DocNano غير مثبت بعد: اضغط «تثبيت DocNano» ثم أعد المحاولة.".to_owned(),
-                true,
-                cx,
-            );
-            return;
-        }
-        let paths: Vec<PathBuf> = self
-            .active_view()
-            .read(cx)
-            .selected_paths()
-            .into_iter()
-            .take(5)
-            .collect();
-        if paths.is_empty() {
-            crate::api_host::post_notice(
-                true,
-                "حدد ملفًا أو مجلدًا في المجلد أولًا ليُحلَّل".to_owned(),
-            );
-            return;
-        }
-        self.ai_docnano_running = true;
-        self.append_docnano_reply(
-            false,
-            format!(
-                "جارٍ تحليل {} عنصرًا بـ DocNano… (أول تحليل ينزّل نموذج OCR مرة واحدة)",
-                paths.len()
-            ),
-            false,
-            cx,
-        );
-        std::thread::spawn(move || {
-            for path in paths {
-                let name = path
-                    .file_name()
-                    .map_or_else(|| path.to_string_lossy().into_owned(), |n| n.to_string_lossy().into_owned());
-                match crate::mkb_docnano::analyze(&path) {
-                    Ok(analyzed) => crate::api_host::post_docnano_reply(
-                        false,
-                        format!("**{name}**\n\n{}\n\n`{}`", analyzed.text, analyzed.command),
-                        false,
-                    ),
-                    Err(err) => crate::api_host::post_docnano_reply(
-                        true,
-                        format!("{name}: {err}"),
-                        false,
-                    ),
-                };
-            }
-            crate::api_host::post_docnano_reply(false, "انتهى تحليل DocNano.".to_owned(), true);
-        });
     }
 }

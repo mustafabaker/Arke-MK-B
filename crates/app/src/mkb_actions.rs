@@ -719,6 +719,37 @@ pub(crate) fn prepare_chat_parts(
     parts
 }
 
+/// Text of a document extracted with MK-B's own readers, for the DocNano panel: Office files
+/// and plain text go here because DocNano needs LibreOffice for Office files (which MK-B's
+/// readers don't). `None` means DocNano should handle it: PDFs, images and old binary Office
+/// formats.
+pub(crate) fn extract_document_text(path: &Path) -> Option<String> {
+    let ext = path
+        .extension()
+        .map(|e| e.to_string_lossy().to_ascii_lowercase())
+        .unwrap_or_default();
+    if matches!(
+        ext.as_str(),
+        "pdf" | "png" | "jpg" | "jpeg" | "gif" | "webp" | "bmp" | "ico" | "tif" | "tiff"
+            | "doc" | "xls" | "ppt"
+    ) {
+        return None;
+    }
+    let text = match ext.as_str() {
+        "docx" => extract_docx_text(path),
+        "xlsx" => extract_xlsx_text(path),
+        "pptx" => extract_pptx_text(path),
+        _ => {
+            let bytes = std::fs::read(path).ok()?;
+            if bytes[..bytes.len().min(4096)].contains(&0) {
+                return None;
+            }
+            String::from_utf8_lossy(&bytes).into_owned()
+        }
+    };
+    Some(text)
+}
+
 fn truncate_chars(text: &str, max: usize) -> String {
     text.chars().take(max).collect()
 }

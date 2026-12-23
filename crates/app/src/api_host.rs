@@ -47,10 +47,16 @@ pub(crate) fn post_ai_plan_result(message: usize, entry: usize, ok: bool, note: 
     })
 }
 
-/// Queues one DocNano message or status line for the chat panel.
-pub(crate) fn post_docnano_reply(failed: bool, text: String, done: bool) -> bool {
+/// Queues one DocNano message or status line for its panel.
+pub(crate) fn post_docnano_reply(
+    failed: bool,
+    title: String,
+    text: String,
+    done: bool,
+) -> bool {
     post_ui(api::Action::DocNanoReply {
         failed,
+        title,
         text,
         done,
     })
@@ -99,6 +105,7 @@ fn apply_api(cx: &mut App, services: &Services, action: api::Action) {
         api::Action::FreshRedraw => crate::fresh_redraw::run(cx),
         api::Action::DocNanoReply {
             failed,
+            title,
             text,
             done,
         } => {
@@ -107,7 +114,7 @@ fn apply_api(cx: &mut App, services: &Services, action: api::Action) {
                 return;
             };
             let _ = host.update(cx, |workspace, _window, cx| {
-                workspace.append_docnano_reply(failed, text.clone(), done, cx);
+                workspace.append_docnano_reply(failed, title.clone(), text.clone(), done, cx);
             });
         }
         api::Action::AiPlanResult {
