@@ -349,7 +349,7 @@ impl Workspace {
                     .text_size(theme::fs_13())
                     .text_color(theme::text_muted())
                     .child(
-                        "اسأل عن هذا المجلد أو الملفات المحددة. تُرفق الصور والملفات وتُرسل أسماء الملفات فقط كنص."
+                        "اسأل عن هذا المجلد أو الملفات المحددة. تُرفق الصور والملفات وتُرسل أسماء الملفات فقط كنص. أو اضغط «تحليل مستند» لتحليل المحدد محليًا بـ DocNano."
                             .to_owned(),
                     ),
             );
@@ -559,24 +559,11 @@ impl Workspace {
             .child(
                 div()
                     .flex()
+                    .flex_wrap()
                     .items_center()
                     .gap(theme::s_8())
                     .px(theme::s_16())
                     .pb(theme::s_8())
-                    .child(text_button(
-                        "ai-chat-attach-file",
-                        "إرفاق ملف",
-                        cx.listener(|this, _: &ClickEvent, window, cx| {
-                            this.attach_file_from_picker(window, cx);
-                        }),
-                    ))
-                    .child(text_button(
-                        "ai-chat-attach-selected",
-                        "إرفاق المحدد",
-                        cx.listener(|this, _: &ClickEvent, _, cx| {
-                            this.attach_selected(cx);
-                        }),
-                    ))
                     .child(text_button(
                         "ai-chat-docnano-analyze",
                         if self.ai_docnano_running {
@@ -603,7 +590,46 @@ impl Workspace {
                             }),
                         ))
                     })
-                    .child(div().flex_1())
+                    .when(self.ai_docnano_running || self.ai_docnano_installing, |d| {
+                        d.child(
+                            div()
+                                .text_size(theme::fs_12())
+                                .text_color(theme::text_muted())
+                                .child("DocNano يعمل…"),
+                        )
+                    }),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .items_center()
+                    .gap(theme::s_8())
+                    .px(theme::s_16())
+                    .pb(theme::s_8())
+                    .child(text_button(
+                        "ai-chat-attach-file",
+                        "إرفاق ملف",
+                        cx.listener(|this, _: &ClickEvent, window, cx| {
+                            this.attach_file_from_picker(window, cx);
+                        }),
+                    ))
+                    .child(text_button(
+                        "ai-chat-attach-selected",
+                        "إرفاق المحدد",
+                        cx.listener(|this, _: &ClickEvent, _, cx| {
+                            this.attach_selected(cx);
+                        }),
+                    )),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .items_center()
+                    .gap(theme::s_8())
+                    .px(theme::s_16())
+                    .pb(theme::s_8())
                     .child(preset("لخص هذا المجلد", "لخص هذا المجلد"))
                     .child(preset("اقترح وسومًا للمحدد", "اقترح وسومًا للملفات المحددة"))
                     .child(preset(
