@@ -237,8 +237,9 @@ fn valid_rel_path(path: &str) -> bool {
     if bytes.len() >= 2 && bytes[1] == b':' && bytes[0].is_ascii_alphabetic() {
         return false; // drive-absolute like C:...
     }
-    if path.starts_with("\\") {
-        return false; // UNC
+    if path.starts_with('\\') || path.starts_with('/') {
+        // UNC, or rooted: `/abs` is not `is_absolute()` on Windows but still leaves the folder.
+        return false;
     }
     let parsed = Path::new(path);
     !parsed.is_absolute()
@@ -585,5 +586,7 @@ mod tests {
         assert!(!valid_rel_path(""));
         assert!(!valid_rel_path("../x"));
         assert!(!valid_rel_path(r"\\server\share"));
+        assert!(!valid_rel_path("/abs"));
+        assert!(!valid_rel_path(r"\abs"));
     }
 }

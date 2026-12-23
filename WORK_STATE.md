@@ -184,3 +184,4 @@ git push mkb main
 - 0.23.0: تكامل DocNano اختياري: mkb_docnano.rs (اكتشاف PATH/venv، تثبيت uv+venv+commit مثبت داخل data_dir/tools، تحليل بعملية خارجية بمهلة وملفات إخراج)، أزرار لوحة المحادثة، DocNanoReply، توثيق.
 - 0.23.1: فصل صفوف أزرار لوحة المحادثة (DocNano/مرفقات/جاهزة) مع flex_wrap حتى لا تُقطع الأزرار.
 - 0.23.2: زر DocNano في شريط أدوات المستكشف (Icon::PageLine) + أمر docnano_analyze وCtrl+Alt+D عبر ExplorerEvent::DocNanoAnalyze؛ تثبيت بضغطة واحدة دون خطوة تأكيد.
+- 0.23.3: valid_rel_path يرفض /abs و\abs على كل الأنظمة (كان /abs يمر على Windows فقط) + اختبار؛ دمج ملاحظات 0.23.2.
