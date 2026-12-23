@@ -51,10 +51,66 @@ impl Workspace {
         _window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if matches!(event, crate::text_input::InputEvent::Changed) {
-            self.docnano_query = input.read(cx).text().to_owned();
-            cx.notify();
+        match event {
+            crate::text_input::InputEvent::Changed => {
+                self.docnano_query = input.read(cx).text().to_owned();
+                self.docnano_match = None;
+                cx.notify();
+            }
+            crate::text_input::InputEvent::Confirm => self.docnano_step_match(true, cx),
+            _ => {}
         }
+    }
+
+    /// Moves to the next (`forward`) or previous match, scrolling its card into view. Enter in
+    /// the search box goes forward; the السابق/التالي buttons both ways.
+    fn docnano_step_match(&mut self, forward: bool, cx: &mut Context<Self>) {
+        let counts: Vec<usize> = self
+            .docnano_lines
+            .iter()
+            .map(|line| match_ranges(&line.text, &self.docnano_query).len())
+            .collect();
+        let total: usize = counts.iter().sum();
+        if total == 0 {
+            self.docnano_match = None;
+            cx.notify();
+            return;
+        }
+        let current = self.docnano_match.unwrap_or(0).min(total - 1);
+        let next = if forward {
+            (current + 1) % total
+        } else {
+            (current + total - 1) % total
+        };
+        self.docnano_match = Some(next);
+        // The card holding match `next`.
+        let mut seen = 0;
+        let mut card = 0;
+        for (index, count) in counts.iter().enumerate() {
+            if next < seen + count {
+                card = index;
+                break;
+            }
+            seen += count;
+        }
+        if let Some(bounds) = self
+            .docnano_bounds
+            .borrow()
+            .get(card)
+            .copied()
+            .flatten()
+        {
+            let viewport = self.docnano_scroll.bounds();
+            if viewport.size.width > gpui::Pixels::ZERO {
+                let offset = self.docnano_scroll.offset();
+                let max = self.docnano_scroll.max_offset();
+                let y = (offset.y - (bounds.top() - viewport.top()))
+                    .clamp(-max.y, gpui::Pixels::ZERO);
+                self.docnano_scroll
+                    .set_offset(gpui::point(offset.x, y));
+            }
+        }
+        cx.notify();
     }
 
     /// Explorer toolbar's page button / `Ctrl+Alt+D`: opens the panel and analyzes the selection.
@@ -238,6 +294,11 @@ impl Workspace {
             return None;
         }
         self.docnano_select.begin_frame();
+        {
+            let mut bounds = self.docnano_bounds.borrow_mut();
+            bounds.clear();
+            bounds.resize(self.docnano_lines.len(), None);
+        }
         let (folder, shown, selected) = self.active_view().read(cx).ai_chat_header();
         let installed = crate::mkb_docnano::docnano_exe().is_some();
 
@@ -287,8 +348,46 @@ impl Workspace {
                     ),
             );
         }
+        let mut seen_matches = 0usize;
         for (index, line) in self.docnano_lines.iter().enumerate() {
+            let ranges = match_ranges(&line.text, &self.docnano_query);
+            let current = self.docnano_match;
+            let marks: Vec<(std::ops::Range<usize>, gpui::HighlightStyle)> = ranges
+                .iter()
+                .enumerate()
+                .map(|(k, range)| {
+                    let hit = current == Some(seen_matches + k);
+                    (
+                        range.clone(),
+                        gpui::HighlightStyle {
+                            background_color: Some(if hit {
+                                theme::text_selection().into()
+                            } else {
+                                theme::signal_wash().into()
+                            }),
+                            ..gpui::HighlightStyle::default()
+                        },
+                    )
+                })
+                .collect();
+            seen_matches += ranges.len();
+            let card_bounds = self.docnano_bounds.clone();
             let mut card = div()
+                .relative()
+                .child(
+                    gpui::canvas(
+                        move |bounds, _, _| {
+                            if let Some(slot) = card_bounds.borrow_mut().get_mut(index) {
+                                *slot = Some(bounds);
+                            }
+                        },
+                        |_, _, _, _| {},
+                    )
+                    .absolute()
+                    .top_0()
+                    .left_0()
+                    .size_full(),
+                )
                 .flex()
                 .flex_col()
                 .gap(theme::s_8())
@@ -343,18 +442,7 @@ impl Workspace {
                     .child(crate::explorer::text_piece(
                         &self.docnano_select,
                         line.text.clone().into(),
-                        match_ranges(&line.text, &self.docnano_query)
-                            .into_iter()
-                            .map(|range| {
-                                (
-                                    range,
-                                    gpui::HighlightStyle {
-                                        background_color: Some(theme::signal_wash().into()),
-                                        ..gpui::HighlightStyle::default()
-                                    },
-                                )
-                            })
-                            .collect(),
+                        marks,
                     )),
             );
             list = list.child(card);
@@ -439,12 +527,30 @@ impl Workspace {
                             .iter()
                             .map(|line| match_ranges(&line.text, &self.docnano_query).len())
                             .sum();
+                        let position = self
+                            .docnano_match
+                            .map(|ix| format!("{}/", (ix + 1).min(hits.max(1))))
+                            .unwrap_or_default();
                         d.child(
                             div()
                                 .text_size(theme::fs_12())
                                 .text_color(theme::text_muted())
-                                .child(format!("{hits} نتيجة")),
+                                .child(format!("{position}{hits} نتيجة")),
                         )
+                        .child(text_button(
+                            "docnano-prev-match",
+                            "السابق",
+                            cx.listener(|this, _: &ClickEvent, _, cx| {
+                                this.docnano_step_match(false, cx);
+                            }),
+                        ))
+                        .child(text_button(
+                            "docnano-next-match",
+                            "التالي",
+                            cx.listener(|this, _: &ClickEvent, _, cx| {
+                                this.docnano_step_match(true, cx);
+                            }),
+                        ))
                     }),
             )
             .child(list)
