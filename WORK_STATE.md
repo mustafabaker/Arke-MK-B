@@ -189,3 +189,4 @@ git push mkb main
 - 0.24.1: PYTHONIOENCODING=utf-8 وPYTHONUTF8=1 لعملية docnano على ويندوز (charmap can't encode).
 - 0.24.2: docnano --summary + تحويل tables إلى Markdown في mkb_docnano (summary_text/table_cell).
 - 0.25.0: تحديد نص بالسحب في لوحة DocNano عبر TextSelect (أُعيد تصديره من explorer) + زر نسخ المحدد؛ النقر المزدوج/الثلاثي وShift.
+- 0.26.0: بحث في لوحة DocNano (TextInput + docnano_query) مع تظليل المطابقات (signal_wash) وعدّاد نتائج عبر match_ranges.

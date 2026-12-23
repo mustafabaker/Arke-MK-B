@@ -22,7 +22,41 @@ pub(super) struct DocLine {
     failed: bool,
 }
 
+/// Every occurrence of `query` in `text`, case-insensitively when lowercasing keeps byte lengths
+/// (true for Arabic and ASCII); exact otherwise so the offsets stay valid.
+fn match_ranges(text: &str, query: &str) -> Vec<std::ops::Range<usize>> {
+    let query = query.trim();
+    if query.is_empty() {
+        return Vec::new();
+    }
+    let lower = text.to_lowercase();
+    let needle = query.to_lowercase();
+    let (haystack, needle) = if lower.len() == text.len() {
+        (lower.as_str(), needle.as_str())
+    } else {
+        (text, query)
+    };
+    haystack
+        .match_indices(needle)
+        .map(|(start, hit)| start..start + hit.len())
+        .collect()
+}
+
 impl Workspace {
+    /// Typing in the panel's search box: the query the results are highlighted with.
+    pub(super) fn on_docnano_search_input(
+        &mut self,
+        input: &gpui::Entity<crate::text_input::TextInput>,
+        event: &crate::text_input::InputEvent,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if matches!(event, crate::text_input::InputEvent::Changed) {
+            self.docnano_query = input.read(cx).text().to_owned();
+            cx.notify();
+        }
+    }
+
     /// Explorer toolbar's page button / `Ctrl+Alt+D`: opens the panel and analyzes the selection.
     pub(super) fn docnano_analyze(
         &mut self,
@@ -309,7 +343,18 @@ impl Workspace {
                     .child(crate::explorer::text_piece(
                         &self.docnano_select,
                         line.text.clone().into(),
-                        Vec::new(),
+                        match_ranges(&line.text, &self.docnano_query)
+                            .into_iter()
+                            .map(|range| {
+                                (
+                                    range,
+                                    gpui::HighlightStyle {
+                                        background_color: Some(theme::signal_wash().into()),
+                                        ..gpui::HighlightStyle::default()
+                                    },
+                                )
+                            })
+                            .collect(),
                     )),
             );
             list = list.child(card);
@@ -374,6 +419,33 @@ impl Workspace {
                     .child(format!(
                         "المجلد: {folder} · المعروض: {shown} · المحدد: {selected}"
                     )),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(theme::s_8())
+                    .px(theme::s_16())
+                    .pb(theme::s_8())
+                    .child(
+                        crate::components::field_frame(false)
+                            .flex_1()
+                            .min_w_0()
+                            .child(self.docnano_search.clone()),
+                    )
+                    .when(!self.docnano_query.trim().is_empty(), |d| {
+                        let hits: usize = self
+                            .docnano_lines
+                            .iter()
+                            .map(|line| match_ranges(&line.text, &self.docnano_query).len())
+                            .sum();
+                        d.child(
+                            div()
+                                .text_size(theme::fs_12())
+                                .text_color(theme::text_muted())
+                                .child(format!("{hits} نتيجة")),
+                        )
+                    }),
             )
             .child(list)
             .child(

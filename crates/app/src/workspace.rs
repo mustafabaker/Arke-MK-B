@@ -498,6 +498,9 @@ pub(crate) struct Workspace {
     docnano_lines: Vec<docnano_panel::DocLine>,
     docnano_scroll: gpui::ScrollHandle,
     docnano_select: crate::explorer::TextSelect,
+    docnano_search: Entity<crate::text_input::TextInput>,
+    docnano_query: String,
+    _docnano_search_sub: Subscription,
     docnano_running: bool,
     docnano_installing: bool,
     /// MK-B: while the palette picks the folder for a new split side, the tab to split and the
@@ -743,6 +746,11 @@ impl Workspace {
             .key_stop()
         });
         let ai_chat_sub = cx.subscribe_in(&ai_chat_input, window, Self::on_ai_chat_input);
+        let docnano_search = cx.new(|cx| {
+            crate::text_input::TextInput::new("بحث في النص المستخرج".to_owned(), cx).key_stop()
+        });
+        let docnano_search_sub =
+            cx.subscribe_in(&docnano_search, window, Self::on_docnano_search_input);
         let mut this = Self {
             closed: Vec::new(),
             services,
@@ -769,6 +777,9 @@ impl Workspace {
             docnano_lines: Vec::new(),
             docnano_scroll: gpui::ScrollHandle::new(),
             docnano_select: crate::explorer::TextSelect::default(),
+            docnano_search,
+            docnano_query: String::new(),
+            _docnano_search_sub: docnano_search_sub,
             docnano_running: false,
             docnano_installing: false,
             split_from: None,
