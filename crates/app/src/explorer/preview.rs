@@ -82,7 +82,7 @@ pub(super) use load::media_details_of;
 pub(super) use pane::preview_frame;
 pub(crate) use pane::{PreviewEvent, PreviewIcon, PreviewPane, PreviewProps};
 pub(crate) use pdf_pane::RenderedPage;
-pub(super) use select::{TextSelect, select_runs, text_piece};
+pub(crate) use select::{TextSelect, select_runs, text_piece};
 use text::TextHead;
 #[cfg(test)]
 pub(crate) use text::take_built_rows_for_test;

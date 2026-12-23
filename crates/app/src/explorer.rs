@@ -72,6 +72,8 @@ mod path_bar;
 mod path_edit;
 pub(crate) mod photos;
 mod preview;
+// The chat and DocNano panels draw selectable text with the preview's pieces.
+pub(crate) use preview::{TextSelect, text_piece};
 mod reads;
 mod refresh_flash;
 pub(crate) mod restore_undo;

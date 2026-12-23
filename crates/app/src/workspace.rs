@@ -497,6 +497,7 @@ pub(crate) struct Workspace {
     docnano_open: bool,
     docnano_lines: Vec<docnano_panel::DocLine>,
     docnano_scroll: gpui::ScrollHandle,
+    docnano_select: crate::explorer::TextSelect,
     docnano_running: bool,
     docnano_installing: bool,
     /// MK-B: while the palette picks the folder for a new split side, the tab to split and the
@@ -767,6 +768,7 @@ impl Workspace {
             docnano_open: false,
             docnano_lines: Vec::new(),
             docnano_scroll: gpui::ScrollHandle::new(),
+            docnano_select: crate::explorer::TextSelect::default(),
             docnano_running: false,
             docnano_installing: false,
             split_from: None,

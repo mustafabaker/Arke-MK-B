@@ -38,6 +38,7 @@ impl Workspace {
     /// The close button.
     fn close_docnano(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.docnano_open = false;
+        self.docnano_select.clear();
         self.focus_active(window, cx);
         cx.notify();
     }
@@ -171,6 +172,22 @@ impl Workspace {
         });
     }
 
+    /// Copies the text selected by dragging in the panel (Ctrl+C equivalent lives in the
+    /// button: the app's Ctrl+C copies files).
+    fn copy_docnano_selection(&mut self, cx: &mut Context<Self>) {
+        let Some((from, to)) = self.docnano_select.selected() else {
+            self.show_notice("ظلل نصًا بالسحب أولًا ثم اضغط «نسخ المحدد»".to_owned(), true, cx);
+            return;
+        };
+        let text = self.docnano_select.recorded_text(from, to);
+        if text.trim().is_empty() {
+            self.show_notice("التحديد فارغ".to_owned(), true, cx);
+            return;
+        }
+        cx.write_to_clipboard(gpui::ClipboardItem::new_string(text));
+        self.show_notice("نُسخ النص المحدد".to_owned(), false, cx);
+    }
+
     /// Copies one card's text to the clipboard.
     fn copy_docnano_line(&mut self, text: String, cx: &mut Context<Self>) {
         cx.write_to_clipboard(gpui::ClipboardItem::new_string(text));
@@ -186,6 +203,7 @@ impl Workspace {
         if !self.docnano_open {
             return None;
         }
+        self.docnano_select.begin_frame();
         let (folder, shown, selected) = self.active_view().read(cx).ai_chat_header();
         let installed = crate::mkb_docnano::docnano_exe().is_some();
 
@@ -199,7 +217,31 @@ impl Workspace {
             .py(theme::s_12())
             .flex()
             .flex_col()
-            .gap(theme::s_12());
+            .gap(theme::s_12())
+            .on_mouse_down(
+                gpui::MouseButton::Left,
+                cx.listener(|this, event: &gpui::MouseDownEvent, _, cx| {
+                    if this
+                        .docnano_select
+                        .press(event.position, event.click_count, event.modifiers.shift)
+                    {
+                        cx.notify();
+                    }
+                }),
+            )
+            .on_mouse_move(cx.listener(|this, event: &gpui::MouseMoveEvent, _, cx| {
+                if event.pressed_button == Some(gpui::MouseButton::Left)
+                    && this.docnano_select.drag(event.position)
+                {
+                    cx.notify();
+                }
+            }))
+            .on_mouse_up(
+                gpui::MouseButton::Left,
+                cx.listener(|this, _: &gpui::MouseUpEvent, _, _| {
+                    this.docnano_select.release();
+                }),
+            );
         if self.docnano_lines.is_empty() {
             list = list.child(
                 div()
@@ -264,7 +306,11 @@ impl Workspace {
                     } else {
                         theme::text()
                     })
-                    .child(line.text.clone()),
+                    .child(crate::explorer::text_piece(
+                        &self.docnano_select,
+                        line.text.clone().into(),
+                        Vec::new(),
+                    )),
             );
             list = list.child(card);
         }
@@ -340,6 +386,13 @@ impl Workspace {
                     .py(theme::s_12())
                     .border_t_1()
                     .border_color(theme::line())
+                    .child(text_button(
+                        "docnano-copy-selection",
+                        "نسخ المحدد",
+                        cx.listener(|this, _: &ClickEvent, _, cx| {
+                            this.copy_docnano_selection(cx);
+                        }),
+                    ))
                     .child(text_button(
                         "docnano-run",
                         if self.docnano_running {
