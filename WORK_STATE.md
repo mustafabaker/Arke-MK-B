@@ -183,3 +183,4 @@ git push mkb main
 - 0.22.0: مهلة دردشة 300s (open_with_recv + Options.recv) + retry/timeout عربي؛ ai_chat_parts + base64؛ prepare_chat_parts (صور/نص/PDF/Office)؛ خطط AiAction + parse/strip؛ تنفيذ execute_ai_action محصور بالمجلد؛ لوحة ai_chat بالنجمة والمرفقات والخطط.
 - 0.23.0: تكامل DocNano اختياري: mkb_docnano.rs (اكتشاف PATH/venv، تثبيت uv+venv+commit مثبت داخل data_dir/tools، تحليل بعملية خارجية بمهلة وملفات إخراج)، أزرار لوحة المحادثة، DocNanoReply، توثيق.
 - 0.23.1: فصل صفوف أزرار لوحة المحادثة (DocNano/مرفقات/جاهزة) مع flex_wrap حتى لا تُقطع الأزرار.
+- 0.23.2: زر DocNano في شريط أدوات المستكشف (Icon::PageLine) + أمر docnano_analyze وCtrl+Alt+D عبر ExplorerEvent::DocNanoAnalyze؛ تثبيت بضغطة واحدة دون خطوة تأكيد.

@@ -126,6 +126,8 @@ actions!(
         CopyShareLink,
         /// MK-B: toggles the AI chat side panel (Ctrl+Alt+A).
         AiChatPanel,
+        /// MK-B: analyzes the selected files with DocNano, opening the chat panel (Ctrl+Alt+D).
+        DocNanoAnalyze,
         /// MK-B: copies the shown file names (selection, or all) to the clipboard.
         CopyFileNames,
         /// MK-B: copies the shown file names without extensions.
@@ -195,6 +197,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
         KeyBinding::new("ctrl-alt-u", CheckUpdates, ctx),
         KeyBinding::new("ctrl-alt-c", CopyShareLink, ctx),
         KeyBinding::new("ctrl-alt-a", AiChatPanel, ctx),
+        KeyBinding::new("ctrl-alt-d", DocNanoAnalyze, ctx),
         KeyBinding::new("ctrl-alt-n", CopyFileNames, ctx),
         KeyBinding::new("ctrl-alt-v", CopyFileTable, ctx),
     ]);
@@ -492,7 +495,6 @@ pub(crate) struct Workspace {
     /// one-confirmation step is pending.
     ai_docnano_running: bool,
     ai_docnano_installing: bool,
-    ai_docnano_confirm: bool,
     /// MK-B: while the palette picks the folder for a new split side, the tab to split and the
     /// pane that asked (`palette_overlay::pick_folder_for_split`).
     pub(crate) split_from: Option<(usize, usize)>,
@@ -760,7 +762,6 @@ impl Workspace {
             _ai_chat_sub: ai_chat_sub,
             ai_docnano_running: false,
             ai_docnano_installing: false,
-            ai_docnano_confirm: false,
             split_from: None,
             dialogs: dialogs::Dialogs::default(),
             saved: saved::Saved::new(),

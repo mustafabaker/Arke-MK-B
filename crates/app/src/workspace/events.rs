@@ -214,6 +214,10 @@ impl Workspace {
                     self.pick_folder_for_split(tab_ix, pane_ix, window, cx);
                 }
             }
+            ExplorerEvent::DocNanoAnalyze => {
+                self.ai_chat_open = true;
+                self.analyze_with_docnano(cx);
+            }
             ExplorerEvent::Activated => self.activate_pane(tab_ix, pane_ix, window, cx),
             // The question is drawn over the pane that asks: its tab comes forward (#642).
             ExplorerEvent::ConflictAsked if tab_ix != self.active => {

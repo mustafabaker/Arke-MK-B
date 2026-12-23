@@ -416,6 +416,20 @@ impl Explorer {
                 _ => {}
             }
         }
+        // MK-B: DocNano on the selection (Ctrl+Alt+D), always in the tools row.
+        tools.push(
+            crate::components::IconButton::new(
+                "docnano-analyze",
+                Icon::PageLine,
+                "تحليل مستند بـ DocNano",
+            )
+            .size(crate::components::IconButtonSize::Small)
+            .into_div()
+            .on_click(cx.listener(|_, _: &ClickEvent, _, cx| {
+                cx.emit(ExplorerEvent::DocNanoAnalyze);
+            }))
+            .into_any_element(),
+        );
         let tools = div()
             .relative()
             .child(self.tools_probe())

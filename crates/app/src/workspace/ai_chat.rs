@@ -12,7 +12,7 @@ use gpui::{
 };
 
 use super::settings_panel::text_button;
-use super::{AiChatPanel, Workspace};
+use super::{AiChatPanel, DocNanoAnalyze, Workspace};
 use crate::assets::Icon;
 use crate::text_input::{InputEvent, TextInput};
 use crate::theme;
@@ -580,10 +580,8 @@ impl Workspace {
                             "ai-chat-docnano-install",
                             if self.ai_docnano_installing {
                                 "جارٍ التثبيت…"
-                            } else if self.ai_docnano_confirm {
-                                "تأكيد التثبيت (~240MB)"
                             } else {
-                                "تثبيت DocNano"
+                                "تثبيت DocNano (~240MB)"
                             },
                             cx.listener(|this, _: &ClickEvent, _, cx| {
                                 this.docnano_install(cx);
@@ -690,18 +688,11 @@ impl Workspace {
         cx.notify();
     }
 
-    /// The install button: the first press asks for one confirmation (it downloads hundreds of
-    /// MB), the second installs on a worker thread.
+    /// The install button: one press installs on a worker thread (the label carries the size).
     fn docnano_install(&mut self, cx: &mut Context<Self>) {
         if self.ai_docnano_installing {
             return;
         }
-        if !self.ai_docnano_confirm {
-            self.ai_docnano_confirm = true;
-            cx.notify();
-            return;
-        }
-        self.ai_docnano_confirm = false;
         self.ai_docnano_installing = true;
         self.append_docnano_reply(
             false,
@@ -718,8 +709,21 @@ impl Workspace {
         });
     }
 
+    /// `Ctrl+Alt+D` / the explorer toolbar's page button: opens the chat panel (the results go
+    /// there) and analyzes the selection with DocNano.
+    pub(super) fn docnano_analyze(
+        &mut self,
+        _: &DocNanoAnalyze,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.ai_chat_open = true;
+        window.focus(&self.ai_chat_input.focus_handle(cx), cx);
+        self.analyze_with_docnano(cx);
+    }
+
     /// Analyzes the selected files (at most five) with DocNano on a worker thread.
-    fn analyze_with_docnano(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn analyze_with_docnano(&mut self, cx: &mut Context<Self>) {
         if self.ai_docnano_running || self.ai_docnano_installing {
             return;
         }

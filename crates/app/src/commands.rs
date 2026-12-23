@@ -209,6 +209,13 @@ pub(crate) static COMMANDS: &[Command] = &[
         ["ctrl-alt-a"],
         crate::workspace::AiChatPanel
     ),
+    // MK-B: analyze the selection with DocNano, opening the chat panel (Ctrl+Alt+D).
+    command!(
+        "docnano_analyze",
+        WORKSPACE,
+        ["ctrl-alt-d"],
+        crate::workspace::DocNanoAnalyze
+    ),
     // MK-B: copy the shown file names (selection, or all) as plain lines.
     command!(
         "copy_file_names",
