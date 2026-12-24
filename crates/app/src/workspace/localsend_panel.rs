@@ -110,8 +110,17 @@ impl Workspace {
         }
         let pin = self.localsend_pin.read(cx).text().trim().to_owned();
         let pin = (!pin.is_empty()).then_some(pin);
+        let ip = self.localsend_ip.read(cx).text().trim().to_owned();
+        let target = if ip.is_empty() {
+            device
+        } else {
+            arke_localsend::NearbyDevice {
+                info: device.info.clone(),
+                ip: ip.parse().unwrap_or(device.ip),
+            }
+        };
         std::thread::spawn(
-            move || match handle.send_files(&device, &paths, pin.as_deref()) {
+            move || match handle.send_files(&target, &paths, pin.as_deref()) {
                 Ok(count) => {
                     crate::api_host::post_localsend_event(arke_localsend::Event::Status(
                         t!("mkb_ls.sent", count = count).to_string(),
@@ -341,6 +350,12 @@ impl Workspace {
                                 .flex_1()
                                 .min_w_0()
                                 .child(self.localsend_pin.clone()),
+                        )
+                        .child(
+                            crate::components::field_frame(false)
+                                .w(theme::scaled_px(150.))
+                                .flex_none()
+                                .child(self.localsend_ip.clone()),
                         )
                         .child(text_button(
                             "ls-send-selected",

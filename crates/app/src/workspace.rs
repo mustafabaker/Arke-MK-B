@@ -541,6 +541,7 @@ pub(crate) struct Workspace {
     localsend_incoming: Option<(String, Vec<String>, String)>,
     localsend_status: Vec<String>,
     localsend_pin: Entity<crate::text_input::TextInput>,
+    localsend_ip: Entity<crate::text_input::TextInput>,
     localsend_scroll: gpui::ScrollHandle,
     docnano_running: bool,
     docnano_installing: bool,
@@ -803,7 +804,13 @@ impl Workspace {
             )
             .key_stop()
         });
-
+        let localsend_ip = cx.new(|cx| {
+            crate::text_input::TextInput::new(
+                rust_i18n::t!("mkb_ls.ip_placeholder").to_string(),
+                cx,
+            )
+            .key_stop()
+        });
         let notes_text = cx.new(|cx| {
             let mut input = crate::text_input::TextInput::new(
                 rust_i18n::t!("mkb_notes.placeholder").to_string(),
@@ -884,6 +891,7 @@ impl Workspace {
             localsend_incoming: None,
             localsend_status: Vec::new(),
             localsend_pin,
+            localsend_ip,
             localsend_scroll: gpui::ScrollHandle::new(),
             docnano_open: false,
             docnano_lines: Vec::new(),

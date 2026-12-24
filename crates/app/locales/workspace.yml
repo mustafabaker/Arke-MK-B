@@ -4479,3 +4479,6 @@ mkb_speed.moderate:
 mkb_speed.slow:
   en: "slow"
   ar: "بطيء"
+mkb_ls.ip_placeholder:
+  en: "Device IP (optional)"
+  ar: "عنوان الجهاز IP (اختياري)"
