@@ -120,11 +120,7 @@ pub struct PrepareUpload {
 pub fn prepare_upload_json(info: &LocalSendInfo, files: &[PrepareFile]) -> String {
     let body = PrepareUpload {
         info: info.clone(),
-        files: files
-            .iter()
-            .cloned()
-            .map(|f| (f.id.clone(), f))
-            .collect(),
+        files: files.iter().cloned().map(|f| (f.id.clone(), f)).collect(),
     };
     serde_json::to_string(&body).expect("PrepareUpload serializes")
 }
@@ -274,7 +270,10 @@ mod tests {
         assert!(json.contains("\"f1.pdf\""), "{json}");
         assert!(json.contains("\"fileType\":\"application/pdf\""), "{json}");
         // Keys come out sorted by id (BTreeMap), whatever order the files were given in.
-        assert!(json.find("\"f1\"").unwrap() < json.find("\"f2\"").unwrap(), "{json}");
+        assert!(
+            json.find("\"f1\"").unwrap() < json.find("\"f2\"").unwrap(),
+            "{json}"
+        );
         // Only the file with a hash carries sha256; preview is unset on both.
         assert_eq!(json.matches("\"sha256\"").count(), 1, "{json}");
         assert!(json.contains("\"sha256\":\"deadbeef\""), "{json}");
@@ -289,8 +288,7 @@ mod tests {
 
     #[test]
     fn parse_session_reads_session_id_and_tokens() {
-        let parsed =
-            parse_session(r#"{"sessionId":"s1","files":{"f1":"t1","f2":"t2"}}"#).unwrap();
+        let parsed = parse_session(r#"{"sessionId":"s1","files":{"f1":"t1","f2":"t2"}}"#).unwrap();
         let mut tokens = BTreeMap::new();
         tokens.insert("f1".to_string(), "t1".to_string());
         tokens.insert("f2".to_string(), "t2".to_string());

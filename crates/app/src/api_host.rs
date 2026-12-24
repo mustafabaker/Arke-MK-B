@@ -48,12 +48,7 @@ pub(crate) fn post_ai_plan_result(message: usize, entry: usize, ok: bool, note: 
 }
 
 /// Queues one DocNano message or status line for its panel.
-pub(crate) fn post_docnano_reply(
-    failed: bool,
-    title: String,
-    text: String,
-    done: bool,
-) -> bool {
+pub(crate) fn post_docnano_reply(failed: bool, title: String, text: String, done: bool) -> bool {
     post_ui(api::Action::DocNanoReply {
         failed,
         title,

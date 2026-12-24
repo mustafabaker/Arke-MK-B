@@ -84,8 +84,6 @@ mod cli;
 mod cloud_places;
 mod commands;
 mod crashlog;
-mod mkb_actions;
-mod mkb_docnano;
 #[cfg(feature = "demo-devices")]
 mod demo_phone;
 mod disk_turns;
@@ -115,6 +113,8 @@ mod menu_names;
 mod menu_order;
 mod menu_pin_looks;
 mod menu_rows;
+mod mkb_actions;
+mod mkb_docnano;
 mod net_dialog;
 mod net_space;
 mod onboarding;

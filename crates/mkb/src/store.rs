@@ -46,7 +46,11 @@ pub fn data_dir() -> PathBuf {
         return PathBuf::from(xdg).join("arke").join("mkb");
     }
     if let Some(home) = std::env::var_os("HOME").filter(|v| !v.is_empty()) {
-        return PathBuf::from(home).join(".local").join("share").join("arke").join("mkb");
+        return PathBuf::from(home)
+            .join(".local")
+            .join("share")
+            .join("arke")
+            .join("mkb");
     }
     PathBuf::from(".arke-mkb")
 }
@@ -87,9 +91,10 @@ pub fn save_json<T: Serialize>(path: &Path, value: &T) -> std::io::Result<()> {
         std::fs::create_dir_all(parent)?;
     }
     let text = serde_json::to_string_pretty(value).map_err(std::io::Error::other)?;
-    let file_name = path
-        .file_name()
-        .map_or_else(|| String::from("store.json"), |n| n.to_string_lossy().into_owned());
+    let file_name = path.file_name().map_or_else(
+        || String::from("store.json"),
+        |n| n.to_string_lossy().into_owned(),
+    );
     let seq = TMP_COUNTER.fetch_add(1, Ordering::Relaxed);
     let tmp = path.with_file_name(format!(".{file_name}.{}.{seq}.tmp", std::process::id()));
     std::fs::write(&tmp, text)?;

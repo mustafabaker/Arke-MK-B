@@ -38,10 +38,13 @@ pub fn destination(dest_folder: &Path, file_name: &str, taken: &BTreeSet<String>
     }
 
     let path = Path::new(file_name);
-    let stem = path
-        .file_stem()
-        .map_or_else(|| file_name.to_string(), |stem| stem.to_string_lossy().into_owned());
-    let extension = path.extension().map(|ext| ext.to_string_lossy().into_owned());
+    let stem = path.file_stem().map_or_else(
+        || file_name.to_string(),
+        |stem| stem.to_string_lossy().into_owned(),
+    );
+    let extension = path
+        .extension()
+        .map(|ext| ext.to_string_lossy().into_owned());
 
     let mut number: u64 = 2;
     loop {
@@ -399,7 +402,11 @@ mod tests {
     #[test]
     fn plan_moveto_with_blank_destination_is_skipped_without_fallback() {
         let store = store_of(vec![
-            pdf_rule("blank-move", r"C:\Downloads", RuleAction::MoveTo("   ".to_string())),
+            pdf_rule(
+                "blank-move",
+                r"C:\Downloads",
+                RuleAction::MoveTo("   ".to_string()),
+            ),
             pdf_rule("later", r"C:\Downloads", RuleAction::Notify),
         ]);
 
@@ -416,7 +423,11 @@ mod tests {
     #[test]
     fn plan_tag_with_empty_tag_is_skipped_and_valid_tag_has_no_target() {
         let blank = store_of(vec![
-            pdf_rule("blank-tag", r"C:\Downloads", RuleAction::Tag(" \t ".to_string())),
+            pdf_rule(
+                "blank-tag",
+                r"C:\Downloads",
+                RuleAction::Tag(" \t ".to_string()),
+            ),
             pdf_rule("later", r"C:\Downloads", RuleAction::Notify),
         ]);
         let planned = plan(
@@ -521,18 +532,19 @@ mod tests {
         let planned = plan(
             &store,
             Path::new(r"C:\Downloads"),
-            &entries(&[
-                ("c.pdf", 1),
-                ("a.txt", 2),
-                ("b.log", 3),
-                ("d.png", 4),
-            ]),
+            &entries(&[("c.pdf", 1), ("a.txt", 2), ("b.log", 3), ("d.png", 4)]),
             &BTreeSet::new(),
             &BTreeSet::new(),
         );
         let names: Vec<&str> = planned
             .iter()
-            .map(|p| p.source.file_name().unwrap_or_default().to_str().unwrap_or_default())
+            .map(|p| {
+                p.source
+                    .file_name()
+                    .unwrap_or_default()
+                    .to_str()
+                    .unwrap_or_default()
+            })
             .collect();
         assert_eq!(names, vec!["c.pdf", "a.txt", "b.log"]);
         assert_eq!(
@@ -546,15 +558,31 @@ mod tests {
 
     #[test]
     fn tags_for_collects_distinct_trimmed_tags_in_store_order() {
-        let mut off = pdf_rule("hidden", r"C:\Downloads", RuleAction::Tag("hidden".to_string()));
+        let mut off = pdf_rule(
+            "hidden",
+            r"C:\Downloads",
+            RuleAction::Tag("hidden".to_string()),
+        );
         off.enabled = false;
         let store = store_of(vec![
-            pdf_rule("first", r"C:\Downloads", RuleAction::Tag("  urgent  ".to_string())),
-            pdf_rule("duplicate", r"C:\Downloads", RuleAction::Tag("urgent".to_string())),
+            pdf_rule(
+                "first",
+                r"C:\Downloads",
+                RuleAction::Tag("  urgent  ".to_string()),
+            ),
+            pdf_rule(
+                "duplicate",
+                r"C:\Downloads",
+                RuleAction::Tag("urgent".to_string()),
+            ),
             pdf_rule("blank", r"C:\Downloads", RuleAction::Tag("   ".to_string())),
             pdf_rule("notice", r"C:\Downloads", RuleAction::Notify),
             off,
-            pdf_rule("elsewhere", r"D:\Downloads", RuleAction::Tag("other".to_string())),
+            pdf_rule(
+                "elsewhere",
+                r"D:\Downloads",
+                RuleAction::Tag("other".to_string()),
+            ),
             Rule {
                 name: "text".to_string(),
                 folder: r"C:\Downloads".to_string(),
@@ -562,7 +590,11 @@ mod tests {
                 action: RuleAction::Tag("text".to_string()),
                 enabled: true,
             },
-            pdf_rule("second", r"C:\Downloads", RuleAction::Tag("later".to_string())),
+            pdf_rule(
+                "second",
+                r"C:\Downloads",
+                RuleAction::Tag("later".to_string()),
+            ),
         ]);
 
         assert_eq!(

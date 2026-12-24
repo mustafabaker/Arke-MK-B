@@ -1,6 +1,14 @@
 #![allow(clippy::disallowed_methods, reason = "build scripts are exempt")]
 
 fn main() {
+    // Cross-compiling Windows from Linux skips HLSL compilation: copy the precompiled file.
+    // Not set on GitHub Actions' windows-latest, so release builds are unchanged.
+    if let Ok(src) = std::env::var("GPUI_SHADERS_BYTES_FILE") {
+        let out = std::path::PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("shaders_bytes.rs");
+        std::fs::copy(&src, &out).expect("copying precompiled shaders_bytes.rs");
+        println!("cargo:rerun-if-changed={src}");
+        println!("cargo:rerun-if-env-changed=GPUI_SHADERS_BYTES_FILE");
+    }
     #[cfg(not(all(target_os = "windows", not(debug_assertions))))]
     println!("cargo:rerun-if-changed=build.rs");
     #[cfg(target_os = "windows")]

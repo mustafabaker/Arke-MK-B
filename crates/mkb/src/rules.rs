@@ -47,9 +47,7 @@ pub struct Rule {
 /// Normalizes a folder path for comparison: `/` becomes `\`, trailing separators are
 /// dropped and everything is lowercased, the way Windows compares paths.
 fn folder_key(s: &str) -> String {
-    s.replace('/', "\\")
-        .trim_end_matches('\\')
-        .to_lowercase()
+    s.replace('/', "\\").trim_end_matches('\\').to_lowercase()
 }
 
 /// Normalizes a rule name for comparison: trimmed and lowercased.
@@ -162,7 +160,10 @@ impl RuleStore {
         if rule.name.trim().is_empty()
             || rule.folder.trim().is_empty()
             || rule.conditions.is_empty()
-            || self.rules.iter().any(|r| name_key(&r.name) == name_key(&rule.name))
+            || self
+                .rules
+                .iter()
+                .any(|r| name_key(&r.name) == name_key(&rule.name))
         {
             return false;
         }
@@ -227,12 +228,7 @@ impl RuleStore {
 mod tests {
     use super::*;
 
-    fn rule(
-        name: &str,
-        folder: &str,
-        conditions: Vec<RuleCondition>,
-        action: RuleAction,
-    ) -> Rule {
+    fn rule(name: &str, folder: &str, conditions: Vec<RuleCondition>, action: RuleAction) -> Rule {
         Rule {
             name: name.to_string(),
             folder: folder.to_string(),
@@ -309,7 +305,12 @@ mod tests {
 
     #[test]
     fn action_labels_are_arabic() {
-        let moved = rule("m", "C:\\in", vec![], RuleAction::MoveTo("C:\\Done".to_string()));
+        let moved = rule(
+            "m",
+            "C:\\in",
+            vec![],
+            RuleAction::MoveTo("C:\\Done".to_string()),
+        );
         assert_eq!(moved.action_label(), "نقل إلى C:\\Done");
         let tagged = rule("t", "C:\\in", vec![], RuleAction::Tag("urgent".to_string()));
         assert_eq!(tagged.action_label(), "وسم urgent");
@@ -342,7 +343,10 @@ mod tests {
             RuleAction::Notify,
         )));
 
-        assert_eq!(store.get("invoices").map(|r| r.name.as_str()), Some("Invoices"));
+        assert_eq!(
+            store.get("invoices").map(|r| r.name.as_str()),
+            Some("Invoices")
+        );
         assert!(store.get("missing").is_none());
         assert!(store.get("invoices").is_some_and(|r| r.enabled));
 
@@ -425,8 +429,7 @@ mod tests {
 
     #[test]
     fn confirmed_is_off_unless_the_file_says_so() {
-        let old: RuleStore =
-            serde_json::from_str(r#"{"rules":[],"runs":[]}"#).unwrap();
+        let old: RuleStore = serde_json::from_str(r#"{"rules":[],"runs":[]}"#).unwrap();
         assert!(!old.confirmed);
         let json = serde_json::to_string(&RuleStore {
             confirmed: true,

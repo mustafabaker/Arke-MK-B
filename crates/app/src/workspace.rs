@@ -27,9 +27,9 @@ use crate::settings::{SettingsStore, TabLayout};
 use crate::theme::{self, UiFont as _};
 
 mod ai_chat;
-mod docnano_panel;
 mod arrange;
 mod dialogs;
+mod docnano_panel;
 mod drag_watch;
 mod edit_layout;
 mod events;
@@ -741,11 +741,8 @@ impl Workspace {
         let sidebar = cx.new(|cx| sidebar::Sidebar::new(this_ws, cx));
         let sidebar_events = cx.subscribe_in(&sidebar, window, Self::on_sidebar_event);
         let ai_chat_input = cx.new(|cx| {
-            crate::text_input::TextInput::new(
-                rust_i18n::t!("mkb_chat.placeholder").to_string(),
-                cx,
-            )
-            .key_stop()
+            crate::text_input::TextInput::new(rust_i18n::t!("mkb_chat.placeholder").to_string(), cx)
+                .key_stop()
         });
         let ai_chat_sub = cx.subscribe_in(&ai_chat_input, window, Self::on_ai_chat_input);
         let docnano_search = cx.new(|cx| {

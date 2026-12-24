@@ -13,6 +13,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
+use rust_i18n::t;
+
 /// The DocNano commit MK-B installs: a fixed version, never `main`'s head.
 const DOCNANO_COMMIT: &str = "f7e63412985ec66f0f48b4ab99f2fde903d93e8a";
 /// The DocNano source archive at [`DOCNANO_COMMIT`].
@@ -114,26 +116,20 @@ fn refresh_exe_cache() {
     *cache = None;
 }
 
-/// The last [`OUTPUT_CAP`] characters of `text`, with a note when it was cut.
+/// The output capped at [`OUTPUT_CAP`] bytes, with a translated note when it was cut.
 fn cap_text(text: &str) -> String {
-    if text.len() <= OUTPUT_CAP {
-        return text.to_owned();
+    match arke_mkb::docnano_text::cap_prefix(text, OUTPUT_CAP) {
+        Some(prefix) => format!(
+            "{}{}",
+            prefix,
+            t!(
+                "mkb_docnano.result_capped",
+                shown = prefix.len(),
+                total = text.len()
+            )
+        ),
+        None => text.to_owned(),
     }
-    let mut end = OUTPUT_CAP;
-    while !text.is_char_boundary(end) {
-        end -= 1;
-    }
-    format!("{}\n\n… (قُصّ الناتج: {} حرفًا من {} )", &text[..end], end, text.len())
-}
-
-/// The last 800 characters of a process's output, for an error message.
-fn tail(text: &str) -> String {
-    let text = text.trim();
-    let mut start = text.len().saturating_sub(800);
-    while !text.is_char_boundary(start) {
-        start += 1;
-    }
-    text[start..].to_owned()
 }
 
 /// Runs `program` with `args` and returns its stdout; a failure carries the end of its stderr.
@@ -149,18 +145,22 @@ fn run(program: &Path, args: &[&OsStr]) -> Result<String, String> {
         use std::os::windows::process::CommandExt as _;
         command.creation_flags(CREATE_NO_WINDOW);
     }
-    let output = command
-        .output()
-        .map_err(|err| format!("تعذّر تشغيل {}: {err}", program.display()))?;
+    let output = command.output().map_err(|err| {
+        t!("mkb_docnano.err_run", path = program.display(), err = err).to_string()
+    })?;
     if !output.status.success() {
         let err = String::from_utf8_lossy(&output.stderr);
         let out = String::from_utf8_lossy(&output.stdout);
         let detail = if err.trim().is_empty() { out } else { err };
-        return Err(format!(
-            "فشل {}: {}",
-            program.file_name().map_or_else(|| "الأمر".to_owned(), |n| n.to_string_lossy().into_owned()),
-            tail(&detail)
-        ));
+        return Err(t!(
+            "mkb_docnano.err_command",
+            name = program.file_name().map_or_else(
+                || t!("mkb_docnano.err_command_name").to_string(),
+                |n| n.to_string_lossy().into_owned(),
+            ),
+            detail = arke_mkb::docnano_text::tail_slice(&detail, 800)
+        )
+        .to_string());
     }
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
@@ -168,25 +168,29 @@ fn run(program: &Path, args: &[&OsStr]) -> Result<String, String> {
 /// Downloads `url` into `target` through the platform's HTTPS stack.
 fn download(url: &str, target: &Path) -> Result<(), String> {
     if let Some(parent) = target.parent() {
-        std::fs::create_dir_all(parent)
-            .map_err(|err| format!("تعذّر إنشاء {}: {err}", parent.display()))?;
+        std::fs::create_dir_all(parent).map_err(|err| {
+            t!("mkb_docnano.err_create", path = parent.display(), err = err).to_string()
+        })?;
     }
-    let mut file = std::fs::File::create(target)
-        .map_err(|err| format!("تعذّر كتابة {}: {err}", target.display()))?;
+    let mut file = std::fs::File::create(target).map_err(|err| {
+        t!("mkb_docnano.err_write", path = target.display(), err = err).to_string()
+    })?;
     crate::platform::http::get_resumed_via(url, &mut file, &mut |_, _| true, None)
-        .map_err(|err| format!("تعذّر تنزيل {url}: {err}"))
+        .map_err(|err| t!("mkb_docnano.err_download", url = url, err = err).to_string())
 }
 
 /// Extracts every file of `zip_path` under `target` (entries that leave it are skipped).
 fn extract_zip(zip_path: &Path, target: &Path) -> Result<(), String> {
-    let file = std::fs::File::open(zip_path)
-        .map_err(|err| format!("تعذّر فتح {}: {err}", zip_path.display()))?;
-    let mut archive = zip::ZipArchive::new(file)
-        .map_err(|err| format!("ملف مضغوط تالف {}: {err}", zip_path.display()))?;
+    let file = std::fs::File::open(zip_path).map_err(|err| {
+        t!("mkb_docnano.err_open", path = zip_path.display(), err = err).to_string()
+    })?;
+    let mut archive = zip::ZipArchive::new(file).map_err(|err| {
+        t!("mkb_docnano.err_zip", path = zip_path.display(), err = err).to_string()
+    })?;
     for index in 0..archive.len() {
-        let mut entry = archive
-            .by_index(index)
-            .map_err(|err| format!("تعذّر قراءة {}: {err}", zip_path.display()))?;
+        let mut entry = archive.by_index(index).map_err(|err| {
+            t!("mkb_docnano.err_read", path = zip_path.display(), err = err).to_string()
+        })?;
         let Some(relative) = entry.enclosed_name() else {
             continue;
         };
@@ -196,13 +200,16 @@ fn extract_zip(zip_path: &Path, target: &Path) -> Result<(), String> {
             continue;
         }
         if let Some(parent) = out.parent() {
-            std::fs::create_dir_all(parent)
-                .map_err(|err| format!("تعذّر إنشاء {}: {err}", parent.display()))?;
+            std::fs::create_dir_all(parent).map_err(|err| {
+                t!("mkb_docnano.err_create", path = parent.display(), err = err).to_string()
+            })?;
         }
-        let mut outfile = std::fs::File::create(&out)
-            .map_err(|err| format!("تعذّر كتابة {}: {err}", out.display()))?;
-        std::io::copy(&mut entry, &mut outfile)
-            .map_err(|err| format!("تعذّر فك {}: {err}", out.display()))?;
+        let mut outfile = std::fs::File::create(&out).map_err(|err| {
+            t!("mkb_docnano.err_write", path = out.display(), err = err).to_string()
+        })?;
+        std::io::copy(&mut entry, &mut outfile).map_err(|err| {
+            t!("mkb_docnano.err_extract", path = out.display(), err = err).to_string()
+        })?;
         #[cfg(unix)]
         if let Some(mode) = entry.unix_mode() {
             use std::os::unix::fs::PermissionsExt as _;
@@ -232,17 +239,18 @@ fn ensure_uv() -> Result<PathBuf, String> {
         let extracted = tools_dir().join("uv-extract");
         let _ = std::fs::remove_dir_all(&extracted);
         extract_zip(&zip, &extracted)?;
-        std::fs::create_dir_all(&uv_dir)
-            .map_err(|err| format!("تعذّر إنشاء {}: {err}", uv_dir.display()))?;
+        std::fs::create_dir_all(&uv_dir).map_err(|err| {
+            t!("mkb_docnano.err_create", path = uv_dir.display(), err = err).to_string()
+        })?;
         std::fs::copy(extracted.join("uv.exe"), &uv_exe)
-            .map_err(|err| format!("تعذّر تثبيت uv: {err}"))?;
+            .map_err(|err| t!("mkb_docnano.err_uv_install", err = err).to_string())?;
         let _ = std::fs::remove_file(&zip);
         let _ = std::fs::remove_dir_all(&extracted);
         Ok(uv_exe)
     }
     #[cfg(not(windows))]
     {
-        Err("uv غير موجود: ثبّته أولًا (curl -LsSf https://astral.sh/uv/install.sh | sh)".to_owned())
+        Err(t!("mkb_docnano.err_uv_missing").to_string())
     }
 }
 
@@ -263,7 +271,7 @@ fn find_project(src: &Path) -> Result<PathBuf, String> {
             }
         }
     }
-    Err("لم يُعثر على مشروع DocNano في الأرشيف".to_owned())
+    Err(t!("mkb_docnano.err_project").to_string())
 }
 
 /// Installs DocNano into MK-B's tools folder (background thread): `uv` (downloaded if missing),
@@ -271,7 +279,9 @@ fn find_project(src: &Path) -> Result<PathBuf, String> {
 /// install. Returns the Arabic note shown when it succeeds.
 pub(crate) fn install() -> Result<String, String> {
     let base = docnano_dir();
-    std::fs::create_dir_all(&base).map_err(|err| format!("تعذّر إنشاء {}: {err}", base.display()))?;
+    std::fs::create_dir_all(&base).map_err(|err| {
+        t!("mkb_docnano.err_create", path = base.display(), err = err).to_string()
+    })?;
     let uv = ensure_uv()?;
     let venv = venv_dir();
     let python = venv_python();
@@ -287,7 +297,7 @@ pub(crate) fn install() -> Result<String, String> {
         )?;
     }
     if !python.is_file() {
-        return Err("تعذّر إنشاء بيئة Python لـ DocNano".to_owned());
+        return Err(t!("mkb_docnano.err_venv").to_string());
     }
     let zip = base.join("docnano.zip");
     download(DOCNANO_ZIP_URL, &zip)?;
@@ -313,15 +323,17 @@ pub(crate) fn install() -> Result<String, String> {
             "{{\"source\": \"github.com/afizs/docnano\", \"commit\": \"{DOCNANO_COMMIT}\", \"short\": \"{short}\"}}\n"
         ),
     )
-    .map_err(|err| format!("تعذّر تسجيل التثبيت: {err}"))?;
+    .map_err(|err| t!("mkb_docnano.err_record", err = err).to_string())?;
     refresh_exe_cache();
     if docnano_exe().is_none() {
-        return Err("اكتمل التثبيت لكن docnano غير قابل للتشغيل".to_owned());
+        return Err(t!("mkb_docnano.err_not_runnable").to_string());
     }
-    Ok(format!(
-        "تم تثبيت DocNano ({short}) في {}.\nأول تحليل ينزّل نموذج OCR (~166 MB) تلقائيًا من LiteParse، ثم يعمل محليًا.",
-        venv.display()
-    ))
+    Ok(t!(
+        "mkb_docnano.install_ok",
+        short = short,
+        dir = venv.display()
+    )
+    .to_string())
 }
 
 /// What an analysis returns.
@@ -330,65 +342,24 @@ pub(crate) struct Analyzed {
     pub(crate) text: String,
 }
 
-/// One table cell as Markdown: pipes escaped, newlines flattened.
-fn table_cell(value: &serde_json::Value) -> String {
-    let text = value
-        .as_str()
-        .map_or_else(|| value.to_string(), str::to_owned);
-    text.replace('|', "\\|")
-        .replace(['\n', '\r'], " ")
-        .trim()
-        .to_owned()
-}
-
 /// A `--summary` payload as Markdown: its text, then every recovered table as a real table.
-fn summary_text(payload: &serde_json::Value) -> String {
-    let mut out = String::new();
-    if let Some(text) = payload.get("text").and_then(|value| value.as_str()) {
-        out.push_str(text);
-    }
-    let Some(tables) = payload.get("tables").and_then(|value| value.as_array()) else {
-        return out;
-    };
-    for (index, table) in tables.iter().enumerate() {
-        let headers: Vec<String> = table
-            .get("headers")
-            .and_then(|value| value.as_array())
-            .map(|cells| cells.iter().map(table_cell).collect())
-            .unwrap_or_default();
-        let rows: Vec<Vec<String>> = table
-            .get("rows")
-            .and_then(|value| value.as_array())
-            .map(|rows| {
-                rows.iter()
-                    .map(|row| {
-                        row.as_array()
-                            .map(|cells| cells.iter().map(table_cell).collect())
-                            .unwrap_or_default()
-                    })
-                    .collect()
-            })
-            .unwrap_or_default();
-        if headers.is_empty() && rows.is_empty() {
-            continue;
-        }
-        let width = headers
-            .len()
-            .max(rows.iter().map(Vec::len).max().unwrap_or(0))
-            .max(1);
+fn render_summary(payload: &serde_json::Value) -> String {
+    let mut out = arke_mkb::docnano_text::summary_text(payload)
+        .unwrap_or_default()
+        .to_owned();
+    for (index, table) in arke_mkb::docnano_text::tables_from_summary(payload)
+        .iter()
+        .enumerate()
+    {
         let page = table
-            .get("page")
-            .and_then(serde_json::Value::as_u64)
-            .map(|page| format!(" (صفحة {page})"))
+            .page
+            .map(|page| t!("mkb_docnano.table_page", page = page).to_string())
             .unwrap_or_default();
-        out.push_str(&format!("\n\n### جدول {}{page}\n\n", index + 1));
-        let mut header = headers;
-        header.resize(width, String::new());
-        out.push_str(&format!("| {} |\n", header.join(" | ")));
+        out.push_str(&t!("mkb_docnano.table", index = index + 1, page = page));
+        let width = table.headers.len().max(1);
+        out.push_str(&format!("| {} |\n", table.headers.join(" | ")));
         out.push_str(&format!("|{}|\n", vec![" --- "; width].join("|")));
-        for row in rows {
-            let mut row = row;
-            row.resize(width, String::new());
+        for row in &table.rows {
             out.push_str(&format!("| {} |\n", row.join(" | ")));
         }
     }
@@ -398,17 +369,29 @@ fn summary_text(payload: &serde_json::Value) -> String {
 /// Parses one file with DocNano (background thread). Blocking: the caller runs it off the UI
 /// thread. Output goes to files, not pipes, so a huge document cannot deadlock the wait.
 pub(crate) fn analyze(path: &Path) -> Result<Analyzed, String> {
-    let exe = docnano_exe().ok_or_else(|| {
-        "DocNano غير مثبت: اضغط «تثبيت DocNano» في لوحة المحادثة أولًا".to_owned()
-    })?;
+    let exe = docnano_exe().ok_or_else(|| t!("mkb_docnano.not_installed").to_string())?;
     let base = docnano_dir();
-    std::fs::create_dir_all(&base).map_err(|err| format!("تعذّر إنشاء {}: {err}", base.display()))?;
+    std::fs::create_dir_all(&base).map_err(|err| {
+        t!("mkb_docnano.err_create", path = base.display(), err = err).to_string()
+    })?;
     let out_path = base.join("last-run.out");
     let err_path = base.join("last-run.err");
-    let out_file = std::fs::File::create(&out_path)
-        .map_err(|err| format!("تعذّر كتابة {}: {err}", out_path.display()))?;
-    let err_file = std::fs::File::create(&err_path)
-        .map_err(|err| format!("تعذّر كتابة {}: {err}", err_path.display()))?;
+    let out_file = std::fs::File::create(&out_path).map_err(|err| {
+        t!(
+            "mkb_docnano.err_write",
+            path = out_path.display(),
+            err = err
+        )
+        .to_string()
+    })?;
+    let err_file = std::fs::File::create(&err_path).map_err(|err| {
+        t!(
+            "mkb_docnano.err_write",
+            path = err_path.display(),
+            err = err
+        )
+        .to_string()
+    })?;
     let mut command = std::process::Command::new(&exe);
     command
         .arg(path)
@@ -428,7 +411,7 @@ pub(crate) fn analyze(path: &Path) -> Result<Analyzed, String> {
     }
     let mut child = command
         .spawn()
-        .map_err(|err| format!("تعذّر تشغيل DocNano: {err}"))?;
+        .map_err(|err| t!("mkb_docnano.err_run_docnano", err = err).to_string())?;
     let started = Instant::now();
     let status = loop {
         match child.try_wait() {
@@ -437,30 +420,42 @@ pub(crate) fn analyze(path: &Path) -> Result<Analyzed, String> {
                 if started.elapsed() > ANALYZE_TIMEOUT {
                     let _ = child.kill();
                     let _ = child.wait();
-                    return Err("انتهت مهلة التحليل (20 دقيقة)".to_owned());
+                    return Err(t!("mkb_docnano.err_timeout").to_string());
                 }
                 std::thread::sleep(Duration::from_millis(300));
             }
-            Err(err) => return Err(format!("تعذّر متابعة DocNano: {err}")),
+            Err(err) => return Err(t!("mkb_docnano.err_follow", err = err).to_string()),
         }
     };
     let raw = std::fs::read_to_string(&out_path).unwrap_or_default();
     let err = std::fs::read_to_string(&err_path).unwrap_or_default();
     if !status.success() {
         let detail = if err.trim().is_empty() { raw } else { err };
-        return Err(format!("فشل DocNano: {}", tail(&detail)));
+        return Err(t!(
+            "mkb_docnano.err_failed",
+            detail = arke_mkb::docnano_text::tail_slice(&detail, 800)
+        )
+        .to_string());
     }
     // `--summary` is JSON: keep the text and append the recovered tables as real Markdown
     // tables (the raw text often loses the cells' order). Not JSON: keep it as it came.
     let text = match serde_json::from_str::<serde_json::Value>(&raw) {
         Ok(serde_json::Value::Array(items)) => {
-            let joined: Vec<String> = items.iter().map(summary_text).collect();
+            let joined: Vec<String> = items.iter().map(render_summary).collect();
             let joined = joined.join("\n\n");
-            if joined.trim().is_empty() { raw } else { joined }
+            if joined.trim().is_empty() {
+                raw
+            } else {
+                joined
+            }
         }
         Ok(value) => {
-            let rendered = summary_text(&value);
-            if rendered.trim().is_empty() { raw } else { rendered }
+            let rendered = render_summary(&value);
+            if rendered.trim().is_empty() {
+                raw
+            } else {
+                rendered
+            }
         }
         Err(_) => raw,
     };

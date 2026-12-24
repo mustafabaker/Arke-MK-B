@@ -6,6 +6,7 @@
 
 pub mod ai;
 pub mod ai_prompts;
+pub mod docnano_text;
 pub mod names;
 pub mod rules;
 pub mod rules_plan;

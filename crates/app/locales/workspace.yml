@@ -4104,3 +4104,240 @@ layout.shown_done:
   it: "Mostrato: %{name}"
   pl: "Pokazano: %{name}"
   uk: "Показано: %{name}"
+
+# ─── MK-B DocNano and AI chat
+
+mkb_docnano.title:
+  en: "Document analysis"
+  ar: "تحليل مستند"
+mkb_docnano.subtitle:
+  en: "Local OCR via DocNano"
+  ar: "OCR محلي عبر DocNano"
+mkb_docnano.close:
+  en: "Close"
+  ar: "إغلاق"
+mkb_docnano.context:
+  en: "Folder: %{folder} · Shown: %{shown} · Selected: %{selected}"
+  ar: "المجلد: %{folder} · المعروض: %{shown} · المحدد: %{selected}"
+mkb_docnano.empty:
+  en: "Select a file (PDF, image, or Office document), then press \"Analyze selected\". The text is extracted locally and shown here ready to copy."
+  ar: "حدد ملفًا (PDF أو صورة أو مستند Office) ثم اضغط «تحليل المحدد». يُستخرج النص محليًا ويظهر هنا جاهزًا للنسخ."
+mkb_docnano.run:
+  en: "Analyze selected"
+  ar: "تحليل المحدد"
+mkb_docnano.running:
+  en: "Analyzing…"
+  ar: "جارٍ التحليل…"
+mkb_docnano.install:
+  en: "Install DocNano (~240MB)"
+  ar: "تثبيت DocNano (~240MB)"
+mkb_docnano.installing:
+  en: "Installing…"
+  ar: "جارٍ التثبيت…"
+mkb_docnano.installed:
+  en: "DocNano installed"
+  ar: "DocNano مثبت"
+mkb_docnano.install_start:
+  en: "Started installing DocNano: uv if needed, then a Python 3.12 environment, then the packages from a pinned commit, then the OCR model on first analysis. It may take minutes depending on your connection."
+  ar: "بدأ تثبيت DocNano: uv إن لزم، ثم بيئة Python 3.12، ثم الحزم من commit مثبت، ثم ينزل نموذج OCR عند أول تحليل. قد يستغرق دقائق حسب الشبكة."
+mkb_docnano.install_ok:
+  en: "Installed DocNano (%{short}) in %{dir}.\nThe first analysis downloads the OCR model (~166 MB) from LiteParse, then runs locally."
+  ar: "تم تثبيت DocNano (%{short}) في %{dir}.\nأول تحليل ينزّل نموذج OCR (~166 MB) تلقائيًا من LiteParse، ثم يعمل محليًا."
+mkb_docnano.not_installed:
+  en: "DocNano is not installed. Press \"Install DocNano\" in the panel first."
+  ar: "DocNano غير مثبت: اضغط «تثبيت DocNano» في اللوحة أولًا."
+mkb_docnano.no_selection:
+  en: "Select a file or folder first to analyze."
+  ar: "حدد ملفًا أو مجلدًا في المجلد أولًا ليُحلَّل."
+mkb_docnano.analyzing_count:
+  en: "Analyzing %{count} item(s)… (the first analysis downloads the OCR model once)"
+  ar: "جارٍ تحليل %{count} عنصرًا… (أول تحليل ينزّل نموذج OCR مرة واحدة)"
+mkb_docnano.done:
+  en: "Analysis finished."
+  ar: "انتهى التحليل."
+mkb_docnano.old_format:
+  en: "This old format cannot be read locally: save it as .docx/.xlsx/.pptx and analyze again."
+  ar: "الصيغة القديمة غير مدعومة للقراءة المحلية: احفظ الملف .docx/.xlsx/.pptx ثم أعد التحليل."
+mkb_docnano.no_text:
+  en: "(No text found in this file)"
+  ar: "(لم يُستخرج نص من هذا الملف)"
+mkb_docnano.capped:
+  en: "\n\n… (text cut at %{max} characters)"
+  ar: "\n\n… (قُصّ النص عند %{max} حرف)"
+mkb_docnano.result_capped:
+  en: "\n\n… (output cut: %{shown} of %{total} characters)"
+  ar: "\n\n… (قُصّ الناتج: %{shown} حرفًا من %{total} )"
+mkb_docnano.copy:
+  en: "Copy"
+  ar: "نسخ"
+mkb_docnano.copy_selection:
+  en: "Copy selection"
+  ar: "نسخ المحدد"
+mkb_docnano.copy_empty:
+  en: "Drag over some text first, then press \"Copy selection\"."
+  ar: "ظلل نصًا بالسحب أولًا ثم اضغط «نسخ المحدد»."
+mkb_docnano.copy_blank:
+  en: "The selection is empty."
+  ar: "التحديد فارغ."
+mkb_docnano.copied_selection:
+  en: "Selected text copied."
+  ar: "نُسخ النص المحدد."
+mkb_docnano.copied_line:
+  en: "Analysis text copied."
+  ar: "نُسخ نص التحليل."
+mkb_docnano.clear:
+  en: "Clear results"
+  ar: "مسح النتائج"
+mkb_docnano.prev:
+  en: "Previous"
+  ar: "السابق"
+mkb_docnano.next:
+  en: "Next"
+  ar: "التالي"
+mkb_docnano.hits:
+  en: "%{position}%{hits} match(es)"
+  ar: "%{position}%{hits} نتيجة"
+mkb_docnano.table:
+  en: "\n\n### Table %{index}%{page}\n\n"
+  ar: "\n\n### جدول %{index}%{page}\n\n"
+mkb_docnano.table_page:
+  en: " (page %{page})"
+  ar: " (صفحة %{page})"
+mkb_docnano.err_create:
+  en: "Could not create %{path}: %{err}"
+  ar: "تعذّر إنشاء %{path}: %{err}"
+mkb_docnano.err_write:
+  en: "Could not write %{path}: %{err}"
+  ar: "تعذّر كتابة %{path}: %{err}"
+mkb_docnano.err_read:
+  en: "Could not read %{path}: %{err}"
+  ar: "تعذّر قراءة %{path}: %{err}"
+mkb_docnano.err_open:
+  en: "Could not open %{path}: %{err}"
+  ar: "تعذّر فتح %{path}: %{err}"
+mkb_docnano.err_download:
+  en: "Could not download %{url}: %{err}"
+  ar: "تعذّر تنزيل %{url}: %{err}"
+mkb_docnano.err_zip:
+  en: "Corrupt archive %{path}: %{err}"
+  ar: "ملف مضغوط تالف %{path}: %{err}"
+mkb_docnano.err_extract:
+  en: "Could not unpack %{path}: %{err}"
+  ar: "تعذّر فك %{path}: %{err}"
+mkb_docnano.err_command:
+  en: "Failed %{name}: %{detail}"
+  ar: "فشل %{name}: %{detail}"
+mkb_docnano.err_run:
+  en: "Could not run %{path}: %{err}"
+  ar: "تعذّر تشغيل %{path}: %{err}"
+mkb_docnano.err_run_docnano:
+  en: "Could not run DocNano: %{err}"
+  ar: "تعذّر تشغيل DocNano: %{err}"
+mkb_docnano.err_follow:
+  en: "Could not continue DocNano: %{err}"
+  ar: "تعذّر متابعة DocNano: %{err}"
+mkb_docnano.err_failed:
+  en: "DocNano failed: %{detail}"
+  ar: "فشل DocNano: %{detail}"
+mkb_docnano.err_command_name:
+  en: "command"
+  ar: "الأمر"
+mkb_docnano.err_uv_missing:
+  en: "uv is missing: install it first (curl -LsSf https://astral.sh/uv/install.sh | sh)"
+  ar: "uv غير موجود: ثبّته أولًا (curl -LsSf https://astral.sh/uv/install.sh | sh)"
+mkb_docnano.err_uv_install:
+  en: "Could not install uv: %{err}"
+  ar: "تعذّر تثبيت uv: %{err}"
+mkb_docnano.err_project:
+  en: "DocNano project not found in the archive."
+  ar: "لم يُعثر على مشروع DocNano في الأرشيف."
+mkb_docnano.err_venv:
+  en: "Could not create the Python environment for DocNano."
+  ar: "تعذّر إنشاء بيئة Python لـ DocNano."
+mkb_docnano.err_record:
+  en: "Could not save the install record: %{err}"
+  ar: "تعذّر تسجيل التثبيت: %{err}"
+mkb_docnano.err_not_runnable:
+  en: "Install finished, but docnano cannot be run."
+  ar: "اكتمل التثبيت لكن docnano غير قابل للتشغيل."
+mkb_docnano.err_timeout:
+  en: "Analysis timed out (20 minutes)."
+  ar: "انتهت مهلة التحليل (20 دقيقة)."
+mkb_chat.title:
+  en: "AI chat"
+  ar: "محادثة الذكاء"
+mkb_chat.you:
+  en: "You"
+  ar: "أنت"
+mkb_chat.copy:
+  en: "Copy"
+  ar: "نسخ"
+mkb_chat.copied:
+  en: "Text copied."
+  ar: "نُسخ النص."
+mkb_chat.failed:
+  en: "Could not reach AI: %{text}"
+  ar: "تعذّر الاتصال بالذكاء: %{text}"
+mkb_chat.no_folder:
+  en: "This message has no context folder."
+  ar: "لا مجلد سياق لهذه الرسالة."
+mkb_chat.too_many:
+  en: "At most 5 files can be attached before sending."
+  ar: "يمكن إرفاق 5 ملفات كحد أقصى قبل الإرسال."
+mkb_chat.pick_title:
+  en: "Attach a file for AI"
+  ar: "إرفاق ملف للذكاء"
+mkb_chat.no_selected:
+  en: "No files selected to attach. Select files in the folder first."
+  ar: "لا توجد ملفات محددة لإرفاقها — حدد ملفات في المجلد أولًا."
+mkb_chat.empty:
+  en: "Ask about this folder or the selected files. Images and files are attached; only file names are sent as text."
+  ar: "اسأل عن هذا المجلد أو الملفات المحددة. تُرفق الصور والملفات وتُرسل أسماء الملفات فقط كنص."
+mkb_chat.apply:
+  en: "Apply"
+  ar: "تطبيق"
+mkb_chat.reject:
+  en: "Reject"
+  ar: "رفض"
+mkb_chat.applying:
+  en: "Applying…"
+  ar: "جارٍ التطبيق…"
+mkb_chat.rejected:
+  en: "Rejected"
+  ar: "رُفض"
+mkb_chat.waiting:
+  en: "Waiting for AI reply…"
+  ar: "جارٍ انتظار رد الذكاء…"
+mkb_chat.close:
+  en: "Close"
+  ar: "إغلاق"
+mkb_chat.context:
+  en: "Folder: %{folder} · Shown: %{shown} · Selected: %{selected}"
+  ar: "المجلد: %{folder} · المعروض: %{shown} · المحدد: %{selected}"
+mkb_chat.attach_file:
+  en: "Attach file"
+  ar: "إرفاق ملف"
+mkb_chat.attach_selected:
+  en: "Attach selected"
+  ar: "إرفاق المحدد"
+mkb_chat.preset_summary:
+  en: "Summarize this folder"
+  ar: "لخص هذا المجلد"
+mkb_chat.preset_tags:
+  en: "Suggest tags for selection"
+  ar: "اقترح وسومًا للمحدد"
+mkb_chat.preset_tags_ask:
+  en: "Suggest tags for the selected files"
+  ar: "اقترح وسومًا للملفات المحددة"
+mkb_chat.preset_names:
+  en: "Suggest tidy names"
+  ar: "اقترح أسماء منظمة"
+mkb_chat.preset_names_ask:
+  en: "Suggest tidy names for the selected files"
+  ar: "اقترح أسماء منظمة للملفات المحددة"
+mkb_chat.sending:
+  en: "Sending…"
+  ar: "جارٍ الإرسال…"
+mkb_chat.send:
+  en: "Send"
+  ar: "إرسال"

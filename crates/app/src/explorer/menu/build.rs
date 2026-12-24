@@ -705,11 +705,7 @@ impl Explorer {
             }
             entries.extend([
                 item(lab("copy_path", t!("menu.copy_path")), None, C::CopyPath),
-                item(
-                    lab("copy_names", t!("menu.copy_names")),
-                    None,
-                    C::CopyNames,
-                ),
+                item(lab("copy_names", t!("menu.copy_names")), None, C::CopyNames),
                 item(
                     lab("copy_table", t!("menu.copy_table")),
                     None,

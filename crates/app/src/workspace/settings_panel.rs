@@ -839,33 +839,20 @@ impl SettingsPanel {
             input.set_text(ai.model.clone(), cx);
             input
         });
-        subscriptions.push(cx.subscribe_in(
-            &ai_model_input,
-            window,
-            Self::on_ai_model_input,
-        ));
+        subscriptions.push(cx.subscribe_in(&ai_model_input, window, Self::on_ai_model_input));
         let ai_base_input = cx.new(|cx| {
             let mut input =
                 TextInput::new(t!("mkb_ai.base_placeholder").to_string(), cx).key_stop();
             input.set_text(ai.base_url.clone(), cx);
             input
         });
-        subscriptions.push(cx.subscribe_in(
-            &ai_base_input,
-            window,
-            Self::on_ai_base_input,
-        ));
+        subscriptions.push(cx.subscribe_in(&ai_base_input, window, Self::on_ai_base_input));
         let ai_key_input = cx.new(|cx| {
-            let mut input =
-                TextInput::new(t!("mkb_ai.key_placeholder").to_string(), cx).key_stop();
+            let mut input = TextInput::new(t!("mkb_ai.key_placeholder").to_string(), cx).key_stop();
             input.set_masked(true, cx);
             input
         });
-        subscriptions.push(cx.subscribe_in(
-            &ai_key_input,
-            window,
-            Self::on_ai_key_input,
-        ));
+        subscriptions.push(cx.subscribe_in(&ai_key_input, window, Self::on_ai_key_input));
         let copy_input = cx.new(|cx| {
             let mut input = TextInput::new(files::COPY_PLACEHOLDER.to_owned(), cx).key_stop();
             input.set_text(settings.external_copy.clone(), cx);

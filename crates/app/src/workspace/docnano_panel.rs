@@ -9,6 +9,8 @@ use gpui::{AnyElement, ClickEvent, Context, Window, div, prelude::*};
 use super::settings_panel::text_button;
 use super::{DocNanoAnalyze, Workspace};
 use crate::assets::Icon;
+use rust_i18n::t;
+
 use crate::theme;
 
 /// One card in the panel: a status note (empty `title`), or a file's OCR result.
@@ -22,31 +24,11 @@ pub(super) struct DocLine {
     failed: bool,
 }
 
-/// Every occurrence of `query` in `text`, case-insensitively when lowercasing keeps byte lengths
-/// (true for Arabic and ASCII); exact otherwise so the offsets stay valid.
 /// The red behind a search match: light for the others, stronger for the current one.
 fn match_color(alpha: f32) -> gpui::Hsla {
     let mut color: gpui::Hsla = theme::danger().into();
     color.a = alpha;
     color
-}
-
-fn match_ranges(text: &str, query: &str) -> Vec<std::ops::Range<usize>> {
-    let query = query.trim();
-    if query.is_empty() {
-        return Vec::new();
-    }
-    let lower = text.to_lowercase();
-    let needle = query.to_lowercase();
-    let (haystack, needle) = if lower.len() == text.len() {
-        (lower.as_str(), needle.as_str())
-    } else {
-        (text, query)
-    };
-    haystack
-        .match_indices(needle)
-        .map(|(start, hit)| start..start + hit.len())
-        .collect()
 }
 
 impl Workspace {
@@ -70,12 +52,12 @@ impl Workspace {
     }
 
     /// Moves to the next (`forward`) or previous match, scrolling its card into view. Enter in
-    /// the search box goes forward; the السابق/التالي buttons both ways.
+    /// the search box goes forward; the prev/next buttons both ways.
     fn docnano_step_match(&mut self, forward: bool, cx: &mut Context<Self>) {
         let counts: Vec<usize> = self
             .docnano_lines
             .iter()
-            .map(|line| match_ranges(&line.text, &self.docnano_query).len())
+            .map(|line| arke_mkb::docnano_text::match_ranges(&line.text, &self.docnano_query).len())
             .collect();
         let total: usize = counts.iter().sum();
         if total == 0 {
@@ -100,7 +82,7 @@ impl Workspace {
         let mut seen = 0;
         let mut target = None;
         for (index, line) in self.docnano_lines.iter().enumerate() {
-            let ranges = match_ranges(&line.text, &self.docnano_query);
+            let ranges = arke_mkb::docnano_text::match_ranges(&line.text, &self.docnano_query);
             if next < seen + ranges.len() {
                 target = Some((
                     index,
@@ -125,8 +107,7 @@ impl Workspace {
                 let max = self.docnano_scroll.max_offset();
                 let y = (offset.y - (top - viewport.top()) + theme::s_8())
                     .clamp(-max.y, gpui::Pixels::ZERO);
-                self.docnano_scroll
-                    .set_offset(gpui::point(offset.x, y));
+                self.docnano_scroll.set_offset(gpui::point(offset.x, y));
             }
         }
         cx.notify();
@@ -183,7 +164,7 @@ impl Workspace {
         self.append_docnano_reply(
             false,
             String::new(),
-            "بدأ تثبيت DocNano: uv إن لزم، ثم بيئة Python 3.12، ثم الحزم من commit مثبت، ثم ينزل نموذج OCR عند أول تحليل. قد يستغرق دقائق حسب الشبكة.".to_owned(),
+            t!("mkb_docnano.install_start").to_string(),
             false,
             cx,
         );
@@ -212,7 +193,7 @@ impl Workspace {
             self.append_docnano_reply(
                 true,
                 String::new(),
-                "حدد ملفًا أو مجلدًا في المجلد أولًا ليُحلَّل.".to_owned(),
+                t!("mkb_docnano.no_selection").to_string(),
                 true,
                 cx,
             );
@@ -222,10 +203,7 @@ impl Workspace {
         self.append_docnano_reply(
             false,
             String::new(),
-            format!(
-                "جارٍ تحليل {} عنصرًا… (أول تحليل ينزّل نموذج OCR مرة واحدة)",
-                paths.len()
-            ),
+            t!("mkb_docnano.analyzing_count", count = paths.len()).to_string(),
             false,
             cx,
         );
@@ -243,7 +221,7 @@ impl Workspace {
                     crate::api_host::post_docnano_reply(
                         true,
                         name,
-                        "الصيغة القديمة غير مدعومة للقراءة المحلية: احفظ الملف .docx/.xlsx/.pptx ثم أعد التحليل.".to_owned(),
+                        t!("mkb_docnano.old_format").to_string(),
                         false,
                     );
                     continue;
@@ -251,10 +229,10 @@ impl Workspace {
                 // Office and text files: MK-B's own readers (DocNano would need LibreOffice).
                 if let Some(text) = crate::mkb_actions::extract_document_text(&path) {
                     let text = if text.trim().is_empty() {
-                        "(لم يُستخرج نص من هذا الملف)".to_owned()
+                        t!("mkb_docnano.no_text").to_string()
                     } else if text.chars().count() > 100_000 {
                         let mut cut: String = text.chars().take(100_000).collect();
-                        cut.push_str("\n\n… (قُصّ النص عند 100k حرف)");
+                        cut.push_str(&t!("mkb_docnano.capped", max = "100k"));
                         cut
                     } else {
                         text
@@ -263,19 +241,16 @@ impl Workspace {
                     continue;
                 }
                 match crate::mkb_docnano::analyze(&path) {
-                    Ok(analyzed) => crate::api_host::post_docnano_reply(
-                        false,
-                        name,
-                        analyzed.text,
-                        false,
-                    ),
+                    Ok(analyzed) => {
+                        crate::api_host::post_docnano_reply(false, name, analyzed.text, false)
+                    }
                     Err(err) => crate::api_host::post_docnano_reply(true, name, err, false),
                 };
             }
             crate::api_host::post_docnano_reply(
                 false,
                 String::new(),
-                "انتهى التحليل.".to_owned(),
+                t!("mkb_docnano.done").to_string(),
                 true,
             );
         });
@@ -294,22 +269,22 @@ impl Workspace {
     /// button: the app's Ctrl+C copies files).
     fn copy_docnano_selection(&mut self, cx: &mut Context<Self>) {
         let Some((from, to)) = self.docnano_select.selected() else {
-            self.show_notice("ظلل نصًا بالسحب أولًا ثم اضغط «نسخ المحدد»".to_owned(), true, cx);
+            self.show_notice(t!("mkb_docnano.copy_empty").to_string(), true, cx);
             return;
         };
         let text = self.docnano_select.recorded_text(from, to);
         if text.trim().is_empty() {
-            self.show_notice("التحديد فارغ".to_owned(), true, cx);
+            self.show_notice(t!("mkb_docnano.copy_blank").to_string(), true, cx);
             return;
         }
         cx.write_to_clipboard(gpui::ClipboardItem::new_string(text));
-        self.show_notice("نُسخ النص المحدد".to_owned(), false, cx);
+        self.show_notice(t!("mkb_docnano.copied_selection").to_string(), false, cx);
     }
 
     /// Copies one card's text to the clipboard.
     fn copy_docnano_line(&mut self, text: String, cx: &mut Context<Self>) {
         cx.write_to_clipboard(gpui::ClipboardItem::new_string(text));
-        self.show_notice("نُسخ نص التحليل".to_owned(), false, cx);
+        self.show_notice(t!("mkb_docnano.copied_line").to_string(), false, cx);
     }
 
     /// The DocNano panel over the window's right edge; nothing while closed.
@@ -344,10 +319,11 @@ impl Workspace {
             .on_mouse_down(
                 gpui::MouseButton::Left,
                 cx.listener(|this, event: &gpui::MouseDownEvent, _, cx| {
-                    if this
-                        .docnano_select
-                        .press(event.position, event.click_count, event.modifiers.shift)
-                    {
+                    if this.docnano_select.press(
+                        event.position,
+                        event.click_count,
+                        event.modifiers.shift,
+                    ) {
                         cx.notify();
                     }
                 }),
@@ -370,15 +346,12 @@ impl Workspace {
                 div()
                     .text_size(theme::fs_13())
                     .text_color(theme::text_muted())
-                    .child(
-                        "حدد ملفًا (PDF أو صورة أو مستند Office) ثم اضغط «تحليل المحدد». يُستخرج النص محليًا ويظهر هنا جاهزًا للنسخ."
-                            .to_owned(),
-                    ),
+                    .child(t!("mkb_docnano.empty").to_owned()),
             );
         }
         let mut seen_matches = 0usize;
         for (index, line) in self.docnano_lines.iter().enumerate() {
-            let ranges = match_ranges(&line.text, &self.docnano_query);
+            let ranges = arke_mkb::docnano_text::match_ranges(&line.text, &self.docnano_query);
             let current = self.docnano_match;
             let marks: Vec<(std::ops::Range<usize>, gpui::HighlightStyle)> = ranges
                 .iter()
@@ -447,7 +420,7 @@ impl Workspace {
                         .child(
                             crate::components::Button::new(
                                 format!("docnano-copy-{index}"),
-                                "نسخ",
+                                t!("mkb_docnano.copy"),
                             )
                             .in_row()
                             .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
@@ -509,18 +482,22 @@ impl Workspace {
                         div()
                             .flex()
                             .flex_col()
-                            .child(div().text_size(theme::fs_14()).child("تحليل مستند".to_owned()))
+                            .child(
+                                div()
+                                    .text_size(theme::fs_14())
+                                    .child(t!("mkb_docnano.title").to_string()),
+                            )
                             .child(
                                 div()
                                     .text_size(theme::fs_12())
                                     .text_color(theme::text_muted())
-                                    .child("OCR محلي عبر DocNano".to_owned()),
+                                    .child(t!("mkb_docnano.subtitle").to_string()),
                             ),
                     )
                     .child(div().flex_1())
                     .child(text_button(
                         "docnano-close",
-                        "إغلاق",
+                        t!("mkb_docnano.close"),
                         cx.listener(|this, _: &ClickEvent, window, cx| {
                             this.close_docnano(window, cx);
                         }),
@@ -532,8 +509,11 @@ impl Workspace {
                     .pt(theme::s_8())
                     .text_size(theme::fs_12())
                     .text_color(theme::text_muted())
-                    .child(format!(
-                        "المجلد: {folder} · المعروض: {shown} · المحدد: {selected}"
+                    .child(t!(
+                        "mkb_docnano.context",
+                        folder = folder,
+                        shown = shown,
+                        selected = selected
                     )),
             )
             .child(
@@ -553,7 +533,13 @@ impl Workspace {
                         let hits: usize = self
                             .docnano_lines
                             .iter()
-                            .map(|line| match_ranges(&line.text, &self.docnano_query).len())
+                            .map(|line| {
+                                arke_mkb::docnano_text::match_ranges(
+                                    &line.text,
+                                    &self.docnano_query,
+                                )
+                                .len()
+                            })
                             .sum();
                         let position = self
                             .docnano_match
@@ -563,18 +549,18 @@ impl Workspace {
                             div()
                                 .text_size(theme::fs_12())
                                 .text_color(theme::text_muted())
-                                .child(format!("{position}{hits} نتيجة")),
+                                .child(t!("mkb_docnano.hits", position = position, hits = hits)),
                         )
                         .child(text_button(
                             "docnano-prev-match",
-                            "السابق",
+                            t!("mkb_docnano.prev"),
                             cx.listener(|this, _: &ClickEvent, _, cx| {
                                 this.docnano_step_match(false, cx);
                             }),
                         ))
                         .child(text_button(
                             "docnano-next-match",
-                            "التالي",
+                            t!("mkb_docnano.next"),
                             cx.listener(|this, _: &ClickEvent, _, cx| {
                                 this.docnano_step_match(true, cx);
                             }),
@@ -594,14 +580,14 @@ impl Workspace {
                     .border_color(theme::line())
                     .child(text_button(
                         "docnano-clear",
-                        "مسح النتائج",
+                        t!("mkb_docnano.clear"),
                         cx.listener(|this, _: &ClickEvent, _, cx| {
                             this.clear_docnano_lines(cx);
                         }),
                     ))
                     .child(text_button(
                         "docnano-copy-selection",
-                        "نسخ المحدد",
+                        t!("mkb_docnano.copy_selection"),
                         cx.listener(|this, _: &ClickEvent, _, cx| {
                             this.copy_docnano_selection(cx);
                         }),
@@ -609,9 +595,9 @@ impl Workspace {
                     .child(text_button(
                         "docnano-run",
                         if self.docnano_running {
-                            "جارٍ التحليل…"
+                            t!("mkb_docnano.running")
                         } else {
-                            "تحليل المحدد"
+                            t!("mkb_docnano.run")
                         },
                         cx.listener(|this, _: &ClickEvent, _, cx| {
                             this.analyze_with_docnano(cx);
@@ -621,9 +607,9 @@ impl Workspace {
                         d.child(text_button(
                             "docnano-install",
                             if self.docnano_installing {
-                                "جارٍ التثبيت…"
+                                t!("mkb_docnano.installing")
                             } else {
-                                "تثبيت DocNano (~240MB)"
+                                t!("mkb_docnano.install")
                             },
                             cx.listener(|this, _: &ClickEvent, _, cx| {
                                 this.docnano_install(cx);
@@ -635,7 +621,7 @@ impl Workspace {
                             div()
                                 .text_size(theme::fs_12())
                                 .text_color(theme::signal())
-                                .child("DocNano مثبت".to_owned()),
+                                .child(t!("mkb_docnano.installed").to_string()),
                         )
                     }),
             );

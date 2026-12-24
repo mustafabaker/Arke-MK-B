@@ -21,7 +21,10 @@ pub struct NameRow {
 
 /// The file names, one per line, in the order given.
 pub fn names_text(rows: &[NameRow]) -> String {
-    rows.iter().map(|row| row.name.as_str()).collect::<Vec<_>>().join("\n")
+    rows.iter()
+        .map(|row| row.name.as_str())
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// The file names without their extension, one per line. Folders and links keep their whole
@@ -89,7 +92,13 @@ fn stem(name: &str) -> &str {
 fn clean(field: &str) -> String {
     field
         .chars()
-        .map(|c| if c == '\t' || c == '\r' || c == '\n' { ' ' } else { c })
+        .map(|c| {
+            if c == '\t' || c == '\r' || c == '\n' {
+                ' '
+            } else {
+                c
+            }
+        })
         .collect()
 }
 
@@ -148,7 +157,10 @@ mod tests {
         let text = table_tsv(&[file, folder]);
         let mut lines = text.lines();
         assert_eq!(lines.next(), Some("Name\tSize\tType\tModified\tPath"));
-        assert_eq!(lines.next(), Some("a b.pdf\t1536\tpdf\t2026-12-21 09:43\tC:\\in\\a b.pdf"));
+        assert_eq!(
+            lines.next(),
+            Some("a b.pdf\t1536\tpdf\t2026-12-21 09:43\tC:\\in\\a b.pdf")
+        );
         assert_eq!(lines.next(), Some("docs\t0\tFolder\t\tC:\\in\\docs"));
         assert_eq!(lines.next(), None);
     }

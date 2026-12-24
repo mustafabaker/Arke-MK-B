@@ -157,10 +157,9 @@ mod tests {
 
     #[test]
     fn old_logs_without_a_target_deserialize() {
-        let run: RuleRun = serde_json::from_str(
-            r#"{"rule":"r","path":"p","action":"a","status":"done","at":1}"#,
-        )
-        .unwrap();
+        let run: RuleRun =
+            serde_json::from_str(r#"{"rule":"r","path":"p","action":"a","status":"done","at":1}"#)
+                .unwrap();
         assert_eq!(run.target, None);
         let encoded = serde_json::to_string(&run).unwrap();
         assert!(!encoded.contains("target"), "{encoded}");

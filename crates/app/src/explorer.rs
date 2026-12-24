@@ -25,7 +25,6 @@ mod menu;
 pub(crate) use menu::{ContextMenu as ContextMenuForTest, MenuEntry as MenuEntryForTest};
 pub(crate) mod ahead;
 mod asked_sizes;
-mod mkb;
 mod bar_layout;
 mod bin_ask;
 mod checks;
@@ -39,6 +38,7 @@ mod copying;
 mod details;
 mod dimensions;
 mod dnd;
+mod mkb;
 // The shared drop policy: every place that takes drops asks it (through `dnd.rs`).
 pub(crate) mod drop_policy;
 pub(crate) mod elevate;

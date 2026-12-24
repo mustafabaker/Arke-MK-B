@@ -150,7 +150,10 @@ pub(super) fn ai_card(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEleme
     };
     let effective = probe.effective_base_url().to_owned();
     let (base_desc, base_color) = if effective.is_empty() {
-        (t!("mkb_ai.base_custom_needed").into_owned(), theme::danger())
+        (
+            t!("mkb_ai.base_custom_needed").into_owned(),
+            theme::danger(),
+        )
     } else if arke_mkb::ai::AiConfig::url_is_allowed(&probe.chat_endpoint()) {
         (
             t!("mkb_ai.base_default", url = effective).into_owned(),
@@ -216,17 +219,18 @@ pub(super) fn ai_card(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEleme
             t!("mkb_ai.base_url").into_owned(),
             Some(base_desc),
             base_color == theme::danger(),
-            row_control(base_field).flex_1().min_w_0().max_w(theme::scaled_px(420.)),
+            row_control(base_field)
+                .flex_1()
+                .min_w_0()
+                .max_w(theme::scaled_px(420.)),
         ))
         .child(ai_row(
             t!("mkb_ai.api_key").into_owned(),
-            Some(
-                if key_set {
-                    t!("mkb_ai.key_set").into_owned()
-                } else {
-                    t!("mkb_ai.key_not_set").into_owned()
-                },
-            ),
+            Some(if key_set {
+                t!("mkb_ai.key_set").into_owned()
+            } else {
+                t!("mkb_ai.key_not_set").into_owned()
+            }),
             false,
             key_control,
         ))
@@ -665,10 +669,7 @@ impl SettingsPanel {
                 self.ai_note = Some((t!("mkb_ai.saved").into_owned(), false));
             }
             Err(err) => {
-                self.ai_note = Some((
-                    format!("{}: {err}", t!("mkb_ai.save_failed")),
-                    true,
-                ));
+                self.ai_note = Some((format!("{}: {err}", t!("mkb_ai.save_failed")), true));
             }
         }
         cx.notify();
@@ -722,10 +723,7 @@ impl SettingsPanel {
         match self.ai.save() {
             Ok(()) => true,
             Err(err) => {
-                self.ai_note = Some((
-                    format!("{}: {err}", t!("mkb_ai.save_failed")),
-                    true,
-                ));
+                self.ai_note = Some((format!("{}: {err}", t!("mkb_ai.save_failed")), true));
                 cx.notify();
                 false
             }

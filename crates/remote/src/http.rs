@@ -156,7 +156,8 @@ impl Session {
         let session = Handle::new(raw).ok_or_else(windows::core::Error::from_thread)?;
         // Logged, not returned: the session still works, with WinHTTP's default timeouts.
         // SAFETY: session is a valid handle.
-        let timeouts = unsafe { WinHttpSetTimeouts(session.0, 10_000, connect_ms, 30_000, recv_ms) };
+        let timeouts =
+            unsafe { WinHttpSetTimeouts(session.0, 10_000, connect_ms, 30_000, recv_ms) };
         if let Err(err) = timeouts {
             log::debug!("WinHTTP timeouts not set: {err}");
         }

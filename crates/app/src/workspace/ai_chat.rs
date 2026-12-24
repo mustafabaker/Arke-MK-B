@@ -15,6 +15,8 @@ use super::settings_panel::text_button;
 use super::{AiChatPanel, Workspace};
 use crate::assets::Icon;
 use crate::text_input::{InputEvent, TextInput};
+use rust_i18n::t;
+
 use crate::theme;
 
 /// One entry of a reply's action plan, awaiting the user's apply/reject.
@@ -91,7 +93,7 @@ impl Workspace {
     ) {
         self.ai_chat_busy = false;
         let (shown, plan) = if failed {
-            (format!("تعذّر الاتصال بالذكاء: {text}"), Vec::new())
+            (t!("mkb_chat.failed", text = text).to_string(), Vec::new())
         } else {
             let plan = arke_mkb::ai_prompts::parse_action_plan(&text)
                 .into_iter()
@@ -157,7 +159,7 @@ impl Workspace {
         }
         let Some(folder) = msg.folder.clone() else {
             if let Some(e) = self.ai_chat_messages[message].plan.get_mut(entry) {
-                e.state = PlanState::Failed("لا مجلد سياق لهذه الرسالة".to_owned());
+                e.state = PlanState::Failed(t!("mkb_chat.no_folder").to_string());
             }
             cx.notify();
             return;
@@ -213,8 +215,13 @@ impl Workspace {
         self.ai_chat_busy = true;
         cx.notify();
         std::thread::spawn(move || {
-            let (system, user) =
-                arke_mkb::ai_prompts::chat_messages(&folder_name, &names, &selected, &history, &text);
+            let (system, user) = arke_mkb::ai_prompts::chat_messages(
+                &folder_name,
+                &names,
+                &selected,
+                &history,
+                &text,
+            );
             let parts = crate::mkb_actions::prepare_chat_parts(&user, &attachments);
             let (failed, reply) =
                 match crate::mkb_actions::ai_chat_parts(&system, serde_json::json!(parts)) {
@@ -231,10 +238,7 @@ impl Workspace {
             return;
         }
         if self.ai_chat_attachments.len() >= 5 {
-            crate::api_host::post_notice(
-                true,
-                "يمكن إرفاق 5 ملفات كحد أقصى قبل الإرسال".to_owned(),
-            );
+            crate::api_host::post_notice(true, t!("mkb_chat.too_many").to_string());
             return;
         }
         self.ai_chat_attachments.push(path);
@@ -249,10 +253,11 @@ impl Workspace {
             .current_path()
             .map(PathBuf::from);
         let request = crate::shell::PickRequest {
-            title: "إرفاق ملف للذكاء".to_owned(),
+            title: t!("mkb_chat.pick_title").to_string(),
             filter_name: "Files".to_owned(),
-            patterns: "*.png;*.jpg;*.jpeg;*.gif;*.webp;*.pdf;*.txt;*.md;*.docx;*.xlsx;*.pptx;*.csv;*.json"
-                .to_owned(),
+            patterns:
+                "*.png;*.jpg;*.jpeg;*.gif;*.webp;*.pdf;*.txt;*.md;*.docx;*.xlsx;*.pptx;*.csv;*.json"
+                    .to_owned(),
             folder,
         };
         let shell = Arc::clone(&self.services.shell);
@@ -275,10 +280,7 @@ impl Workspace {
     fn attach_selected(&mut self, cx: &mut Context<Self>) {
         let paths = self.active_view().read(cx).selected_paths();
         if paths.is_empty() {
-            crate::api_host::post_notice(
-                true,
-                "لا توجد ملفات محددة لإرفاقها — حدد ملفات في المجلد أولًا".to_owned(),
-            );
+            crate::api_host::post_notice(true, t!("mkb_chat.no_selected").to_string());
             return;
         }
         for path in paths {
@@ -348,10 +350,7 @@ impl Workspace {
                 div()
                     .text_size(theme::fs_13())
                     .text_color(theme::text_muted())
-                    .child(
-                        "اسأل عن هذا المجلد أو الملفات المحددة. تُرفق الصور والملفات وتُرسل أسماء الملفات فقط كنص."
-                            .to_owned(),
-                    ),
+                    .child(t!("mkb_chat.empty").to_owned()),
             );
         }
         for (mix, msg) in self.ai_chat_messages.iter().enumerate() {
@@ -371,18 +370,25 @@ impl Workspace {
                             div()
                                 .text_size(theme::fs_12())
                                 .text_color(theme::text_muted())
-                                .child(if msg.mine { "أنت" } else { "MK-B" }.to_owned()),
+                                .child(if msg.mine {
+                                    t!("mkb_chat.you").to_string()
+                                } else {
+                                    "MK-B".to_owned()
+                                }),
                         )
                         .child(
-                            crate::components::Button::new(format!("ai-copy-{mix}"), "نسخ")
-                                .in_row()
-                                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                    cx.write_to_clipboard(gpui::ClipboardItem::new_string(
-                                        text.clone(),
-                                    ));
-                                    this.show_notice("نُسخ النص".to_owned(), false, cx);
-                                }))
-                                .into_any_element(),
+                            crate::components::Button::new(
+                                format!("ai-copy-{mix}"),
+                                t!("mkb_chat.copy"),
+                            )
+                            .in_row()
+                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                cx.write_to_clipboard(gpui::ClipboardItem::new_string(
+                                    text.clone(),
+                                ));
+                                this.show_notice(t!("mkb_chat.copied").to_string(), false, cx);
+                            }))
+                            .into_any_element(),
                         ),
                 )
                 .child(
@@ -393,7 +399,11 @@ impl Workspace {
                         .py(theme::s_8())
                         .text_size(theme::fs_13())
                         .line_height(gpui::relative(1.5))
-                        .when(msg.mine, |d| d.bg(theme::surface()).border_1().border_color(theme::line()))
+                        .when(msg.mine, |d| {
+                            d.bg(theme::surface())
+                                .border_1()
+                                .border_color(theme::line())
+                        })
                         .when(!msg.mine, |d| d.bg(theme::wash()))
                         .child(msg.text.clone()),
                 );
@@ -406,7 +416,7 @@ impl Workspace {
                         .child(
                             crate::components::Button::new(
                                 format!("ai-plan-apply-{mix}-{eix}"),
-                                "تطبيق",
+                                t!("mkb_chat.apply"),
                             )
                             .in_row()
                             .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
@@ -417,7 +427,7 @@ impl Workspace {
                         .child(
                             crate::components::Button::new(
                                 format!("ai-plan-reject-{mix}-{eix}"),
-                                "رفض",
+                                t!("mkb_chat.reject"),
                             )
                             .in_row()
                             .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
@@ -432,7 +442,7 @@ impl Workspace {
                     PlanState::Applying => div()
                         .text_size(theme::fs_12())
                         .text_color(theme::text_muted())
-                        .child("جارٍ التطبيق…".to_owned())
+                        .child(t!("mkb_chat.applying").to_string())
                         .into_any_element(),
                     PlanState::Applied(note) => div()
                         .text_size(theme::fs_12())
@@ -442,7 +452,7 @@ impl Workspace {
                     PlanState::Rejected => div()
                         .text_size(theme::fs_12())
                         .text_color(theme::text_muted())
-                        .child("رُفض".to_owned())
+                        .child(t!("mkb_chat.rejected").to_string())
                         .into_any_element(),
                     PlanState::Failed(note) => div()
                         .text_size(theme::fs_12())
@@ -476,16 +486,16 @@ impl Workspace {
                 div()
                     .text_size(theme::fs_12())
                     .text_color(theme::text_muted())
-                    .child("جارٍ انتظار رد الذكاء…".to_owned()),
+                    .child(t!("mkb_chat.waiting").to_string()),
             );
         }
 
-        let preset = |label: &'static str, ask: &'static str| {
+        let preset = |id: &'static str, label: String, ask: String| {
             text_button(
-                label,
+                id,
                 label,
                 cx.listener(move |this, _: &ClickEvent, _, cx| {
-                    this.send_ai_chat_message(Some(ask.to_owned()), cx);
+                    this.send_ai_chat_message(Some(ask.clone()), cx);
                 }),
             )
         };
@@ -497,9 +507,10 @@ impl Workspace {
             .px(theme::s_16())
             .pb(theme::s_8());
         for (ix, path) in self.ai_chat_attachments.iter().enumerate() {
-            let name = path
-                .file_name()
-                .map_or_else(|| path.to_string_lossy().into_owned(), |n| n.to_string_lossy().into_owned());
+            let name = path.file_name().map_or_else(
+                || path.to_string_lossy().into_owned(),
+                |n| n.to_string_lossy().into_owned(),
+            );
             attach_chips = attach_chips.child(
                 div()
                     .flex()
@@ -553,11 +564,15 @@ impl Workspace {
                             .flex_none()
                             .text_color(theme::signal()),
                     )
-                    .child(div().text_size(theme::fs_14()).child("محادثة الذكاء".to_owned()))
+                    .child(
+                        div()
+                            .text_size(theme::fs_14())
+                            .child(t!("mkb_chat.title").to_string()),
+                    )
                     .child(div().flex_1())
                     .child(text_button(
                         "ai-chat-close",
-                        "إغلاق",
+                        t!("mkb_chat.close"),
                         cx.listener(|this, _: &ClickEvent, _, cx| {
                             this.ai_chat_open = false;
                             cx.notify();
@@ -570,12 +585,17 @@ impl Workspace {
                     .pt(theme::s_8())
                     .text_size(theme::fs_12())
                     .text_color(theme::text_muted())
-                    .child(format!(
-                        "المجلد: {folder} · المعروض: {shown} · المحدد: {selected}"
+                    .child(t!(
+                        "mkb_chat.context",
+                        folder = folder,
+                        shown = shown,
+                        selected = selected
                     )),
             )
             .child(messages)
-            .when(!self.ai_chat_attachments.is_empty(), |d| d.child(attach_chips))
+            .when(!self.ai_chat_attachments.is_empty(), |d| {
+                d.child(attach_chips)
+            })
             .child(
                 div()
                     .flex()
@@ -586,14 +606,14 @@ impl Workspace {
                     .pb(theme::s_8())
                     .child(text_button(
                         "ai-chat-attach-file",
-                        "إرفاق ملف",
+                        t!("mkb_chat.attach_file"),
                         cx.listener(|this, _: &ClickEvent, window, cx| {
                             this.attach_file_from_picker(window, cx);
                         }),
                     ))
                     .child(text_button(
                         "ai-chat-attach-selected",
-                        "إرفاق المحدد",
+                        t!("mkb_chat.attach_selected"),
                         cx.listener(|this, _: &ClickEvent, _, cx| {
                             this.attach_selected(cx);
                         }),
@@ -607,11 +627,20 @@ impl Workspace {
                     .gap(theme::s_8())
                     .px(theme::s_16())
                     .pb(theme::s_8())
-                    .child(preset("لخص هذا المجلد", "لخص هذا المجلد"))
-                    .child(preset("اقترح وسومًا للمحدد", "اقترح وسومًا للملفات المحددة"))
                     .child(preset(
-                        "اقترح أسماء منظمة",
-                        "اقترح أسماء منظمة للملفات المحددة",
+                        "ai-chat-summary",
+                        t!("mkb_chat.preset_summary").to_string(),
+                        t!("mkb_chat.preset_summary").to_string(),
+                    ))
+                    .child(preset(
+                        "ai-chat-tags",
+                        t!("mkb_chat.preset_tags").to_string(),
+                        t!("mkb_chat.preset_tags_ask").to_string(),
+                    ))
+                    .child(preset(
+                        "ai-chat-names",
+                        t!("mkb_chat.preset_names").to_string(),
+                        t!("mkb_chat.preset_names_ask").to_string(),
                     )),
             )
             .child(
@@ -629,7 +658,11 @@ impl Workspace {
                     )
                     .child(text_button(
                         "ai-chat-send",
-                        if self.ai_chat_busy { "جارٍ الإرسال…" } else { "إرسال" },
+                        if self.ai_chat_busy {
+                            t!("mkb_chat.sending")
+                        } else {
+                            t!("mkb_chat.send")
+                        },
                         cx.listener(|this, _: &ClickEvent, _, cx| {
                             this.send_ai_chat_message(None, cx);
                         }),

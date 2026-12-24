@@ -82,7 +82,9 @@ impl Explorer {
                     removed += 1;
                 }
             }
-            if removed > 0 && let Err(err) = store.save() {
+            if removed > 0
+                && let Err(err) = store.save()
+            {
                 log::warn!("MK-B: saving tags failed: {err}");
             }
             removed
@@ -138,8 +140,7 @@ impl Explorer {
             .collect();
         let tx = self.events_tx.clone();
         std::thread::spawn(move || {
-            let (system, user) =
-                arke_mkb::ai_prompts::suggest_tags_messages(&names, &existing);
+            let (system, user) = arke_mkb::ai_prompts::suggest_tags_messages(&names, &existing);
             let event = match crate::mkb_actions::ai_chat(&system, &user) {
                 Ok(answer) => {
                     let tags = arke_mkb::ai_prompts::parse_tag_suggestions(&answer);
@@ -241,22 +242,27 @@ impl Explorer {
     /// one (a search's hits included), otherwise everything the pane shows, in shown order.
     fn listing_name_rows(&self) -> Vec<arke_mkb::names::NameRow> {
         if self.search.mode {
-            return self.menu_targets().iter().map(|(path, is_dir)| {
-                let meta = std::fs::metadata(path).ok();
-                arke_mkb::names::NameRow {
-                    name: path
-                        .file_name()
-                        .map_or_else(|| path.to_string_lossy().into_owned(), |n| n.to_string_lossy().into_owned()),
-                    is_dir: *is_dir,
-                    is_link: false,
-                    size: meta.as_ref().map_or(0, std::fs::Metadata::len),
-                    modified: meta
-                        .and_then(|m| m.modified().ok())
-                        .map(|t| self.date_text(Some(t), true).to_string())
-                        .unwrap_or_default(),
-                    path: path.to_string_lossy().into_owned(),
-                }
-            }).collect();
+            return self
+                .menu_targets()
+                .iter()
+                .map(|(path, is_dir)| {
+                    let meta = std::fs::metadata(path).ok();
+                    arke_mkb::names::NameRow {
+                        name: path.file_name().map_or_else(
+                            || path.to_string_lossy().into_owned(),
+                            |n| n.to_string_lossy().into_owned(),
+                        ),
+                        is_dir: *is_dir,
+                        is_link: false,
+                        size: meta.as_ref().map_or(0, std::fs::Metadata::len),
+                        modified: meta
+                            .and_then(|m| m.modified().ok())
+                            .map(|t| self.date_text(Some(t), true).to_string())
+                            .unwrap_or_default(),
+                        path: path.to_string_lossy().into_owned(),
+                    }
+                })
+                .collect();
         }
         let (Some(model), Some(view)) = (self.model.as_ref(), self.view()) else {
             return Vec::new();
@@ -301,7 +307,10 @@ impl Explorer {
 
     /// The selected items' paths (what the chat panel attaches on "attach selected").
     pub(crate) fn selected_paths(&self) -> Vec<std::path::PathBuf> {
-        self.menu_targets().into_iter().map(|(path, _)| path).collect()
+        self.menu_targets()
+            .into_iter()
+            .map(|(path, _)| path)
+            .collect()
     }
 
     /// What the AI chat panel sends as context: the folder's display name, the shown names
@@ -310,8 +319,10 @@ impl Explorer {
         let folder = self
             .current_path()
             .map(|p| {
-                p.file_name()
-                    .map_or_else(|| p.to_string_lossy().into_owned(), |n| n.to_string_lossy().into_owned())
+                p.file_name().map_or_else(
+                    || p.to_string_lossy().into_owned(),
+                    |n| n.to_string_lossy().into_owned(),
+                )
             })
             .unwrap_or_default();
         if self.search.mode {
@@ -319,8 +330,10 @@ impl Explorer {
                 .menu_targets()
                 .iter()
                 .map(|(path, _)| {
-                    path.file_name()
-                        .map_or_else(|| path.to_string_lossy().into_owned(), |n| n.to_string_lossy().into_owned())
+                    path.file_name().map_or_else(
+                        || path.to_string_lossy().into_owned(),
+                        |n| n.to_string_lossy().into_owned(),
+                    )
                 })
                 .collect();
             return (folder, names.clone(), names);
@@ -348,8 +361,10 @@ impl Explorer {
         let folder = self
             .current_path()
             .map(|p| {
-                p.file_name()
-                    .map_or_else(|| p.to_string_lossy().into_owned(), |n| n.to_string_lossy().into_owned())
+                p.file_name().map_or_else(
+                    || p.to_string_lossy().into_owned(),
+                    |n| n.to_string_lossy().into_owned(),
+                )
             })
             .unwrap_or_default();
         if self.search.mode {
@@ -361,7 +376,9 @@ impl Explorer {
         };
         let has_selection = !self.selection.is_empty();
         let selected = if has_selection {
-            view.iter().filter(|e| self.selection.contains(&e.name)).count()
+            view.iter()
+                .filter(|e| self.selection.contains(&e.name))
+                .count()
         } else {
             0
         };

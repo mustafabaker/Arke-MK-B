@@ -111,10 +111,7 @@ impl AiConfig {
 
     /// The models-list URL for the effective base (`GET`, OpenAI-shaped `data[].id`).
     pub fn models_endpoint(&self) -> String {
-        format!(
-            "{}/models",
-            self.effective_base_url().trim_end_matches('/')
-        )
+        format!("{}/models", self.effective_base_url().trim_end_matches('/'))
     }
 
     /// Whether `url` may carry the API key: `https://` always, plain `http://`
@@ -158,9 +155,7 @@ impl AiConfig {
 
     /// Whether a request can be built: switched on, with a model and an endpoint.
     pub fn is_ready(&self) -> bool {
-        self.enabled
-            && !self.model.trim().is_empty()
-            && !self.effective_base_url().is_empty()
+        self.enabled && !self.model.trim().is_empty() && !self.effective_base_url().is_empty()
     }
 }
 
@@ -212,7 +207,10 @@ pub fn request_headers_for(
     session_id: Option<&str>,
 ) -> Vec<(String, String)> {
     let mut headers = vec![
-        ("Authorization".to_owned(), format!("Bearer {}", api_key.trim())),
+        (
+            "Authorization".to_owned(),
+            format!("Bearer {}", api_key.trim()),
+        ),
         ("Content-Type".to_owned(), "application/json".to_owned()),
     ];
     if needs_session_header(provider, endpoint)
@@ -226,14 +224,19 @@ pub fn request_headers_for(
 /// Whether requests to `endpoint` under `provider` need the `x-opencode-session` header.
 pub fn needs_session_header(provider: ProviderKind, endpoint: &str) -> bool {
     provider.needs_session_header()
-        || endpoint.to_ascii_lowercase().contains("opencode.ai/inference/go")
+        || endpoint
+            .to_ascii_lowercase()
+            .contains("opencode.ai/inference/go")
 }
 
 /// The model ids of a `GET /models` reply (`data[].id`), in order, without duplicates.
 pub fn parse_model_ids(response: &serde_json::Value) -> Vec<String> {
     let mut seen = std::collections::HashSet::new();
     let mut ids = Vec::new();
-    if let Some(list) = response.pointer("/data").and_then(serde_json::Value::as_array) {
+    if let Some(list) = response
+        .pointer("/data")
+        .and_then(serde_json::Value::as_array)
+    {
         for item in list {
             if let Some(id) = item.pointer("/id").and_then(serde_json::Value::as_str) {
                 let id = id.trim();
@@ -269,7 +272,11 @@ pub fn extract_error(response: &serde_json::Value) -> Option<String> {
         response
             .pointer("/error/message")
             .and_then(serde_json::Value::as_str)
-            .or_else(|| response.pointer("/error").and_then(serde_json::Value::as_str)),
+            .or_else(|| {
+                response
+                    .pointer("/error")
+                    .and_then(serde_json::Value::as_str)
+            }),
     )
 }
 
@@ -308,7 +315,10 @@ mod tests {
 
         assert_eq!(ProviderKind::default(), ProviderKind::OpenCodeGo);
         assert_eq!(ProviderKind::OpenCodeGo.label(), "OpenCode Go");
-        assert_eq!(serde_json::to_string(&ProviderKind::OpenCodeGo).unwrap(), "\"open-code-go\"");
+        assert_eq!(
+            serde_json::to_string(&ProviderKind::OpenCodeGo).unwrap(),
+            "\"open-code-go\""
+        );
     }
 
     #[test]
@@ -535,13 +545,20 @@ mod tests {
     fn session_header_follows_the_endpoint_too() {
         let go = "https://opencode.ai/inference/go/openai/v1/chat/completions";
         assert!(needs_session_header(ProviderKind::Custom, go));
-        assert!(needs_session_header(ProviderKind::OpenCodeGo, "https://example.com/v1"));
+        assert!(needs_session_header(
+            ProviderKind::OpenCodeGo,
+            "https://example.com/v1"
+        ));
         assert!(!needs_session_header(
             ProviderKind::Custom,
             "https://api.example.com/v1/chat/completions"
         ));
         let headers = request_headers_for(ProviderKind::Custom, go, "key", Some("s1"));
-        assert!(headers.iter().any(|(n, v)| n == "x-opencode-session" && v == "s1"));
+        assert!(
+            headers
+                .iter()
+                .any(|(n, v)| n == "x-opencode-session" && v == "s1")
+        );
         let headers = request_headers_for(ProviderKind::OpenRouter, go, "key", Some("s1"));
         assert!(headers.iter().any(|(n, _)| n == "x-opencode-session"));
     }
@@ -602,8 +619,16 @@ pub fn base64_encode(data: &[u8]) -> String {
         let n = (b0 << 16) | (b1 << 8) | b2;
         out.push(ALPHABET[(n >> 18) as usize & 63] as char);
         out.push(ALPHABET[(n >> 12) as usize & 63] as char);
-        out.push(if chunk.len() > 1 { ALPHABET[(n >> 6) as usize & 63] as char } else { '=' });
-        out.push(if chunk.len() > 2 { ALPHABET[n as usize & 63] as char } else { '=' });
+        out.push(if chunk.len() > 1 {
+            ALPHABET[(n >> 6) as usize & 63] as char
+        } else {
+            '='
+        });
+        out.push(if chunk.len() > 2 {
+            ALPHABET[n as usize & 63] as char
+        } else {
+            '='
+        });
     }
     out
 }

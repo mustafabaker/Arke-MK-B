@@ -355,10 +355,7 @@ mod tests {
     #[test]
     fn route_non_get_head_methods_are_forbidden() {
         assert_eq!(route("POST", "/s/tok123/", TOKEN), Route::Forbidden);
-        assert_eq!(
-            route("POST", "/s/tok123/f/a.txt", TOKEN),
-            Route::Forbidden
-        );
+        assert_eq!(route("POST", "/s/tok123/f/a.txt", TOKEN), Route::Forbidden);
         assert_eq!(route("get", "/s/tok123/", TOKEN), Route::Forbidden);
         assert_eq!(
             route("DELETE", "/s/tok123/f/a.txt", TOKEN),

@@ -56,7 +56,10 @@ fn store_key(path: &str) -> String {
 /// The stored key matching `path`, if the store has an entry for it.
 fn find_key(assignments: &BTreeMap<String, Vec<String>>, path: &str) -> Option<String> {
     let key = path_key(path);
-    assignments.keys().find(|stored| path_key(stored) == key).cloned()
+    assignments
+        .keys()
+        .find(|stored| path_key(stored) == key)
+        .cloned()
 }
 
 /// A color as stored: `#rrggbb` as given, otherwise the default color.
@@ -98,7 +101,12 @@ impl TagStore {
     /// or malformed color becomes `#f5a623`.
     pub fn create(&mut self, name: &str, color: &str) -> bool {
         let name = name.trim();
-        if name.is_empty() || self.tags.iter().any(|tag| tag.name.eq_ignore_ascii_case(name)) {
+        if name.is_empty()
+            || self
+                .tags
+                .iter()
+                .any(|tag| tag.name.eq_ignore_ascii_case(name))
+        {
             return false;
         }
         self.tags.push(Tag {
@@ -216,7 +224,11 @@ impl TagStore {
         };
         self.tags
             .iter()
-            .filter(|tag| names.iter().any(|name| name.eq_ignore_ascii_case(&tag.name)))
+            .filter(|tag| {
+                names
+                    .iter()
+                    .any(|name| name.eq_ignore_ascii_case(&tag.name))
+            })
             .map(|tag| tag.name.clone())
             .collect()
     }
@@ -245,7 +257,11 @@ impl TagStore {
                 let count = self
                     .assignments
                     .values()
-                    .filter(|names| names.iter().any(|name| name.eq_ignore_ascii_case(&tag.name)))
+                    .filter(|names| {
+                        names
+                            .iter()
+                            .any(|name| name.eq_ignore_ascii_case(&tag.name))
+                    })
                     .count();
                 (tag.clone(), count)
             })
@@ -295,7 +311,10 @@ mod tests {
             assert_eq!(tag.color, DEFAULT_COLOR, "tag {:?}", tag.name);
         }
         assert!(store.create("Kept", " #a1B2c3 "));
-        assert_eq!(store.tags.last().map(|tag| tag.color.as_str()), Some("#a1B2c3"));
+        assert_eq!(
+            store.tags.last().map(|tag| tag.color.as_str()),
+            Some("#a1B2c3")
+        );
     }
 
     #[test]
@@ -303,7 +322,10 @@ mod tests {
         let mut store = store_with(&["Work", "Home"]);
         assert!(store.assign("C:\\Users\\x\\Documents", "work"));
         assert!(store.assign("C:\\Users\\x\\Documents", "Home"));
-        assert_eq!(store.tags_of("C:\\Users\\x\\Documents"), vec!["Work", "Home"]);
+        assert_eq!(
+            store.tags_of("C:\\Users\\x\\Documents"),
+            vec!["Work", "Home"]
+        );
         assert_eq!(store.tags_of("c:/users/X/documents/"), vec!["Work", "Home"]);
         assert!(store.has_tag("C:/Users/x/Documents/", "WORK"));
         assert!(!store.has_tag("C:/Users/x/Documents/", "Other"));

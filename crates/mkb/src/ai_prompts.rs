@@ -243,7 +243,9 @@ fn valid_rel_path(path: &str) -> bool {
     }
     let parsed = Path::new(path);
     !parsed.is_absolute()
-        && parsed.components().all(|c| !matches!(c, Component::ParentDir))
+        && parsed
+            .components()
+            .all(|c| !matches!(c, Component::ParentDir))
         && parsed.components().next().is_some()
 }
 
@@ -530,10 +532,7 @@ mod tests {
     fn chat_messages_carry_context_history_and_request() {
         let names: Vec<String> = (0..250).map(|i| format!("f{i}.pdf")).collect();
         let selected = vec!["f1.pdf".to_owned()];
-        let history = vec![
-            (true, "مرحبا".to_owned()),
-            (false, "أهلًا".to_owned()),
-        ];
+        let history = vec![(true, "مرحبا".to_owned()), (false, "أهلًا".to_owned())];
         let (system, user) = chat_messages("PDF", &names, &selected, &history, "لخص هذا");
         assert!(system.contains("مستكشف ملفات"), "{system}");
         assert!(user.contains("المجلد: PDF"), "{user}");
@@ -555,14 +554,22 @@ mod tests {
         assert_eq!(
             parse_action_plan(fenced),
             [
-                AiAction::Move { from: "a.pdf".into(), to: "sub/a.pdf".into() },
-                AiAction::Mkdir { path: "جديد".into() },
+                AiAction::Move {
+                    from: "a.pdf".into(),
+                    to: "sub/a.pdf".into()
+                },
+                AiAction::Mkdir {
+                    path: "جديد".into()
+                },
             ]
         );
         let bare = r#"{"actions":[{"op":"rename","from":"x.txt","to":"y.txt"}]}"#;
         assert_eq!(
             parse_action_plan(bare),
-            [AiAction::Rename { from: "x.txt".into(), to: "y.txt".into() }]
+            [AiAction::Rename {
+                from: "x.txt".into(),
+                to: "y.txt".into()
+            }]
         );
         assert_eq!(strip_action_block(fenced), "سأنقل الملفات:");
         assert_eq!(strip_action_block("نص عادي"), "نص عادي");

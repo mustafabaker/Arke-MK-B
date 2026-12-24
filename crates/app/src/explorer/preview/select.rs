@@ -267,11 +267,7 @@ impl TextSelect {
 
     /// Where byte `offset` of piece `piece` was drawn last frame (window coordinates), for
     /// scrolling a search match into view.
-    pub(crate) fn spot_position(
-        &self,
-        piece: usize,
-        offset: usize,
-    ) -> Option<Point<Pixels>> {
+    pub(crate) fn spot_position(&self, piece: usize, offset: usize) -> Option<Point<Pixels>> {
         let state = self.0.borrow();
         let (start, drawn) = state
             .drawn
@@ -279,7 +275,9 @@ impl TextSelect {
             .filter(|((drawn_piece, _), _)| *drawn_piece == piece)
             .find(|((_, start), drawn)| *start <= offset && offset <= start + drawn.text.len())
             .map(|((_, start), drawn)| (*start, drawn))?;
-        let position = drawn.layout.position_for_index(offset.saturating_sub(start))?;
+        let position = drawn
+            .layout
+            .position_for_index(offset.saturating_sub(start))?;
         Some(drawn.layout.bounds().origin + position)
     }
 

@@ -25,9 +25,8 @@ use arke_mkb::share_routes::{
 use arke_mkb::tags::TagStore;
 
 use crate::workspace::{
-    AiSuggestRenames, AiSuggestTags, AiSummarize, CopyFileNames, CopyFileNamesNoExt,
-    CopyFileTable, CopyShareLink, OpenInOpenCode, SaveSearch, ShareFolder, UndoRuleMove,
-    Workspace,
+    AiSuggestRenames, AiSuggestTags, AiSummarize, CopyFileNames, CopyFileNamesNoExt, CopyFileTable,
+    CopyShareLink, OpenInOpenCode, SaveSearch, ShareFolder, UndoRuleMove, Workspace,
 };
 
 /// Colours given to new tags in turn (`#rrggbb`).
@@ -52,10 +51,7 @@ fn report_store_problem(message: &str) {
         .unwrap_or(false);
     if first {
         log::warn!("MK-B: data file problem: {message}");
-        crate::api_host::post_notice(
-            true,
-            format!("MK-B: تعذّر قراءة ملف البيانات: {message}"),
-        );
+        crate::api_host::post_notice(true, format!("MK-B: تعذّر قراءة ملف البيانات: {message}"));
     }
 }
 
@@ -80,7 +76,12 @@ impl Workspace {
         _window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(dir) = self.active_view().read(cx).current_path().map(Path::to_path_buf) else {
+        let Some(dir) = self
+            .active_view()
+            .read(cx)
+            .current_path()
+            .map(Path::to_path_buf)
+        else {
             return;
         };
         if let Err(err) = launch_opencode(&dir) {
@@ -99,7 +100,10 @@ impl Workspace {
         let view = self.active_view().clone();
         let (query, scope) = {
             let explorer = view.read(cx);
-            (explorer.current_search_query(), explorer.current_search_scope())
+            (
+                explorer.current_search_query(),
+                explorer.current_search_scope(),
+            )
         };
         if query.is_empty() {
             return;
@@ -121,7 +125,12 @@ impl Workspace {
         _window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(dir) = self.active_view().read(cx).current_path().map(Path::to_path_buf) else {
+        let Some(dir) = self
+            .active_view()
+            .read(cx)
+            .current_path()
+            .map(Path::to_path_buf)
+        else {
             return;
         };
         match toggle_share(&dir) {
@@ -305,9 +314,7 @@ mod key_protect {
         let mut out = CRYPT_INTEGER_BLOB::default();
         // SAFETY: `input` points at `plain` for the call; `out` is a blob the system fills and
         // frees with LocalFree below.
-        let ok = unsafe {
-            CryptProtectData(&input, PCWSTR::null(), None, None, None, 0, &mut out)
-        };
+        let ok = unsafe { CryptProtectData(&input, PCWSTR::null(), None, None, None, 0, &mut out) };
         if ok.is_err() || out.pbData.is_null() {
             return None;
         }
@@ -465,8 +472,8 @@ pub(crate) fn fetch_ai_models() -> Result<Vec<String>, String> {
         }
         other => other.to_string(),
     })?;
-    let json: serde_json::Value = serde_json::from_str(&text)
-        .map_err(|_| "رد غير متوقع من قائمة النماذج".to_owned())?;
+    let json: serde_json::Value =
+        serde_json::from_str(&text).map_err(|_| "رد غير متوقع من قائمة النماذج".to_owned())?;
     let ids = arke_mkb::ai::parse_model_ids(&json);
     if ids.is_empty() {
         return Err("رد المزود لا يحتوي نماذج".to_owned());
@@ -480,9 +487,7 @@ pub(crate) fn fetch_ai_models() -> Result<Vec<String>, String> {
 pub(crate) fn ai_test_detailed() -> Result<String, String> {
     let cfg = arke_mkb::ai::AiConfig::load();
     if !cfg.enabled {
-        return Err(
-            "الخطوة 1: الذكاء مطفأ — فعّل «تفعيل أوامر الذكاء» ثم أعد الاختبار".to_owned(),
-        );
+        return Err("الخطوة 1: الذكاء مطفأ — فعّل «تفعيل أوامر الذكاء» ثم أعد الاختبار".to_owned());
     }
     if cfg.model.trim().is_empty() {
         return Err(
@@ -502,10 +507,7 @@ pub(crate) fn ai_test_detailed() -> Result<String, String> {
     }
     let note = match fetch_ai_models() {
         Ok(ids) => {
-            let mut note = format!(
-                "الخطوة 3 نجحت: المزود رد بقائمة من {} نموذجًا. ",
-                ids.len()
-            );
+            let mut note = format!("الخطوة 3 نجحت: المزود رد بقائمة من {} نموذجًا. ", ids.len());
             if !ids.iter().any(|id| id == cfg.model.trim()) {
                 note += &format!(
                     "تنبيه: النموذج «{}» غير موجود في القائمة — اختر نموذجًا منها بدل كتابته. ",
@@ -520,7 +522,8 @@ pub(crate) fn ai_test_detailed() -> Result<String, String> {
             ));
         }
     };
-    match ai_chat("أنت مساعد ذكي يعمل بالعربية. أجب بكلمة ok فقط.", "ok") {
+    match ai_chat("أنت مساعد ذكي يعمل بالعربية. أجب بكلمة ok فقط.", "ok")
+    {
         Ok(answer) => {
             let short: String = answer.split_whitespace().collect::<Vec<_>>().join(" ");
             let short: String = short.chars().take(80).collect();
@@ -534,18 +537,12 @@ pub(crate) fn ai_test_detailed() -> Result<String, String> {
 /// endpoint and model; `ai_key.txt` next to it for the API key) and returns the assistant's text
 /// or an Arabic error. Blocking: call from a worker thread.
 pub(crate) fn ai_chat(system: &str, user: &str) -> Result<String, String> {
-    ai_chat_parts(
-        system,
-        serde_json::json!([{"type": "text", "text": user}]),
-    )
+    ai_chat_parts(system, serde_json::json!([{"type": "text", "text": user}]))
 }
 
 /// [`ai_chat`] with a full content array (text and image parts from attachments).
 /// Blocking: call from a worker thread.
-pub(crate) fn ai_chat_parts(
-    system: &str,
-    content: serde_json::Value,
-) -> Result<String, String> {
+pub(crate) fn ai_chat_parts(system: &str, content: serde_json::Value) -> Result<String, String> {
     let cfg = arke_mkb::ai::AiConfig::load();
     if !cfg.is_ready() {
         return Err(
@@ -568,7 +565,12 @@ pub(crate) fn ai_chat_parts(
     }
     let body = arke_mkb::ai::chat_request_parts(&cfg.model, system, content).to_string();
     let session_id = arke_mkb::ai::claimed_session_id();
-    let headers = arke_mkb::ai::request_headers_for(cfg.provider, &cfg.chat_endpoint(), &key, Some(&session_id));
+    let headers = arke_mkb::ai::request_headers_for(
+        cfg.provider,
+        &cfg.chat_endpoint(),
+        &key,
+        Some(&session_id),
+    );
     let (status, text) = http_post_json(&cfg.chat_endpoint(), &headers, &body)?;
     let json: serde_json::Value = serde_json::from_str(&text)
         .map_err(|_| format!("رد غير متوقع (HTTP {status}): {}", clip(&text)))?;
@@ -638,9 +640,10 @@ pub(crate) fn prepare_chat_parts(
 ) -> Vec<serde_json::Value> {
     let mut parts = vec![serde_json::json!({"type": "text", "text": user_text})];
     for path in attachments {
-        let name = path
-            .file_name()
-            .map_or_else(|| path.to_string_lossy().into_owned(), |n| n.to_string_lossy().into_owned());
+        let name = path.file_name().map_or_else(
+            || path.to_string_lossy().into_owned(),
+            |n| n.to_string_lossy().into_owned(),
+        );
         let ext = path
             .extension()
             .map(|e| e.to_string_lossy().to_ascii_lowercase())
@@ -661,7 +664,9 @@ pub(crate) fn prepare_chat_parts(
                             "image_url": {"url": format!("data:{mime};base64,{}", arke_mkb::ai::base64_encode(&bytes))},
                         }));
                     }
-                    Ok(_) => parts.push(note(format!("--- مرفق صورة: {name} (كبيرة جدًا، لم تُرسل) ---"))),
+                    Ok(_) => parts.push(note(format!(
+                        "--- مرفق صورة: {name} (كبيرة جدًا، لم تُرسل) ---"
+                    ))),
                     Err(_) => parts.push(note(format!("--- مرفق: {name} (تعذّرت قراءته) ---"))),
                 }
             }
@@ -670,7 +675,10 @@ pub(crate) fn prepare_chat_parts(
                 parts.push(note(if text.trim().is_empty() {
                     format!("--- مرفق PDF: {name} (لم يُستخرج منه نص) ---")
                 } else {
-                    format!("--- ملف PDF: {name} ---\n{}", truncate_chars(&text, MAX_ATTACH_CHARS))
+                    format!(
+                        "--- ملف PDF: {name} ---\n{}",
+                        truncate_chars(&text, MAX_ATTACH_CHARS)
+                    )
                 }));
             }
             "docx" => {
@@ -678,7 +686,10 @@ pub(crate) fn prepare_chat_parts(
                 parts.push(note(if text.trim().is_empty() {
                     format!("--- مرفق Word: {name} (لم يُستخرج منه نص) ---")
                 } else {
-                    format!("--- ملف Word: {name} ---\n{}", truncate_chars(&text, MAX_ATTACH_CHARS))
+                    format!(
+                        "--- ملف Word: {name} ---\n{}",
+                        truncate_chars(&text, MAX_ATTACH_CHARS)
+                    )
                 }));
             }
             "xlsx" => {
@@ -686,7 +697,10 @@ pub(crate) fn prepare_chat_parts(
                 parts.push(note(if text.trim().is_empty() {
                     format!("--- مرفق Excel: {name} (لم يُستخرج منه نص) ---")
                 } else {
-                    format!("--- ملف Excel: {name} ---\n{}", truncate_chars(&text, MAX_ATTACH_CHARS))
+                    format!(
+                        "--- ملف Excel: {name} ---\n{}",
+                        truncate_chars(&text, MAX_ATTACH_CHARS)
+                    )
                 }));
             }
             "pptx" => {
@@ -694,13 +708,19 @@ pub(crate) fn prepare_chat_parts(
                 parts.push(note(if text.trim().is_empty() {
                     format!("--- مرفق PowerPoint: {name} (لم يُستخرج منه نص) ---")
                 } else {
-                    format!("--- ملف PowerPoint: {name} ---\n{}", truncate_chars(&text, MAX_ATTACH_CHARS))
+                    format!(
+                        "--- ملف PowerPoint: {name} ---\n{}",
+                        truncate_chars(&text, MAX_ATTACH_CHARS)
+                    )
                 }));
             }
             _ => {
                 // Text-like files (and anything that decodes as text without NULs).
                 match std::fs::read(path) {
-                    Ok(bytes) if (bytes.len() as u64) <= MAX_ATTACH_BYTES && !bytes[..bytes.len().min(4096)].contains(&0) => {
+                    Ok(bytes)
+                        if (bytes.len() as u64) <= MAX_ATTACH_BYTES
+                            && !bytes[..bytes.len().min(4096)].contains(&0) =>
+                    {
                         let text = String::from_utf8_lossy(&bytes).into_owned();
                         parts.push(note(format!(
                             "--- ملف: {name} ---\n{}",
@@ -730,8 +750,19 @@ pub(crate) fn extract_document_text(path: &Path) -> Option<String> {
         .unwrap_or_default();
     if matches!(
         ext.as_str(),
-        "pdf" | "png" | "jpg" | "jpeg" | "gif" | "webp" | "bmp" | "ico" | "tif" | "tiff"
-            | "doc" | "xls" | "ppt"
+        "pdf"
+            | "png"
+            | "jpg"
+            | "jpeg"
+            | "gif"
+            | "webp"
+            | "bmp"
+            | "ico"
+            | "tif"
+            | "tiff"
+            | "doc"
+            | "xls"
+            | "ppt"
     ) {
         return None;
     }
@@ -910,9 +941,12 @@ fn confined_join(folder: &Path, rel: &str) -> Result<PathBuf, String> {
     use std::path::Component;
     let rel_path = std::path::Path::new(rel);
     if rel_path.is_absolute()
-        || rel_path
-            .components()
-            .any(|c| matches!(c, Component::ParentDir | Component::RootDir | Component::Prefix(_)))
+        || rel_path.components().any(|c| {
+            matches!(
+                c,
+                Component::ParentDir | Component::RootDir | Component::Prefix(_)
+            )
+        })
     {
         return Err(format!("مسار خارج المجلد مرفوض: {rel}"));
     }
@@ -1044,7 +1078,12 @@ fn copy_text(cx: &mut gpui::App, text: &str) -> bool {
     let item = gpui::ClipboardItem::new_string(text.to_owned());
     for attempt in 0..6 {
         cx.write_to_clipboard(item.clone());
-        if cx.read_from_clipboard().and_then(|clip| clip.text()).as_deref() == Some(text) {
+        if cx
+            .read_from_clipboard()
+            .and_then(|clip| clip.text())
+            .as_deref()
+            == Some(text)
+        {
             return true;
         }
         if attempt < 5 {
