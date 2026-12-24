@@ -120,6 +120,37 @@ pub fn image_downscale_dimensions(width: u32, height: u32, max_side: u32) -> (u3
     )
 }
 
+/// Validates a DocNano `--pages` range such as `1-3` or `1,4,7`. Empty means all pages.
+/// Rejects zero, reversed ranges, junk and absurd numbers before they reach the CLI.
+pub fn valid_page_range(spec: &str) -> bool {
+    let spec = spec.trim();
+    if spec.is_empty() {
+        return true;
+    }
+    spec.split(',').all(|part| {
+        let part = part.trim();
+        let mut bounds = part.split('-');
+        let Ok(first) = bounds.next().unwrap_or("").trim().parse::<u32>() else {
+            return false;
+        };
+        if first == 0 {
+            return false;
+        }
+        match bounds.next() {
+            None => true,
+            Some(last) => {
+                if bounds.next().is_some() {
+                    return false;
+                }
+                let Ok(last) = last.trim().parse::<u32>() else {
+                    return false;
+                };
+                last >= first
+            }
+        }
+    })
+}
+
 /// Every occurrence of `query` in `text`, case-insensitively when lowercasing keeps byte lengths
 /// (true for Arabic and ASCII); exact otherwise so the offsets stay valid.
 pub fn match_ranges(text: &str, query: &str) -> Vec<Range<usize>> {
@@ -211,5 +242,25 @@ mod tests {
         assert_eq!(image_downscale_dimensions(800, 600, 1600), (800, 600));
         assert_eq!(image_downscale_dimensions(100, 100_000, 1000), (1, 1000));
         assert_eq!(image_downscale_dimensions(0, 0, 1600), (0, 0));
+    }
+    #[test]
+    fn page_range_accepts_ranges_and_rejects_junk() {
+        for good in ["", "   ", "1", "1-3", "1,4,7", "2-2", " 1 - 3 , 5 "] {
+            assert!(valid_page_range(good), "{good}");
+        }
+        for bad in [
+            "0",
+            "1-0",
+            "3-1",
+            "abc",
+            "-1",
+            "1,,2",
+            "1,",
+            ",1",
+            "999999999999",
+            "1;2",
+        ] {
+            assert!(!valid_page_range(bad), "{bad}");
+        }
     }
 }

@@ -22,6 +22,7 @@ path = "src/main.rs"
 arke-core.workspace = true
 arke-lang.workspace = true
 arke-mkb.workspace = true
+arke-localsend.workspace = true
 arke-notes.workspace = true
 arke-platform.workspace = true
 arke-remote.workspace = true

@@ -216,6 +216,24 @@ pub(crate) static COMMANDS: &[Command] = &[
         ["ctrl-alt-d"],
         crate::workspace::DocNanoAnalyze
     ),
+    command!(
+        "notes_panel",
+        WORKSPACE,
+        ["ctrl-alt-k"],
+        crate::workspace::NotesPanel
+    ),
+    command!(
+        "localsend_panel",
+        WORKSPACE,
+        ["ctrl-alt-e"],
+        crate::workspace::LocalsendPanel
+    ),
+    command!(
+        "speed_test",
+        WORKSPACE,
+        ["ctrl-alt-i"],
+        crate::workspace::SpeedTest
+    ),
     // MK-B: copy the shown file names (selection, or all) as plain lines.
     command!(
         "copy_file_names",

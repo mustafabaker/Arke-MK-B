@@ -47,6 +47,20 @@ pub(crate) fn post_ai_plan_result(message: usize, entry: usize, ok: bool, note: 
     })
 }
 
+/// Queues one folder speed test result.
+pub(crate) fn post_speed_test_result(path: String, count: usize, millis: u128) -> bool {
+    post_ui(api::Action::SpeedTestResult {
+        path,
+        count,
+        millis,
+    })
+}
+
+/// Queues one LocalSend v2 event for the panel.
+pub(crate) fn post_localsend_event(event: arke_localsend::Event) -> bool {
+    post_ui(api::Action::LocalsendEvent(event))
+}
+
 /// Queues one DocNano message or status line for its panel.
 pub(crate) fn post_docnano_reply(failed: bool, title: String, text: String, done: bool) -> bool {
     post_ui(api::Action::DocNanoReply {
@@ -98,6 +112,26 @@ fn api_window(cx: &App, target: api::Target) -> Option<gpui::WindowHandle<Worksp
 fn apply_api(cx: &mut App, services: &Services, action: api::Action) {
     match action {
         api::Action::FreshRedraw => crate::fresh_redraw::run(cx),
+        api::Action::SpeedTestResult {
+            path,
+            count,
+            millis,
+        } => {
+            let Some(host) = last_window(cx) else {
+                return;
+            };
+            let _ = host.update(cx, |workspace, _window, cx| {
+                workspace.show_speed_test_result(path.clone(), count, millis, cx);
+            });
+        }
+        api::Action::LocalsendEvent(event) => {
+            let Some(host) = last_window(cx) else {
+                return;
+            };
+            let _ = host.update(cx, |workspace, _window, cx| {
+                workspace.handle_localsend_event(event.clone(), cx);
+            });
+        }
         api::Action::DocNanoReply {
             failed,
             title,

@@ -26,7 +26,7 @@ use arke_mkb::tags::TagStore;
 
 use crate::workspace::{
     AiSuggestRenames, AiSuggestTags, AiSummarize, CopyFileNames, CopyFileNamesNoExt, CopyFileTable,
-    CopyShareLink, OpenInOpenCode, SaveSearch, ShareFolder, UndoRuleMove, Workspace,
+    CopyShareLink, OpenInOpenCode, SaveSearch, ShareFolder, SpeedTest, UndoRuleMove, Workspace,
 };
 
 /// Colours given to new tags in turn (`#rrggbb`).
@@ -250,6 +250,58 @@ impl Workspace {
             Ok(message) => self.show_notice(message, false, cx),
             Err(err) => self.show_notice(err, true, cx),
         }
+    }
+
+    /// Measures how long listing the active folder takes and shows the result as a notice.
+    pub(crate) fn speed_test(
+        &mut self,
+        _: &SpeedTest,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(path) = self
+            .active_view()
+            .read(cx)
+            .current_path()
+            .map(PathBuf::from)
+        else {
+            return;
+        };
+        std::thread::spawn(move || {
+            let started = Instant::now();
+            let count = std::fs::read_dir(&path).map(|dir| dir.count()).unwrap_or(0);
+            let millis = started.elapsed().as_millis();
+            crate::api_host::post_speed_test_result(
+                path.to_string_lossy().into_owned(),
+                count,
+                millis,
+            );
+        });
+    }
+
+    /// Displays one speed test result in the notice area.
+    pub(crate) fn show_speed_test_result(
+        &mut self,
+        path: String,
+        count: usize,
+        millis: u128,
+        cx: &mut Context<Self>,
+    ) {
+        use arke_mkb::speed::{SpeedVerdict, speed_verdict};
+        let verdict = match speed_verdict(count, millis) {
+            SpeedVerdict::Fast => rust_i18n::t!("mkb_speed.fast"),
+            SpeedVerdict::Moderate => rust_i18n::t!("mkb_speed.moderate"),
+            SpeedVerdict::Slow => rust_i18n::t!("mkb_speed.slow"),
+        };
+        let text = rust_i18n::t!(
+            "mkb_speed.result",
+            path = path,
+            count = count,
+            ms = millis,
+            verdict = verdict
+        )
+        .to_string();
+        self.show_notice(text, false, cx);
     }
 
     /// Cloud AI: cloud AI summary of the active folder (names only, background thread).

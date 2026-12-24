@@ -148,6 +148,17 @@ impl Workspace {
         self.docnano_match = None;
         self.docnano_select.clear();
         self.docnano_bounds.borrow_mut().clear();
+        let pages = self.docnano_pages.read(cx).text().trim().to_owned();
+        if !arke_mkb::docnano_text::valid_page_range(&pages) {
+            self.append_docnano_reply(
+                true,
+                String::new(),
+                t!("mkb_docnano.pages_invalid").to_string(),
+                true,
+                cx,
+            );
+            return;
+        }
         let paths: Vec<std::path::PathBuf> = self
             .active_view()
             .read(cx)
@@ -206,7 +217,7 @@ impl Workspace {
                     crate::api_host::post_docnano_reply(false, name, text, false);
                     continue;
                 }
-                match crate::mkb_docnano::analyze(&path) {
+                match crate::mkb_docnano::analyze(&path, &pages) {
                     Ok(analyzed) => {
                         crate::api_host::post_docnano_reply(false, name, analyzed.text, false)
                     }
@@ -508,6 +519,12 @@ impl Workspace {
                             this.copy_docnano_selection(cx);
                         }),
                     ))
+                    .child(
+                        crate::components::field_frame(false)
+                            .w(theme::scaled_px(140.))
+                            .flex_none()
+                            .child(self.docnano_pages.clone()),
+                    )
                     .child(text_button(
                         "docnano-run",
                         if self.docnano_running {

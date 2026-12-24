@@ -4359,3 +4359,123 @@ mkb_chat.copy_blank:
 mkb_chat.copied_selection:
   en: "Selected text copied."
   ar: "نُسخ النص المحدد."
+mkb_docnano.pages_placeholder:
+  en: "Pages (e.g. 1-3 or 1,4,7)"
+  ar: "الصفحات (مثل 1-3 أو 1,4,7)"
+mkb_docnano.pages_invalid:
+  en: "Invalid page range. Use a form like 1-3 or 1,4,7."
+  ar: "نطاق الصفحات غير صحيح. استخدم صيغة مثل 1-3 أو 1,4,7."
+mkb_notes.title:
+  en: "Notes"
+  ar: "الملاحظات"
+mkb_notes.subtitle:
+  en: "Notes attached to files and folders"
+  ar: "ملاحظات مرتبطة بالملفات والمجلدات"
+mkb_notes.close:
+  en: "Close"
+  ar: "إغلاق"
+mkb_notes.target:
+  en: "For: %{path}"
+  ar: "لـ: %{path}"
+mkb_notes.no_target:
+  en: "Select a file or folder to attach a note."
+  ar: "حدد ملفًا أو مجلدًا لإرفاق ملاحظة."
+mkb_notes.placeholder:
+  en: "Write a note…"
+  ar: "اكتب ملاحظة…"
+mkb_notes.search_placeholder:
+  en: "Search notes"
+  ar: "بحث في الملاحظات"
+mkb_notes.tag_placeholder:
+  en: "Add a tag and press Enter"
+  ar: "أضف وسمًا ثم اضغط Enter"
+mkb_notes.save:
+  en: "Save note"
+  ar: "حفظ الملاحظة"
+mkb_notes.delete:
+  en: "Delete note"
+  ar: "حذف الملاحظة"
+mkb_notes.saved:
+  en: "Note saved."
+  ar: "حُفظت الملاحظة."
+mkb_notes.deleted:
+  en: "Note deleted."
+  ar: "حُذفت الملاحظة."
+mkb_notes.empty:
+  en: "No notes yet. Write one for the selected item, or tag a note to find it later."
+  ar: "لا ملاحظات بعد. اكتب ملاحظة للعنصر المحدد، أو أضف وسمًا لتجدها لاحقًا."
+mkb_notes.has_note:
+  en: "This item has a note."
+  ar: "لهذا العنصر ملاحظة."
+mkb_notes.recent:
+  en: "Recent notes"
+  ar: "أحدث الملاحظات"
+mkb_ls.title:
+  en: "LocalSend"
+  ar: "إرسال واستقبال الملفات"
+mkb_ls.subtitle:
+  en: "Direct device-to-device, inside MK-B"
+  ar: "مباشر بين الأجهزة، من داخل البرنامج"
+mkb_ls.close:
+  en: "Close"
+  ar: "إغلاق"
+mkb_ls.pin:
+  en: "Incoming PIN: %{pin}"
+  ar: "رمز الاستقبال: %{pin}"
+mkb_ls.destination:
+  en: "Received files go to: %{path}"
+  ar: "تُحفظ الملفات المستلمة في: %{path}"
+mkb_ls.devices:
+  en: "Nearby devices"
+  ar: "الأجهزة القريبة"
+mkb_ls.no_devices:
+  en: "Looking for nearby devices…"
+  ar: "البحث عن الأجهزة القريبة…"
+mkb_ls.send_selected:
+  en: "Send selected"
+  ar: "إرسال المحدد"
+mkb_ls.send:
+  en: "Send"
+  ar: "إرسال"
+mkb_ls.received:
+  en: "Received from %{alias}: %{files}"
+  ar: "استُلم من %{alias}: %{files}"
+mkb_ls.incoming:
+  en: "%{alias} wants to send: %{files}"
+  ar: "يريد %{alias} إرسال: %{files}"
+mkb_ls.accept:
+  en: "Accept"
+  ar: "قبول"
+mkb_ls.decline:
+  en: "Decline"
+  ar: "رفض"
+mkb_ls.need_pin:
+  en: "The receiver asks for its PIN. Enter it above and send again."
+  ar: "يطلب المستقبل رمزه. أدخله أعلاه وأعد الإرسال."
+mkb_ls.sent:
+  en: "Sent %{count} file(s)."
+  ar: "أُرسل %{count} ملفًا."
+mkb_ls.no_selection:
+  en: "Select files first to send."
+  ar: "حدد ملفات أولًا للإرسال."
+mkb_ls.pin_placeholder:
+  en: "Receiver PIN (only if asked)"
+  ar: "رمز المستقبل (عند طلبه فقط)"
+mkb_ls.start_error:
+  en: "Could not start LocalSend: %{err}"
+  ar: "تعذّر تشغيل الإرسال المباشر: %{err}"
+mkb_ls.send_error:
+  en: "Send failed: %{err}"
+  ar: "فشل الإرسال: %{err}"
+mkb_speed.result:
+  en: "Speed test · %{path}: %{count} items in %{ms} ms (%{verdict})"
+  ar: "اختبار السرعة · %{path}: %{count} عنصرًا في %{ms} مللي ثانية (%{verdict})"
+mkb_speed.fast:
+  en: "fast"
+  ar: "سريع"
+mkb_speed.moderate:
+  en: "moderate"
+  ar: "متوسط"
+mkb_speed.slow:
+  en: "slow"
+  ar: "بطيء"

@@ -218,6 +218,17 @@ impl Workspace {
                 self.docnano_open = true;
                 self.analyze_with_docnano(cx);
             }
+            ExplorerEvent::NotesPanel => {
+                self.notes_open = true;
+                self.notes_store = arke_mkb::notes::NoteStore::load();
+                self.refresh_notes_target(cx);
+            }
+            ExplorerEvent::LocalsendPanel => {
+                self.localsend_open = true;
+                if self.localsend.is_none() {
+                    self.start_localsend(cx);
+                }
+            }
             ExplorerEvent::Activated => self.activate_pane(tab_ix, pane_ix, window, cx),
             // The question is drawn over the pane that asks: its tab comes forward (#642).
             ExplorerEvent::ConflictAsked if tab_ix != self.active => {

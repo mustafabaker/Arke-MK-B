@@ -37,10 +37,12 @@ mod follow_rename;
 mod fresh;
 mod grain;
 mod home_page;
+mod localsend_panel;
 mod look;
 mod menu_editor;
 pub(crate) mod menuprefs;
 mod nav;
+mod notes_panel;
 mod pages;
 mod palette_overlay;
 mod panes;
@@ -130,6 +132,12 @@ actions!(
         AiChatPanel,
         /// MK-B: analyzes the selected files with DocNano, opening the chat panel (Ctrl+Alt+D).
         DocNanoAnalyze,
+        /// MK-B: open the notes panel for the selection (Ctrl+Alt+K).
+        NotesPanel,
+        /// MK-B: open the native LocalSend panel (Ctrl+Alt+E).
+        LocalsendPanel,
+        /// MK-B: measure how long listing the active folder takes (Ctrl+Alt+I).
+        SpeedTest,
         /// MK-B: copies the shown file names (selection, or all) to the clipboard.
         CopyFileNames,
         /// MK-B: copies the shown file names without extensions.
@@ -200,6 +208,9 @@ pub(crate) fn bind_keys(cx: &mut App) {
         KeyBinding::new("ctrl-alt-c", CopyShareLink, ctx),
         KeyBinding::new("ctrl-alt-a", AiChatPanel, ctx),
         KeyBinding::new("ctrl-alt-d", DocNanoAnalyze, ctx),
+        KeyBinding::new("ctrl-alt-k", NotesPanel, ctx),
+        KeyBinding::new("ctrl-alt-e", LocalsendPanel, ctx),
+        KeyBinding::new("ctrl-alt-i", SpeedTest, ctx),
         KeyBinding::new("ctrl-alt-n", CopyFileNames, ctx),
         KeyBinding::new("ctrl-alt-v", CopyFileTable, ctx),
     ]);
@@ -507,10 +518,30 @@ pub(crate) struct Workspace {
     docnano_scroll: gpui::ScrollHandle,
     docnano_select: crate::explorer::TextSelect,
     docnano_search: Entity<crate::text_input::TextInput>,
+    docnano_pages: Entity<crate::text_input::TextInput>,
     docnano_query: String,
     docnano_match: Option<usize>,
     docnano_bounds: std::rc::Rc<std::cell::RefCell<Vec<Option<gpui::Bounds<gpui::Pixels>>>>>,
     _docnano_search_sub: Subscription,
+    /// MK-B: user notes attached to files/folders (`notes_panel.rs`).
+    notes_open: bool,
+    notes_target: Option<PathBuf>,
+    notes_store: arke_mkb::notes::NoteStore,
+    notes_text: Entity<crate::text_input::TextInput>,
+    notes_tag: Entity<crate::text_input::TextInput>,
+    notes_query: Entity<crate::text_input::TextInput>,
+    notes_scroll: gpui::ScrollHandle,
+    _notes_text_sub: Subscription,
+    _notes_tag_sub: Subscription,
+    _notes_query_sub: Subscription,
+    /// MK-B: native LocalSend v2 service and panel (`localsend_panel.rs`).
+    localsend: Option<arke_localsend::Handle>,
+    localsend_open: bool,
+    localsend_devices: Vec<arke_localsend::NearbyDevice>,
+    localsend_incoming: Option<(String, Vec<String>, String)>,
+    localsend_status: Vec<String>,
+    localsend_pin: Entity<crate::text_input::TextInput>,
+    localsend_scroll: gpui::ScrollHandle,
     docnano_running: bool,
     docnano_installing: bool,
     /// MK-B: while the palette picks the folder for a new split side, the tab to split and the
@@ -756,8 +787,50 @@ impl Workspace {
         let docnano_search = cx.new(|cx| {
             crate::text_input::TextInput::new("بحث في النص المستخرج".to_owned(), cx).key_stop()
         });
+        let docnano_pages = cx.new(|cx| {
+            crate::text_input::TextInput::new(
+                rust_i18n::t!("mkb_docnano.pages_placeholder").to_string(),
+                cx,
+            )
+            .key_stop()
+        });
         let docnano_search_sub =
             cx.subscribe_in(&docnano_search, window, Self::on_docnano_search_input);
+        let localsend_pin = cx.new(|cx| {
+            crate::text_input::TextInput::new(
+                rust_i18n::t!("mkb_ls.pin_placeholder").to_string(),
+                cx,
+            )
+            .key_stop()
+        });
+
+        let notes_text = cx.new(|cx| {
+            let mut input = crate::text_input::TextInput::new(
+                rust_i18n::t!("mkb_notes.placeholder").to_string(),
+                cx,
+            )
+            .key_stop();
+            input.set_wrap(Some(10), cx);
+            input
+        });
+        let notes_tag = cx.new(|cx| {
+            crate::text_input::TextInput::new(
+                rust_i18n::t!("mkb_notes.tag_placeholder").to_string(),
+                cx,
+            )
+            .key_stop()
+        });
+        let notes_query = cx.new(|cx| {
+            crate::text_input::TextInput::new(
+                rust_i18n::t!("mkb_notes.search_placeholder").to_string(),
+                cx,
+            )
+            .key_stop()
+        });
+        let notes_text_sub = cx.subscribe_in(&notes_text, window, Self::on_notes_input);
+        let notes_tag_sub = cx.subscribe_in(&notes_tag, window, Self::on_notes_input);
+        let notes_query_sub = cx.subscribe_in(&notes_query, window, Self::on_notes_input);
+
         let ai_chat_search = cx.new(|cx| {
             crate::text_input::TextInput::new(
                 rust_i18n::t!("mkb_chat.search_placeholder").to_string(),
@@ -795,11 +868,29 @@ impl Workspace {
             ai_chat_select: crate::explorer::TextSelect::default(),
             ai_chat_bounds: std::rc::Rc::default(),
             _ai_chat_search_sub: ai_chat_search_sub,
+            notes_open: false,
+            notes_target: None,
+            notes_store: arke_mkb::notes::NoteStore::default(),
+            notes_text,
+            notes_tag,
+            notes_query,
+            notes_scroll: gpui::ScrollHandle::new(),
+            _notes_text_sub: notes_text_sub,
+            _notes_tag_sub: notes_tag_sub,
+            _notes_query_sub: notes_query_sub,
+            localsend: None,
+            localsend_open: false,
+            localsend_devices: Vec::new(),
+            localsend_incoming: None,
+            localsend_status: Vec::new(),
+            localsend_pin,
+            localsend_scroll: gpui::ScrollHandle::new(),
             docnano_open: false,
             docnano_lines: Vec::new(),
             docnano_scroll: gpui::ScrollHandle::new(),
             docnano_select: crate::explorer::TextSelect::default(),
             docnano_search,
+            docnano_pages,
             docnano_query: String::new(),
             docnano_match: None,
             docnano_bounds: std::rc::Rc::default(),

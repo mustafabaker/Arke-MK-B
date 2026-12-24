@@ -416,6 +416,34 @@ impl Explorer {
                 _ => {}
             }
         }
+        // MK-B: native LocalSend send/receive (Ctrl+Alt+E).
+        tools.push(
+            crate::components::IconButton::new(
+                "localsend-panel",
+                Icon::Send,
+                rust_i18n::t!("mkb_ls.title"),
+            )
+            .size(crate::components::IconButtonSize::Small)
+            .into_div()
+            .on_click(cx.listener(|_, _: &ClickEvent, _, cx| {
+                cx.emit(crate::explorer::ExplorerEvent::LocalsendPanel);
+            }))
+            .into_any_element(),
+        );
+        // MK-B: notes on the selection (Ctrl+Alt+K).
+        tools.push(
+            crate::components::IconButton::new(
+                "notes-panel",
+                Icon::Note,
+                rust_i18n::t!("mkb_notes.title"),
+            )
+            .size(crate::components::IconButtonSize::Small)
+            .into_div()
+            .on_click(cx.listener(|_, _: &ClickEvent, _, cx| {
+                cx.emit(crate::explorer::ExplorerEvent::NotesPanel);
+            }))
+            .into_any_element(),
+        );
         // MK-B: DocNano on the selection (Ctrl+Alt+D), always in the tools row.
         tools.push(
             crate::components::IconButton::new(

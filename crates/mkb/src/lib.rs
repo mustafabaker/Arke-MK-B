@@ -7,13 +7,16 @@
 pub mod ai;
 pub mod ai_prompts;
 pub mod docnano_text;
+pub mod localsend_proto;
 pub mod names;
+pub mod notes;
 pub mod rules;
 pub mod rules_plan;
 pub mod rules_undo;
 pub mod saved;
 pub mod share;
 pub mod share_routes;
+pub mod speed;
 pub mod store;
 pub mod tags;
 

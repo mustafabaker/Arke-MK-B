@@ -744,6 +744,10 @@ pub(crate) enum ExplorerEvent {
     ToggleSplit,
     /// MK-B: analyze the selection with DocNano (the toolbar's page button, Ctrl+Alt+D).
     DocNanoAnalyze,
+    /// MK-B: open the notes panel for the selection (toolbar button, Ctrl+Alt+K).
+    NotesPanel,
+    /// MK-B: open the native LocalSend panel (toolbar button, Ctrl+Alt+E).
+    LocalsendPanel,
     /// This pane was clicked (becomes the active side in dual pane).
     Activated,
     /// Dual pane: switch to the other side.

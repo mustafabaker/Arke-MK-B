@@ -389,7 +389,7 @@ fn render_summary(payload: &serde_json::Value) -> String {
 
 /// Parses one file with DocNano (background thread). Blocking: the caller runs it off the UI
 /// thread. Output goes to files, not pipes, so a huge document cannot deadlock the wait.
-pub(crate) fn analyze(path: &Path) -> Result<Analyzed, String> {
+pub(crate) fn analyze(path: &Path, pages: &str) -> Result<Analyzed, String> {
     let exe = docnano_exe().ok_or_else(|| t!("mkb_docnano.not_installed").to_string())?;
     let base = docnano_dir();
     std::fs::create_dir_all(&base).map_err(|err| {
@@ -418,6 +418,8 @@ pub(crate) fn analyze(path: &Path) -> Result<Analyzed, String> {
         .arg(path)
         // The structured payload (text plus recovered tables); `-f json` alone prints raw text.
         .arg("--summary")
+        // Optional page range (e.g. "1-3" or "1,4,7"); empty means the whole document.
+        .args(pages.trim().is_empty().then(Vec::new).unwrap_or_else(|| vec!["--pages", pages.trim()]))
         // A redirected stdout on Windows takes the ANSI code page (cp1252...), and OCR text
         // often holds Arabic or other characters it can't encode (charmap errors): force UTF-8.
         .env("PYTHONIOENCODING", "utf-8")

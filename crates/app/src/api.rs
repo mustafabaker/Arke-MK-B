@@ -511,6 +511,18 @@ pub(crate) enum Action {
         /// Whether the DocNano run (install or analysis) finished: clears the running indicator.
         done: bool,
     },
+
+    /// MK-B: one LocalSend v2 event (devices, incoming request, status), posted by its thread.
+    LocalsendEvent(arke_localsend::Event),
+    /// MK-B: result of the built-in folder speed test (posted by a worker thread).
+    SpeedTestResult {
+        /// Folder measured.
+        path: String,
+        /// Entries counted.
+        count: usize,
+        /// Elapsed time in milliseconds.
+        millis: u128,
+    },
 }
 
 /// What a path is, as far as could be told in time.
