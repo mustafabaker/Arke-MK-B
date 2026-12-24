@@ -16,8 +16,8 @@ use parking_lot::Mutex;
 use std::time::{Duration, Instant};
 
 use arke_mkb::localsend_proto::{
-    DEFAULT_PORT, DeviceInfo, FileDto, MULTICAST_GROUP, PrepareUpload, PrepareUploadResponse,
-    safe_destination, valid_file_name, valid_pin,
+    DEFAULT_PORT, DeviceInfo, FileDto, PrepareUpload, PrepareUploadResponse, safe_destination,
+    valid_file_name, valid_pin,
 };
 use flume::Sender;
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
@@ -79,6 +79,8 @@ struct Runtime {
     destination: PathBuf,
     server_config: Arc<rustls::ServerConfig>,
     client_config: Arc<rustls::ClientConfig>,
+    client_cert_der: Vec<u8>,
+    client_key_der: Vec<u8>,
     stop: AtomicBool,
     events: Sender<Event>,
     devices: Mutex<BTreeMap<String, NearbyDevice>>,
@@ -239,7 +241,11 @@ impl Handle {
         let config = if fingerprint == self.inner.fingerprint {
             Arc::clone(&self.inner.client_config)
         } else {
-            Arc::new(client_config_for(fingerprint.to_owned())?)
+            Arc::new(client_config_for(
+                fingerprint.to_owned(),
+                self.inner.client_cert_der.clone(),
+                self.inner.client_key_der.clone(),
+            )?)
         };
         let conn =
             rustls::ClientConnection::new(config, server_name).map_err(|err| err.to_string())?;
@@ -331,7 +337,12 @@ pub fn start(
         )
         .map_err(|err| err.to_string())?,
     );
-    let client_config = Arc::new(client_config_for(fingerprint.clone())?);
+    let (client_cert_der, client_key_der) = generate_cert()?;
+    let client_config = Arc::new(client_config_for(
+        fingerprint.clone(),
+        client_cert_der.clone(),
+        client_key_der.clone(),
+    )?);
     let listener = TcpListener::bind(("0.0.0.0", port))
         .map_err(|err| format!("تعذّر فتح منفذ LocalSend {port} (قد يكون مستخدمًا): {err}"))?;
     let port = listener.local_addr().map_or(port, |a| a.port());
@@ -343,6 +354,8 @@ pub fn start(
         destination,
         server_config,
         client_config,
+        client_cert_der,
+        client_key_der,
         stop: AtomicBool::new(false),
         events,
         devices: Mutex::new(BTreeMap::new()),
@@ -381,17 +394,23 @@ fn generate_cert() -> Result<(Vec<u8>, Vec<u8>), String> {
     Ok((cert.cert.der().to_vec(), cert.signing_key.serialize_der()))
 }
 
-fn client_config_for(fingerprint: String) -> Result<rustls::ClientConfig, String> {
-    Ok(rustls::ClientConfig::builder_with_provider(Arc::new(
-        rustls::crypto::ring::default_provider(),
-    ))
-    .with_safe_default_protocol_versions()
-    .map_err(|err| err.to_string())?
-    .dangerous()
-    .with_custom_certificate_verifier(Arc::new(FingerprintVerifier {
-        expected: fingerprint,
-    }))
-    .with_no_client_auth())
+fn client_config_for(
+    fingerprint: String,
+    cert_der: Vec<u8>,
+    key_der: Vec<u8>,
+) -> Result<rustls::ClientConfig, String> {
+    let cert = CertificateDer::from(cert_der);
+    let key =
+        PrivateKeyDer::try_from(key_der).map_err(|err| format!("invalid private key: {err}"))?;
+    rustls::ClientConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
+        .with_safe_default_protocol_versions()
+        .map_err(|err| err.to_string())?
+        .dangerous()
+        .with_custom_certificate_verifier(Arc::new(FingerprintVerifier {
+            expected: fingerprint,
+        }))
+        .with_client_auth_cert(vec![cert], key)
+        .map_err(|err| format!("client cert: {err}"))
 }
 
 #[derive(Debug)]
@@ -668,16 +687,40 @@ fn upload_file(
 }
 
 fn discover(rt: Arc<Runtime>) {
-    let Ok(socket) = UdpSocket::bind(("0.0.0.0", DEFAULT_PORT)) else {
-        let _ = rt
-            .events
-            .send(Event::Error("تعذّر فتح منفذ الاكتشاف 53317".into()));
-        return;
-    };
-    let _ = socket.set_multicast_loop_v4(true);
-    let _ = socket.set_read_timeout(Some(Duration::from_millis(500)));
-    if let Ok(group_ip) = "224.0.0.251".parse::<Ipv4Addr>() {
-        let _ = socket.join_multicast_v4(&group_ip, &Ipv4Addr::UNSPECIFIED);
+    use if_addrs::get_if_addrs;
+    let mut sockets: Vec<UdpSocket> = Vec::new();
+    let interfaces = get_if_addrs().unwrap_or_default();
+    for iface in interfaces {
+        if iface.is_loopback() {
+            continue;
+        }
+        let std::net::IpAddr::V4(addr) = iface.addr.ip() else {
+            continue;
+        };
+        let Ok(socket) = UdpSocket::bind(("0.0.0.0", DEFAULT_PORT)) else {
+            continue;
+        };
+        let _ = socket.set_multicast_loop_v4(true);
+        let _ = socket.set_read_timeout(Some(Duration::from_millis(500)));
+        if let Ok(group_ip) = "224.0.0.167".parse::<Ipv4Addr>() {
+            let _ = socket.join_multicast_v4(&group_ip, &addr);
+        }
+        sockets.push(socket);
+    }
+    if sockets.is_empty() {
+        if let Ok(socket) = UdpSocket::bind(("0.0.0.0", DEFAULT_PORT)) {
+            let _ = socket.set_multicast_loop_v4(true);
+            let _ = socket.set_read_timeout(Some(Duration::from_millis(500)));
+            if let Ok(group_ip) = "224.0.0.167".parse::<Ipv4Addr>() {
+                let _ = socket.join_multicast_v4(&group_ip, &Ipv4Addr::UNSPECIFIED);
+            }
+            sockets.push(socket);
+        } else {
+            let _ = rt
+                .events
+                .send(Event::Error("تعذّر فتح منفذ الاكتشاف 53317".into()));
+            return;
+        }
     }
     let mut buf = [0u8; 8192];
     let mut last_announce = Instant::now()
@@ -686,37 +729,121 @@ fn discover(rt: Arc<Runtime>) {
     while !rt.stop.load(Ordering::SeqCst) {
         if last_announce.elapsed() >= Duration::from_secs(2) {
             if let Ok(json) = serde_json::to_vec(&runtime_info(&rt)) {
-                let _ = socket.send_to(&json, (MULTICAST_GROUP, DEFAULT_PORT));
+                for socket in &sockets {
+                    let _ = socket.send_to(&json, ("224.0.0.167", DEFAULT_PORT));
+                }
             }
             last_announce = Instant::now();
         }
-        if let Ok((len, src)) = socket.recv_from(&mut buf) {
-            let Ok(info) = serde_json::from_slice::<DeviceInfo>(&buf[..len]) else {
-                continue;
-            };
-            if !info.usable() || info.fingerprint == rt.fingerprint {
-                continue;
-            }
-            let device = NearbyDevice {
-                info: info.clone(),
-                ip: src.ip(),
-            };
-            let changed = rt.devices.lock().insert(info.fingerprint, device).is_none();
-            if changed {
-                let _ = rt.events.send(Event::Devices(snapshot_devices(&rt)));
+        for socket in &sockets {
+            if let Ok((len, src)) = socket.recv_from(&mut buf) {
+                let Ok(info) = serde_json::from_slice::<DeviceInfo>(&buf[..len]) else {
+                    continue;
+                };
+                if !info.usable() || info.fingerprint == rt.fingerprint {
+                    continue;
+                }
+                let device = NearbyDevice {
+                    info: info.clone(),
+                    ip: src.ip(),
+                };
+                let changed = rt.devices.lock().insert(info.fingerprint, device).is_none();
+                if changed {
+                    let _ = rt.events.send(Event::Devices(snapshot_devices(&rt)));
+                }
             }
         }
     }
 }
 
-/// A parsed HTTP head: request method or status code, path, and headers.
+fn collect_files(paths: &[PathBuf]) -> Result<Vec<(PathBuf, String, u64)>, String> {
+    let mut out = Vec::new();
+    for path in paths {
+        let meta = std::fs::metadata(path).map_err(|err| err.to_string())?;
+        if meta.is_dir() {
+            for entry in std::fs::read_dir(path).map_err(|err| err.to_string())? {
+                let child = entry.map_err(|err| err.to_string())?.path();
+                if child.is_file() {
+                    let name = child
+                        .file_name()
+                        .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+                    if valid_file_name(&name) {
+                        let size = std::fs::metadata(&child)
+                            .map_err(|err| err.to_string())?
+                            .len();
+                        if size <= MAX_FILE_BYTES {
+                            out.push((child, name, size));
+                        }
+                    }
+                }
+            }
+        } else {
+            let name = path
+                .file_name()
+                .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+            if valid_file_name(&name) && meta.len() <= MAX_FILE_BYTES {
+                out.push((path.clone(), name, meta.len()));
+            }
+        }
+    }
+    if out.is_empty() {
+        return Err("لا توجد ملفات صالحة للإرسال".into());
+    }
+    Ok(out)
+}
+
+fn file_sha256(path: &Path) -> Result<String, String> {
+    let bytes = std::fs::read(path).map_err(|err| err.to_string())?;
+    Ok(hex(&Sha256::digest(&bytes)))
+}
+
+fn mime_of(name: &str) -> String {
+    let ext = name.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
+    match ext.as_str() {
+        "pdf" => "application/pdf",
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "txt" | "md" => "text/plain",
+        "json" => "application/json",
+        "zip" => "application/zip",
+        _ => "application/octet-stream",
+    }
+    .to_owned()
+}
+
+fn unique_path(path: PathBuf) -> PathBuf {
+    if !path.exists() {
+        return path;
+    }
+    let stem = path
+        .file_stem()
+        .map_or_else(|| "file".to_owned(), |s| s.to_string_lossy().into_owned());
+    let ext = path.extension().map(|e| e.to_string_lossy().into_owned());
+    let dir = path.parent().unwrap_or_else(|| Path::new("."));
+    for n in 1..1000 {
+        let name = match &ext {
+            Some(ext) => format!("{stem} ({n}).{ext}"),
+            None => format!("{stem} ({n})"),
+        };
+        let candidate = dir.join(name);
+        if !candidate.exists() {
+            return candidate;
+        }
+    }
+    path
+}
+
+struct MultipartPart {
+    name: String,
+    data: Vec<u8>,
+}
+
 struct Head {
     first: String,
     path: String,
     headers: HashMap<String, String>,
 }
 
-/// Reads the HTTP head one byte at a time so no body bytes are buffered.
 fn read_head<S: Read>(stream: &mut S) -> Result<Head, String> {
     let mut text = String::new();
     let mut byte = [0u8; 1];
@@ -825,11 +952,6 @@ fn http_request<S: Read + Write>(
     Ok((status, response))
 }
 
-struct MultipartPart {
-    name: String,
-    data: Vec<u8>,
-}
-
 fn multipart_file(body: &[u8], boundary: &str) -> Option<MultipartPart> {
     let marker = format!("--{boundary}");
     let mut pos = body
@@ -867,83 +989,6 @@ fn multipart_file(body: &[u8], boundary: &str) -> Option<MultipartPart> {
     })
 }
 
-fn collect_files(paths: &[PathBuf]) -> Result<Vec<(PathBuf, String, u64)>, String> {
-    let mut out = Vec::new();
-    for path in paths {
-        let meta = std::fs::metadata(path).map_err(|err| err.to_string())?;
-        if meta.is_dir() {
-            for entry in std::fs::read_dir(path).map_err(|err| err.to_string())? {
-                let child = entry.map_err(|err| err.to_string())?.path();
-                if child.is_file() {
-                    let name = child
-                        .file_name()
-                        .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
-                    if valid_file_name(&name) {
-                        let size = std::fs::metadata(&child)
-                            .map_err(|err| err.to_string())?
-                            .len();
-                        if size <= MAX_FILE_BYTES {
-                            out.push((child, name, size));
-                        }
-                    }
-                }
-            }
-        } else {
-            let name = path
-                .file_name()
-                .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
-            if valid_file_name(&name) && meta.len() <= MAX_FILE_BYTES {
-                out.push((path.clone(), name, meta.len()));
-            }
-        }
-    }
-    if out.is_empty() {
-        return Err("لا توجد ملفات صالحة للإرسال".into());
-    }
-    Ok(out)
-}
-
-fn file_sha256(path: &Path) -> Result<String, String> {
-    let bytes = std::fs::read(path).map_err(|err| err.to_string())?;
-    Ok(hex(&Sha256::digest(&bytes)))
-}
-
-fn mime_of(name: &str) -> String {
-    let ext = name.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
-    match ext.as_str() {
-        "pdf" => "application/pdf",
-        "png" => "image/png",
-        "jpg" | "jpeg" => "image/jpeg",
-        "txt" | "md" => "text/plain",
-        "json" => "application/json",
-        "zip" => "application/zip",
-        _ => "application/octet-stream",
-    }
-    .to_owned()
-}
-
-fn unique_path(path: PathBuf) -> PathBuf {
-    if !path.exists() {
-        return path;
-    }
-    let stem = path
-        .file_stem()
-        .map_or_else(|| "file".to_owned(), |s| s.to_string_lossy().into_owned());
-    let ext = path.extension().map(|e| e.to_string_lossy().into_owned());
-    let dir = path.parent().unwrap_or_else(|| Path::new("."));
-    for n in 1..1000 {
-        let name = match &ext {
-            Some(ext) => format!("{stem} ({n}).{ext}"),
-            None => format!("{stem} ({n})"),
-        };
-        let candidate = dir.join(name);
-        if !candidate.exists() {
-            return candidate;
-        }
-    }
-    path
-}
-
 fn percent_decode(input: &str) -> String {
     let bytes = input.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
@@ -968,7 +1013,7 @@ fn percent_decode(input: &str) -> String {
 fn random_hex(bytes: usize) -> String {
     let mut out = String::with_capacity(bytes * 2);
     for _ in 0..bytes {
-        let _ = write!(out, "{:02x}", rand::random::<u8>());
+        let _ = std::fmt::Write::write_fmt(&mut out, format_args!("{:02x}", rand::random::<u8>()));
     }
     out
 }
@@ -976,7 +1021,7 @@ fn random_hex(bytes: usize) -> String {
 fn hex(bytes: &[u8]) -> String {
     let mut out = String::with_capacity(bytes.len() * 2);
     for b in bytes {
-        let _ = write!(out, "{b:02x}");
+        let _ = std::fmt::Write::write_fmt(&mut out, format_args!("{b:02x}"));
     }
     out
 }

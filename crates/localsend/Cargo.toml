@@ -9,6 +9,7 @@ publish.workspace = true
 [dependencies]
 arke-mkb.workspace = true
 flume.workspace = true
+if-addrs = "0.15"
 parking_lot.workspace = true
 rand.workspace = true
 rcgen = "0.14"

@@ -13,7 +13,7 @@ pub const PROTOCOL_VERSION: &str = "2.2";
 /// LocalSend's default UDP multicast group and TCP/HTTPS port.
 pub const DEFAULT_PORT: u16 = 53317;
 /// LocalSend UDP multicast group.
-pub const MULTICAST_GROUP: &str = "224.0.0.251";
+pub const MULTICAST_GROUP: &str = "224.0.0.167";
 
 /// Device information shared by the multicast announcement and `/register` & `/info`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

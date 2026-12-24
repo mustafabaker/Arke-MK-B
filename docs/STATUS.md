@@ -1,6 +1,6 @@
 # MK-B Status
 
-**Current release:** `v0.29.1`. All earlier versions stay published.
+**Current release:** `v0.29.2`. All earlier versions stay published.
 
 ## Verified
 
