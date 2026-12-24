@@ -1,9 +1,9 @@
 //! Where MK-B keeps its files and how they are read and written: one JSON file per feature,
 //! written whole to a temporary file first so a crash never leaves half a file.
 
+use parking_lot::Mutex;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Mutex, PoisonError};
 
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -26,7 +26,7 @@ pub fn set_load_reporter(reporter: fn(&str)) {
 
 /// Runs `f` while holding the process-wide store write lock.
 pub fn with_write_lock<R>(f: impl FnOnce() -> R) -> R {
-    let _guard = WRITE_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    let _guard = WRITE_LOCK.lock();
     f()
 }
 

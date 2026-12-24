@@ -65,6 +65,7 @@ mod tabghost;
 mod tabmove;
 mod tabs;
 mod tabstrip;
+mod text_search;
 mod title_bar;
 mod tooltips;
 // The uninstaller is Windows-only (`crate::uninstall`).
@@ -492,6 +493,13 @@ pub(crate) struct Workspace {
     ai_chat_scroll: gpui::ScrollHandle,
     ai_chat_busy: bool,
     _ai_chat_sub: Subscription,
+    /// MK-B: search and drag-select in the chat transcript (`text_search.rs`).
+    ai_chat_search: Entity<crate::text_input::TextInput>,
+    ai_chat_query: String,
+    ai_chat_match: Option<usize>,
+    ai_chat_select: crate::explorer::TextSelect,
+    ai_chat_bounds: std::rc::Rc<std::cell::RefCell<Vec<Option<gpui::Bounds<gpui::Pixels>>>>>,
+    _ai_chat_search_sub: Subscription,
     /// MK-B: the DocNano panel (`docnano_panel.rs`): open state, its cards, scroll, and whether a
     /// run or install is in flight.
     docnano_open: bool,
@@ -750,6 +758,15 @@ impl Workspace {
         });
         let docnano_search_sub =
             cx.subscribe_in(&docnano_search, window, Self::on_docnano_search_input);
+        let ai_chat_search = cx.new(|cx| {
+            crate::text_input::TextInput::new(
+                rust_i18n::t!("mkb_chat.search_placeholder").to_string(),
+                cx,
+            )
+            .key_stop()
+        });
+        let ai_chat_search_sub =
+            cx.subscribe_in(&ai_chat_search, window, Self::on_ai_chat_search_input);
         let mut this = Self {
             closed: Vec::new(),
             services,
@@ -772,6 +789,12 @@ impl Workspace {
             ai_chat_scroll: gpui::ScrollHandle::new(),
             ai_chat_busy: false,
             _ai_chat_sub: ai_chat_sub,
+            ai_chat_search,
+            ai_chat_query: String::new(),
+            ai_chat_match: None,
+            ai_chat_select: crate::explorer::TextSelect::default(),
+            ai_chat_bounds: std::rc::Rc::default(),
+            _ai_chat_search_sub: ai_chat_search_sub,
             docnano_open: false,
             docnano_lines: Vec::new(),
             docnano_scroll: gpui::ScrollHandle::new(),

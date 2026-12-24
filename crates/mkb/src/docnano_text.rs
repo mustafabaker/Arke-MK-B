@@ -60,21 +60,20 @@ pub fn tables_from_summary(payload: &serde_json::Value) -> Vec<Table> {
         let headers: Vec<String> = table
             .get("headers")
             .and_then(|v| v.as_array())
-            .map(|cells| cells.iter().map(table_cell).collect())
-            .unwrap_or_default();
-        let rows: Vec<Vec<String>> = table
-            .get("rows")
-            .and_then(|v| v.as_array())
-            .map(|rows| {
-                rows.iter()
-                    .map(|row| {
-                        row.as_array()
-                            .map(|cells| cells.iter().map(table_cell).collect())
-                            .unwrap_or_default()
-                    })
-                    .collect()
-            })
-            .unwrap_or_default();
+            .map_or_else(Vec::new, |cells| cells.iter().map(table_cell).collect());
+        let rows: Vec<Vec<String>> =
+            table
+                .get("rows")
+                .and_then(|v| v.as_array())
+                .map_or_else(Vec::new, |rows| {
+                    rows.iter()
+                        .map(|row| {
+                            row.as_array().map_or_else(Vec::new, |cells| {
+                                cells.iter().map(table_cell).collect()
+                            })
+                        })
+                        .collect()
+                });
         if headers.is_empty() && rows.is_empty() {
             continue;
         }
@@ -106,6 +105,19 @@ pub fn tables_from_summary(payload: &serde_json::Value) -> Vec<Table> {
 /// The `text` field of a DocNano `--summary` payload, or `None`.
 pub fn summary_text(payload: &serde_json::Value) -> Option<&str> {
     payload.get("text").and_then(|v| v.as_str())
+}
+
+/// The width and height an image is scaled down to, keeping its aspect ratio, so the longest side
+/// is at most `max_side`. Returns the original size when it already fits.
+pub fn image_downscale_dimensions(width: u32, height: u32, max_side: u32) -> (u32, u32) {
+    if width == 0 || height == 0 || max_side == 0 || (width <= max_side && height <= max_side) {
+        return (width, height);
+    }
+    let scale = max_side as f32 / width.max(height) as f32;
+    (
+        (width as f32 * scale).round().max(1.0) as u32,
+        (height as f32 * scale).round().max(1.0) as u32,
+    )
 }
 
 /// Every occurrence of `query` in `text`, case-insensitively when lowercasing keeps byte lengths
@@ -192,5 +204,12 @@ mod tests {
         assert!(tables_from_summary(&json!({"text": "plain"})).is_empty());
         assert_eq!(summary_text(&json!({"text": "plain"})), Some("plain"));
         assert_eq!(table_cell(&json!(null)), "null");
+    }
+    #[test]
+    fn image_downscale_keeps_aspect_ratio() {
+        assert_eq!(image_downscale_dimensions(4000, 3000, 1600), (1600, 1200));
+        assert_eq!(image_downscale_dimensions(800, 600, 1600), (800, 600));
+        assert_eq!(image_downscale_dimensions(100, 100_000, 1000), (1, 1000));
+        assert_eq!(image_downscale_dimensions(0, 0, 1600), (0, 0));
     }
 }

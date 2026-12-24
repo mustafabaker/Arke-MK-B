@@ -193,3 +193,4 @@ git push mkb main
 - 0.27.0: التنقل بين نتائج البحث في لوحة DocNano: Enter=التالي، السابق/التالي، التطابق الحالي بلون أقوى، وتمرير البطاقة عبر canvas bounds + ScrollHandle.set_offset.
 - 0.28.0: تظليل البحث أحمر (match_color) مع الأقوى للحالي؛ أول Enter → أول تطابق؛ زر مسح النتائج في لوحة DocNano.
 - 0.28.1: التمرير إلى موضع التطابق داخل النص (TextSelect::spot_position + layout.position_for_index) بدل أعلى البطاقة.
+- 0.28.2: SHA-256 للـ docnano zip وuv 0.14.0؛ مسح تلقائي لنتائج التحليل؛ تصغير الصور الكبيرة؛ توحيد البحث/التحديد بين المحادثة ولوحة التحليل عبر text_search.rs؛ clippy --lib في CI.

@@ -44,7 +44,7 @@ pub fn undo_last_move(store: &mut RuleStore) -> Result<String, String> {
             return Err("تعذّر التراجع عن النقل (الملف مقفل أو لا توجد صلاحية)".to_owned());
         }
     }
-    store.runs[index].status = "undone".to_owned();
+    "undone".clone_into(&mut store.runs[index].status);
     Ok(format!("أُرجع الملف إلى {source}"))
 }
 

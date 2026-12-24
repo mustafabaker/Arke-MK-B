@@ -2,6 +2,7 @@
 //! suggest renames). Nothing here talks to the network; the app sends what these functions build.
 
 use std::collections::HashSet;
+use std::fmt::Write as _;
 
 use serde_json::Value;
 
@@ -91,14 +92,14 @@ pub fn chat_messages(
         let shown = selected.len().min(MAX_LIST_NAMES);
         append_names(&mut user, &selected[..shown]);
         if selected.len() > shown {
-            user.push_str(&format!("(و {} ملفًا محددًا آخر)\n", selected.len() - shown));
+            let _ = writeln!(user, "(و {} ملفًا محددًا آخر)", selected.len() - shown);
         }
     }
     let shown = names.len().min(MAX_SUMMARY_NAMES);
-    user.push_str(&format!("كل الأسماء الظاهرة ({}):\n", names.len()));
+    let _ = writeln!(user, "كل الأسماء الظاهرة ({}):", names.len());
     append_names(&mut user, &names[..shown]);
     if names.len() > shown {
-        user.push_str(&format!("(و {} اسمًا آخر)\n", names.len() - shown));
+        let _ = writeln!(user, "(و {} اسمًا آخر)", names.len() - shown);
     }
     if !history.is_empty() {
         user.push_str("المحادثة السابقة:\n");
@@ -142,9 +143,9 @@ impl AiAction {
     /// One-line Arabic description for the plan list in the chat panel.
     pub fn describe(&self) -> String {
         match self {
-            AiAction::Move { from, to } => format!("نقل: {from} ← {to}"),
-            AiAction::Rename { from, to } => format!("إعادة تسمية: {from} ← {to}"),
-            AiAction::Mkdir { path } => format!("إنشاء مجلد: {path}"),
+            Self::Move { from, to } => format!("نقل: {from} ← {to}"),
+            Self::Rename { from, to } => format!("إعادة تسمية: {from} ← {to}"),
+            Self::Mkdir { path } => format!("إنشاء مجلد: {path}"),
         }
     }
 }
@@ -194,14 +195,14 @@ pub fn parse_action_plan(text: &str) -> Vec<AiAction> {
 /// `text` with its plan block removed (for showing the sentence part of a reply); the original
 /// trimmed text when there is no fenced plan or removing it would leave nothing.
 pub fn strip_action_block(text: &str) -> String {
-    if let Some(at) = text.find("```") {
-        if let Some(end) = text[at + 3..].find("```") {
-            let fence_end = at + 3 + end + 3;
-            let kept = format!("{}{}", &text[..at], &text[fence_end..]);
-            let kept = kept.trim();
-            if !kept.is_empty() {
-                return kept.to_owned();
-            }
+    if let Some(at) = text.find("```")
+        && let Some(end) = text[at + 3..].find("```")
+    {
+        let fence_end = at + 3 + end + 3;
+        let kept = format!("{}{}", &text[..at], &text[fence_end..]);
+        let kept = kept.trim();
+        if !kept.is_empty() {
+            return kept.to_owned();
         }
     }
     text.trim().to_owned()
@@ -209,17 +210,17 @@ pub fn strip_action_block(text: &str) -> String {
 
 /// The plan block's JSON text: a fenced block first, else the outermost `{...}` span.
 fn plan_block(text: &str) -> Option<String> {
-    if let Some(at) = text.find("```") {
-        if let Some(end) = text[at + 3..].find("```") {
-            let inner = &text[at + 3..at + 3 + end];
-            // Drop a fence language tag ("json") and anything before the first '{'.
-            let start = inner.find('{')?;
-            let stop = inner.rfind('}')?;
-            if start <= stop {
-                return Some(inner[start..=stop].to_owned());
-            }
-            return None;
+    if let Some(at) = text.find("```")
+        && let Some(end) = text[at + 3..].find("```")
+    {
+        let inner = &text[at + 3..at + 3 + end];
+        // Drop a fence language tag ("json") and anything before the first '{'.
+        let start = inner.find('{')?;
+        let stop = inner.rfind('}')?;
+        if start <= stop {
+            return Some(inner[start..=stop].to_owned());
         }
+        return None;
     }
     let start = text.find('{')?;
     let end = text.rfind('}')?;

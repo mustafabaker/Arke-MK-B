@@ -185,6 +185,7 @@ pub fn share_url(host_ip: &str, token: &str) -> String {
 /// network can't list or download without the full link.
 pub fn new_token() -> String {
     use std::collections::hash_map::RandomState;
+    use std::fmt::Write as _;
     use std::hash::{BuildHasher, Hasher};
     let mut out = String::with_capacity(32);
     for round in 0u64..2 {
@@ -192,7 +193,7 @@ pub fn new_token() -> String {
         let mut hasher = state.build_hasher();
         hasher.write_u64(round);
         hasher.write_u32(std::process::id());
-        out.push_str(&format!("{:016x}", hasher.finish()));
+        let _ = write!(out, "{:016x}", hasher.finish());
     }
     out
 }

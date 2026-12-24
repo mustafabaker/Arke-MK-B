@@ -20,10 +20,15 @@ const DOCNANO_COMMIT: &str = "f7e63412985ec66f0f48b4ab99f2fde903d93e8a";
 /// The DocNano source archive at [`DOCNANO_COMMIT`].
 const DOCNANO_ZIP_URL: &str =
     "https://github.com/afizs/docnano/archive/f7e63412985ec66f0f48b4ab99f2fde903d93e8a.zip";
-/// `uv`'s Windows standalone archive (contains `uv.exe`).
+/// SHA-256 of [`DOCNANO_ZIP_URL`], checked before unpacking.
+const DOCNANO_ZIP_SHA256: &str = "1caecc1ff058cfed315cdad9cf6d7a7fb1fa74085626591199b1904048512d96";
+/// `uv` 0.14.0's pinned Windows standalone archive (contains `uv.exe`).
 #[cfg(windows)]
 const UV_ZIP_URL: &str =
-    "https://github.com/astral-sh/uv/releases/latest/download/uv-x86_64-pc-windows-msvc.zip";
+    "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-pc-windows-msvc.zip";
+/// SHA-256 of [`UV_ZIP_URL`] (matches the upstream `.sha256` file).
+#[cfg(windows)]
+const UV_ZIP_SHA256: &str = "4599e5fcab7f4eb1c1524c2ead0a95f825971b5d32015cdc22477193b4b7e27f";
 /// How long one analysis may take. The first run also pulls the OCR model, so it is generous.
 const ANALYZE_TIMEOUT: Duration = Duration::from_secs(20 * 60);
 /// The most text kept from one document (the rest is cut with a note).
@@ -165,8 +170,17 @@ fn run(program: &Path, args: &[&OsStr]) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
-/// Downloads `url` into `target` through the platform's HTTPS stack.
-fn download(url: &str, target: &Path) -> Result<(), String> {
+/// SHA-256 of a file, lowercase hex.
+fn sha256_file(path: &Path) -> Result<String, String> {
+    use sha2::{Digest, Sha256};
+    let bytes = std::fs::read(path)
+        .map_err(|err| t!("mkb_docnano.err_read", path = path.display(), err = err).to_string())?;
+    Ok(arke_core::format::hex(&Sha256::digest(&bytes)))
+}
+
+/// Downloads `url` into `target` through the platform's HTTPS stack and checks its SHA-256
+/// before anything unpacks or runs it.
+fn download(url: &str, target: &Path, expected_sha256: &str) -> Result<(), String> {
     if let Some(parent) = target.parent() {
         std::fs::create_dir_all(parent).map_err(|err| {
             t!("mkb_docnano.err_create", path = parent.display(), err = err).to_string()
@@ -176,7 +190,14 @@ fn download(url: &str, target: &Path) -> Result<(), String> {
         t!("mkb_docnano.err_write", path = target.display(), err = err).to_string()
     })?;
     crate::platform::http::get_resumed_via(url, &mut file, &mut |_, _| true, None)
-        .map_err(|err| t!("mkb_docnano.err_download", url = url, err = err).to_string())
+        .map_err(|err| t!("mkb_docnano.err_download", url = url, err = err).to_string())?;
+    drop(file);
+    let actual = sha256_file(target)?;
+    if actual != expected_sha256 {
+        let _ = std::fs::remove_file(target);
+        return Err(t!("mkb_docnano.err_sha256", name = url).to_string());
+    }
+    Ok(())
 }
 
 /// Extracts every file of `zip_path` under `target` (entries that leave it are skipped).
@@ -235,7 +256,7 @@ fn ensure_uv() -> Result<PathBuf, String> {
     #[cfg(windows)]
     {
         let zip = tools_dir().join("uv.zip");
-        download(UV_ZIP_URL, &zip)?;
+        download(UV_ZIP_URL, &zip, UV_ZIP_SHA256)?;
         let extracted = tools_dir().join("uv-extract");
         let _ = std::fs::remove_dir_all(&extracted);
         extract_zip(&zip, &extracted)?;
@@ -300,7 +321,7 @@ pub(crate) fn install() -> Result<String, String> {
         return Err(t!("mkb_docnano.err_venv").to_string());
     }
     let zip = base.join("docnano.zip");
-    download(DOCNANO_ZIP_URL, &zip)?;
+    download(DOCNANO_ZIP_URL, &zip, DOCNANO_ZIP_SHA256)?;
     let src = base.join("src");
     let _ = std::fs::remove_dir_all(&src);
     extract_zip(&zip, &src)?;

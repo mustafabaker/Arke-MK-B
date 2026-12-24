@@ -7,6 +7,7 @@
 use gpui::{AnyElement, ClickEvent, Context, Window, div, prelude::*};
 
 use super::settings_panel::text_button;
+use super::text_search;
 use super::{DocNanoAnalyze, Workspace};
 use crate::assets::Icon;
 use rust_i18n::t;
@@ -22,13 +23,6 @@ pub(super) struct DocLine {
     text: String,
     /// A failure: drawn in the danger colour.
     failed: bool,
-}
-
-/// The red behind a search match: light for the others, stronger for the current one.
-fn match_color(alpha: f32) -> gpui::Hsla {
-    let mut color: gpui::Hsla = theme::danger().into();
-    color.a = alpha;
-    color
 }
 
 impl Workspace {
@@ -54,61 +48,28 @@ impl Workspace {
     /// Moves to the next (`forward`) or previous match, scrolling its card into view. Enter in
     /// the search box goes forward; the prev/next buttons both ways.
     fn docnano_step_match(&mut self, forward: bool, cx: &mut Context<Self>) {
-        let counts: Vec<usize> = self
+        let lines: Vec<&str> = self
             .docnano_lines
             .iter()
-            .map(|line| arke_mkb::docnano_text::match_ranges(&line.text, &self.docnano_query).len())
+            .map(|line| line.text.as_str())
             .collect();
-        let total: usize = counts.iter().sum();
-        if total == 0 {
-            self.docnano_match = None;
+        let Some((piece, offset)) = text_search::step_match(
+            &mut self.docnano_match,
+            &lines,
+            &self.docnano_query,
+            forward,
+        ) else {
             cx.notify();
             return;
-        }
-        let next = match self.docnano_match {
-            None if forward => 0,
-            None => total - 1,
-            Some(current) => {
-                let current = current.min(total - 1);
-                if forward {
-                    (current + 1) % total
-                } else {
-                    (current + total - 1) % total
-                }
-            }
         };
-        self.docnano_match = Some(next);
-        // Where the match itself was drawn (the card's top only when that is unknown).
-        let mut seen = 0;
-        let mut target = None;
-        for (index, line) in self.docnano_lines.iter().enumerate() {
-            let ranges = arke_mkb::docnano_text::match_ranges(&line.text, &self.docnano_query);
-            if next < seen + ranges.len() {
-                target = Some((
-                    index,
-                    ranges[next - seen].start,
-                    self.docnano_bounds.borrow().get(index).copied().flatten(),
-                ));
-                break;
-            }
-            seen += ranges.len();
-        }
-        let viewport = self.docnano_scroll.bounds();
-        if viewport.size.width > gpui::Pixels::ZERO
-            && let Some((piece, offset, card)) = target
-        {
-            let top = self
-                .docnano_select
-                .spot_position(piece, offset)
-                .map(|position| position.y)
-                .or_else(|| card.map(|bounds| bounds.top()));
-            if let Some(top) = top {
-                let offset = self.docnano_scroll.offset();
-                let max = self.docnano_scroll.max_offset();
-                let y = (offset.y - (top - viewport.top()) + theme::s_8())
-                    .clamp(-max.y, gpui::Pixels::ZERO);
-                self.docnano_scroll.set_offset(gpui::point(offset.x, y));
-            }
+        let card = self.docnano_bounds.borrow().get(piece).copied().flatten();
+        let top = self
+            .docnano_select
+            .spot_position(piece, offset)
+            .map(|position| position.y)
+            .or_else(|| card.map(|bounds| bounds.top()));
+        if let Some(top) = top {
+            text_search::scroll_to(&self.docnano_scroll, top);
         }
         cx.notify();
     }
@@ -182,6 +143,11 @@ impl Workspace {
         if self.docnano_running || self.docnano_installing {
             return;
         }
+        // A new analysis starts a clean panel: old OCR results don't pile up.
+        self.docnano_lines.clear();
+        self.docnano_match = None;
+        self.docnano_select.clear();
+        self.docnano_bounds.borrow_mut().clear();
         let paths: Vec<std::path::PathBuf> = self
             .active_view()
             .read(cx)
@@ -351,26 +317,14 @@ impl Workspace {
         }
         let mut seen_matches = 0usize;
         for (index, line) in self.docnano_lines.iter().enumerate() {
-            let ranges = arke_mkb::docnano_text::match_ranges(&line.text, &self.docnano_query);
             let current = self.docnano_match;
-            let marks: Vec<(std::ops::Range<usize>, gpui::HighlightStyle)> = ranges
-                .iter()
-                .enumerate()
-                .map(|(k, range)| {
-                    let hit = current == Some(seen_matches + k);
-                    (
-                        range.clone(),
-                        gpui::HighlightStyle {
-                            background_color: Some(if hit {
-                                match_color(0.5)
-                            } else {
-                                match_color(0.16)
-                            }),
-                            ..gpui::HighlightStyle::default()
-                        },
-                    )
-                })
-                .collect();
+            let ranges = arke_mkb::docnano_text::match_ranges(&line.text, &self.docnano_query);
+            let marks = text_search::highlights(
+                &line.text,
+                &self.docnano_query,
+                current,
+                &mut seen_matches,
+            );
             seen_matches += ranges.len();
             let card_bounds = self.docnano_bounds.clone();
             let mut card = div()
@@ -516,57 +470,19 @@ impl Workspace {
                         selected = selected
                     )),
             )
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(theme::s_8())
-                    .px(theme::s_16())
-                    .pb(theme::s_8())
-                    .child(
-                        crate::components::field_frame(false)
-                            .flex_1()
-                            .min_w_0()
-                            .child(self.docnano_search.clone()),
-                    )
-                    .when(!self.docnano_query.trim().is_empty(), |d| {
-                        let hits: usize = self
-                            .docnano_lines
-                            .iter()
-                            .map(|line| {
-                                arke_mkb::docnano_text::match_ranges(
-                                    &line.text,
-                                    &self.docnano_query,
-                                )
-                                .len()
-                            })
-                            .sum();
-                        let position = self
-                            .docnano_match
-                            .map(|ix| format!("{}/", (ix + 1).min(hits.max(1))))
-                            .unwrap_or_default();
-                        d.child(
-                            div()
-                                .text_size(theme::fs_12())
-                                .text_color(theme::text_muted())
-                                .child(t!("mkb_docnano.hits", position = position, hits = hits)),
-                        )
-                        .child(text_button(
-                            "docnano-prev-match",
-                            t!("mkb_docnano.prev"),
-                            cx.listener(|this, _: &ClickEvent, _, cx| {
-                                this.docnano_step_match(false, cx);
-                            }),
-                        ))
-                        .child(text_button(
-                            "docnano-next-match",
-                            t!("mkb_docnano.next"),
-                            cx.listener(|this, _: &ClickEvent, _, cx| {
-                                this.docnano_step_match(true, cx);
-                            }),
-                        ))
-                    }),
-            )
+            .child(text_search::search_row(
+                &self.docnano_search,
+                &self.docnano_query,
+                &self
+                    .docnano_lines
+                    .iter()
+                    .map(|line| line.text.as_str())
+                    .collect::<Vec<_>>(),
+                self.docnano_match,
+                ("docnano-search", "docnano-prev-match", "docnano-next-match"),
+                |this, forward, cx| this.docnano_step_match(forward, cx),
+                cx,
+            ))
             .child(list)
             .child(
                 div()

@@ -16,12 +16,18 @@ pub enum DownloadError {
 /// junction pointing out of the shared folder is [`DownloadError::Forbidden`]; a missing entry
 /// or a directory is [`DownloadError::NotFound`].
 pub fn resolve_download(dir: &Path, name: &str) -> Result<PathBuf, DownloadError> {
-    let base = std::fs::canonicalize(dir).map_err(|_| DownloadError::NotFound)?;
-    let real = std::fs::canonicalize(dir.join(name)).map_err(|_| DownloadError::NotFound)?;
+    let Ok(base) = std::fs::canonicalize(dir) else {
+        return Err(DownloadError::NotFound);
+    };
+    let Ok(real) = std::fs::canonicalize(dir.join(name)) else {
+        return Err(DownloadError::NotFound);
+    };
     if !real.starts_with(&base) {
         return Err(DownloadError::Forbidden);
     }
-    let meta = std::fs::metadata(&real).map_err(|_| DownloadError::NotFound)?;
+    let Ok(meta) = std::fs::metadata(&real) else {
+        return Err(DownloadError::NotFound);
+    };
     if !meta.is_file() {
         return Err(DownloadError::NotFound);
     }

@@ -4341,3 +4341,21 @@ mkb_chat.sending:
 mkb_chat.send:
   en: "Send"
   ar: "إرسال"
+mkb_docnano.err_sha256:
+  en: "Download check failed (SHA-256) for %{name}. Nothing was installed. Try again."
+  ar: "فشل التحقق من بصمة الملف (SHA-256) لـ %{name}. لم يُثبَّت شيء. أعد المحاولة."
+mkb_chat.search_placeholder:
+  en: "Search the conversation"
+  ar: "بحث في المحادثة"
+mkb_chat.copy_selection:
+  en: "Copy selection"
+  ar: "نسخ المحدد"
+mkb_chat.copy_empty:
+  en: "Drag over some text first, then press \"Copy selection\"."
+  ar: "ظلل نصًا بالسحب أولًا ثم اضغط «نسخ المحدد»."
+mkb_chat.copy_blank:
+  en: "The selection is empty."
+  ar: "التحديد فارغ."
+mkb_chat.copied_selection:
+  en: "Selected text copied."
+  ar: "نُسخ النص المحدد."

@@ -22,6 +22,8 @@ jobs:
           persist-credentials: false
       - name: Check formatting
         run: cargo fmt --all --check
+      - name: Clippy on MK-B pure library
+        run: cargo clippy -p arke-mkb --lib -- -D warnings
 
   mkb-linux:
     runs-on: ubuntu-latest

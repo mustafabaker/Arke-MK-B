@@ -634,6 +634,29 @@ const MAX_ATTACH_CHARS: usize = 12_000;
 /// Builds the content parts for a chat send: the user's text first, then one part per
 /// attachment (image as `image_url`, documents and text files as extracted text, anything
 /// else as a name-and-size note). Blocking IO: call from a worker thread.
+/// Downscales an image above 1600 px or 2 MB to JPEG at most 1600 px (white background).
+/// Returns `None` for small images, so their original format and bytes are kept.
+fn shrink_image(bytes: &[u8]) -> Option<(Vec<u8>, &'static str)> {
+    let img = image::load_from_memory(bytes).ok()?;
+    let (w, h) = (img.width(), img.height());
+    if bytes.len() <= 2 * 1024 * 1024 && w <= 1600 && h <= 1600 {
+        return None;
+    }
+    let (nw, nh) = arke_mkb::docnano_text::image_downscale_dimensions(w, h, 1600);
+    if (nw, nh) == (w, h) {
+        return None;
+    }
+    let resized = img.resize(nw, nh, image::imageops::FilterType::Triangle);
+    let mut canvas = image::RgbaImage::from_pixel(nw, nh, image::Rgba([255, 255, 255, 255]));
+    image::imageops::overlay(&mut canvas, &resized.to_rgba8(), 0, 0);
+    let rgb = image::DynamicImage::ImageRgba8(canvas).to_rgb8();
+    let mut out = std::io::Cursor::new(Vec::new());
+    image::DynamicImage::ImageRgb8(rgb)
+        .write_to(&mut out, image::ImageFormat::Jpeg)
+        .ok()?;
+    Some((out.into_inner(), "image/jpeg"))
+}
+
 pub(crate) fn prepare_chat_parts(
     user_text: &str,
     attachments: &[std::path::PathBuf],
@@ -659,9 +682,11 @@ pub(crate) fn prepare_chat_parts(
                 };
                 match std::fs::read(path) {
                     Ok(bytes) if (bytes.len() as u64) <= MAX_ATTACH_BYTES => {
+                        // Shrink large images before upload: less memory and network, same view.
+                        let (data, sent_mime) = shrink_image(&bytes).unwrap_or((bytes, mime));
                         parts.push(serde_json::json!({
                             "type": "image_url",
-                            "image_url": {"url": format!("data:{mime};base64,{}", arke_mkb::ai::base64_encode(&bytes))},
+                            "image_url": {"url": format!("data:{sent_mime};base64,{}", arke_mkb::ai::base64_encode(&data))},
                         }));
                     }
                     Ok(_) => parts.push(note(format!(

@@ -12,6 +12,7 @@ use gpui::{
 };
 
 use super::settings_panel::text_button;
+use super::text_search;
 use super::{AiChatPanel, Workspace};
 use crate::assets::Icon;
 use crate::text_input::{InputEvent, TextInput};
@@ -81,6 +82,68 @@ impl Workspace {
             }
             InputEvent::Changed => {}
         }
+    }
+
+    /// Typing in the chat search box: updates the highlight query. Enter steps forward.
+    pub(super) fn on_ai_chat_search_input(
+        &mut self,
+        input: &Entity<TextInput>,
+        event: &InputEvent,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match event {
+            InputEvent::Changed => {
+                self.ai_chat_query = input.read(cx).text().to_owned();
+                self.ai_chat_match = None;
+                cx.notify();
+            }
+            InputEvent::Confirm => self.ai_chat_step_match(true, cx),
+            _ => {}
+        }
+    }
+
+    /// Moves to the next (`forward`) or previous match and scrolls it into view.
+    fn ai_chat_step_match(&mut self, forward: bool, cx: &mut Context<Self>) {
+        let lines: Vec<&str> = self
+            .ai_chat_messages
+            .iter()
+            .map(|m| m.text.as_str())
+            .collect();
+        let Some((piece, offset)) = text_search::step_match(
+            &mut self.ai_chat_match,
+            &lines,
+            &self.ai_chat_query,
+            forward,
+        ) else {
+            cx.notify();
+            return;
+        };
+        let card = self.ai_chat_bounds.borrow().get(piece).copied().flatten();
+        let top = self
+            .ai_chat_select
+            .spot_position(piece, offset)
+            .map(|position| position.y)
+            .or_else(|| card.map(|bounds| bounds.top()));
+        if let Some(top) = top {
+            text_search::scroll_to(&self.ai_chat_scroll, top);
+        }
+        cx.notify();
+    }
+
+    /// Copies the text selected by dragging in the transcript.
+    fn copy_ai_chat_selection(&mut self, cx: &mut Context<Self>) {
+        let Some((from, to)) = self.ai_chat_select.selected() else {
+            self.show_notice(t!("mkb_chat.copy_empty").to_string(), true, cx);
+            return;
+        };
+        let text = self.ai_chat_select.recorded_text(from, to);
+        if text.trim().is_empty() {
+            self.show_notice(t!("mkb_chat.copy_blank").to_string(), true, cx);
+            return;
+        }
+        cx.write_to_clipboard(gpui::ClipboardItem::new_string(text));
+        self.show_notice(t!("mkb_chat.copied_selection").to_string(), false, cx);
     }
 
     /// Appends an answer that arrived on a worker thread (`api_host::post_ai_chat_reply`),
@@ -331,6 +394,12 @@ impl Workspace {
                     .into_any_element(),
             );
         }
+        self.ai_chat_select.begin_frame();
+        {
+            let mut bounds = self.ai_chat_bounds.borrow_mut();
+            bounds.clear();
+            bounds.resize(self.ai_chat_messages.len(), None);
+        }
         let (folder, shown, selected) = self.active_view().read(cx).ai_chat_header();
         let focused = self.ai_chat_input.focus_handle(cx).is_focused(window);
 
@@ -344,7 +413,32 @@ impl Workspace {
             .py(theme::s_12())
             .flex()
             .flex_col()
-            .gap(theme::s_12());
+            .gap(theme::s_12())
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|this, event: &gpui::MouseDownEvent, _, cx| {
+                    if this.ai_chat_select.press(
+                        event.position,
+                        event.click_count,
+                        event.modifiers.shift,
+                    ) {
+                        cx.notify();
+                    }
+                }),
+            )
+            .on_mouse_move(cx.listener(|this, event: &gpui::MouseMoveEvent, _, cx| {
+                if event.pressed_button == Some(MouseButton::Left)
+                    && this.ai_chat_select.drag(event.position)
+                {
+                    cx.notify();
+                }
+            }))
+            .on_mouse_up(
+                MouseButton::Left,
+                cx.listener(|this, _: &gpui::MouseUpEvent, _, _| {
+                    this.ai_chat_select.release();
+                }),
+            );
         if self.ai_chat_messages.is_empty() {
             messages = messages.child(
                 div()
@@ -353,8 +447,13 @@ impl Workspace {
                     .child(t!("mkb_chat.empty").to_owned()),
             );
         }
+        let mut seen_matches = 0usize;
         for (mix, msg) in self.ai_chat_messages.iter().enumerate() {
             let text = msg.text.clone();
+            let current = self.ai_chat_match;
+            let marks =
+                text_search::highlights(&msg.text, &self.ai_chat_query, current, &mut seen_matches);
+            let msg_bounds = self.ai_chat_bounds.clone();
             let mut column = div()
                 .flex()
                 .flex_col()
@@ -393,6 +492,21 @@ impl Workspace {
                 )
                 .child(
                     div()
+                        .relative()
+                        .child(
+                            gpui::canvas(
+                                move |bounds, _, _| {
+                                    if let Some(slot) = msg_bounds.borrow_mut().get_mut(mix) {
+                                        *slot = Some(bounds);
+                                    }
+                                },
+                                |_, _, _, _| {},
+                            )
+                            .absolute()
+                            .top_0()
+                            .left_0()
+                            .size_full(),
+                        )
                         .rounded(theme::r_8())
                         .max_w(gpui::relative(0.88))
                         .px(theme::s_12())
@@ -405,7 +519,11 @@ impl Workspace {
                                 .border_color(theme::line())
                         })
                         .when(!msg.mine, |d| d.bg(theme::wash()))
-                        .child(msg.text.clone()),
+                        .child(crate::explorer::text_piece(
+                            &self.ai_chat_select,
+                            msg.text.clone().into(),
+                            marks,
+                        )),
                 );
             for (eix, entry) in msg.plan.iter().enumerate() {
                 let tail: AnyElement = match &entry.state {
@@ -490,7 +608,7 @@ impl Workspace {
             );
         }
 
-        let preset = |id: &'static str, label: String, ask: String| {
+        let preset = |cx: &mut Context<Workspace>, id: &'static str, label: String, ask: String| {
             text_button(
                 id,
                 label,
@@ -592,6 +710,19 @@ impl Workspace {
                         selected = selected
                     )),
             )
+            .child(text_search::search_row(
+                &self.ai_chat_search,
+                &self.ai_chat_query,
+                &self
+                    .ai_chat_messages
+                    .iter()
+                    .map(|m| m.text.as_str())
+                    .collect::<Vec<_>>(),
+                self.ai_chat_match,
+                ("ai-chat-search", "ai-chat-prev-match", "ai-chat-next-match"),
+                |this, forward, cx| this.ai_chat_step_match(forward, cx),
+                cx,
+            ))
             .child(messages)
             .when(!self.ai_chat_attachments.is_empty(), |d| {
                 d.child(attach_chips)
@@ -612,6 +743,13 @@ impl Workspace {
                         }),
                     ))
                     .child(text_button(
+                        "ai-chat-copy-selection",
+                        t!("mkb_chat.copy_selection"),
+                        cx.listener(|this, _: &ClickEvent, _, cx| {
+                            this.copy_ai_chat_selection(cx);
+                        }),
+                    ))
+                    .child(text_button(
                         "ai-chat-attach-selected",
                         t!("mkb_chat.attach_selected"),
                         cx.listener(|this, _: &ClickEvent, _, cx| {
@@ -628,16 +766,19 @@ impl Workspace {
                     .px(theme::s_16())
                     .pb(theme::s_8())
                     .child(preset(
+                        cx,
                         "ai-chat-summary",
                         t!("mkb_chat.preset_summary").to_string(),
                         t!("mkb_chat.preset_summary").to_string(),
                     ))
                     .child(preset(
+                        cx,
                         "ai-chat-tags",
                         t!("mkb_chat.preset_tags").to_string(),
                         t!("mkb_chat.preset_tags_ask").to_string(),
                     ))
                     .child(preset(
+                        cx,
                         "ai-chat-names",
                         t!("mkb_chat.preset_names").to_string(),
                         t!("mkb_chat.preset_names_ask").to_string(),

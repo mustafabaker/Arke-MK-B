@@ -1,13 +1,14 @@
 # MK-B Status
 
-**Base release:** `v0.28.1`. No new release is published from this development line.
+**Current release:** `v0.28.2`. Version `0.28.1` stays published.
 
 ## Verified
 
 | What | How | Result |
 |---|---|---|
 | Formatting | `cargo fmt --all --check` | pass |
-| Behavior tests | `cargo test -p arke-mkb` | 127 pass |
+| Behavior tests | `cargo test -p arke-mkb` | 128 pass |
+| Clippy (pure library) | `cargo clippy -p arke-mkb --lib -- -D warnings` | pass |
 | Linux app build | `ARKE_UNPORTED=1 cargo check --release --target x86_64-unknown-linux-gnu -p arke-app --bin arke` | pass |
 | Windows app build | `cargo xwin check --release --target x86_64-pc-windows-msvc -p arke-app --bin arke` | pass |
 | UI strings | `grep -cP '[\x{0600}-\x{06FF}]'` on the three panel files | 0 (all in `crates/app/locales/workspace.yml`) |
@@ -15,7 +16,7 @@
 ## Not verified
 
 - **Windows UI clicks and drags** after `0.28.1`: only compiled here, not run on a Windows desktop.
-- **Clippy gate**: `cargo clippy -p arke-mkb --all-targets -- -D warnings` fails on 18 pre-existing workspace lints.
+- **Clippy on test targets**: `cargo clippy -p arke-mkb --all-targets` still reports pre-existing `unwrap()` lints inside unit tests. The gate covers `--lib`.
 - **i18n catalog checker**: `cargo xtask i18n check` reports 2 pre-existing problems in `README.md` and `.typos.toml`.
 
 ## Before any new release
