@@ -743,7 +743,10 @@ impl SettingsPanel {
                 crate::api_host::post_ai_models(ids);
             }
             Err(err) => {
-                crate::api_host::post_notice(true, format!("تعذّر جلب النماذج: {err}"));
+                crate::api_host::post_notice(
+                    true,
+                    rust_i18n::t!("mkb_act.fetch_models_failed", err = err).to_string(),
+                );
             }
         });
     }

@@ -449,7 +449,7 @@ impl Explorer {
             crate::components::IconButton::new(
                 "docnano-analyze",
                 Icon::PageLine,
-                "تحليل مستند بـ DocNano",
+                rust_i18n::t!("mkb_docnano.title"),
             )
             .size(crate::components::IconButtonSize::Small)
             .into_div()

@@ -197,3 +197,4 @@ git push mkb main
 - 0.29.0: crates/localsend (Native LocalSend v2 TLS+PIN+send/receive+loopback test), crates/mkb/src/notes.rs, docnano_text::valid_page_range, crates/mkb/src/speed.rs + Ctrl+Alt+I, أزرار ولوحات جديدة.
 - 0.29.1: LocalSend ephemeral port (0) + حقل IP في لوحة LocalSend (إصلاح os error 10048).
 - 0.29.2: LocalSend multicast 224.0.0.167 + per-interface sockets + client cert (إصلاح «لا أجهزة»).
+- 0.30.0: ترجمة كاملة (mkb_actions.rs + explorer/mkb.rs + workspace.rs + context_bar.rs + settings_panel/about.rs)، LocalSend مصلح، ملاحظات، صفحات DocNano، اختبار سرعة.

@@ -786,7 +786,11 @@ impl Workspace {
         });
         let ai_chat_sub = cx.subscribe_in(&ai_chat_input, window, Self::on_ai_chat_input);
         let docnano_search = cx.new(|cx| {
-            crate::text_input::TextInput::new("بحث في النص المستخرج".to_owned(), cx).key_stop()
+            crate::text_input::TextInput::new(
+                rust_i18n::t!("mkb_docnano.search_placeholder").to_string(),
+                cx,
+            )
+            .key_stop()
         });
         let docnano_pages = cx.new(|cx| {
             crate::text_input::TextInput::new(
@@ -1009,7 +1013,7 @@ impl Workspace {
     }
 
     /// Like [`show_notice`](Self::show_notice) with one extra button on the toast (for example
-    /// "نسخ الرابط"); clicking it runs `action.run` and closes the notice.
+    /// "copy link"); clicking it runs `action.run` and closes the notice.
     pub(crate) fn show_notice_with_action(
         &mut self,
         text: String,
@@ -1037,7 +1041,7 @@ impl Workspace {
             page.panel.update(cx, |panel, cx| {
                 panel.ai_models = models;
                 panel.ai_note = Some((
-                    format!("جُلب {count} نموذجًا — اختر نموذجًا من قائمة النموذج"),
+                    rust_i18n::t!("mkb_act.models_fetched", count = count).to_string(),
                     false,
                 ));
                 cx.notify();

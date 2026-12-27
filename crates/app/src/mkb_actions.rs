@@ -51,7 +51,10 @@ fn report_store_problem(message: &str) {
         .unwrap_or(false);
     if first {
         log::warn!("MK-B: data file problem: {message}");
-        crate::api_host::post_notice(true, format!("MK-B: تعذّر قراءة ملف البيانات: {message}"));
+        crate::api_host::post_notice(
+            true,
+            rust_i18n::t!("mkb_act.data_read_error", message = message).to_string(),
+        );
     }
 }
 
@@ -137,15 +140,15 @@ impl Workspace {
             ShareResult::Started(url) => {
                 let copied = copy_text(cx, &url);
                 let text = if copied {
-                    format!("المشاركة مفعّلة (نُسخ الرابط): {url}")
+                    rust_i18n::t!("mkb_act.share_enabled_link", url = url).to_string()
                 } else {
-                    format!("المشاركة مفعّلة: {url}")
+                    rust_i18n::t!("mkb_act.share_enabled", url = url).to_string()
                 };
                 let url_for_action = url.clone();
                 let label = if copied {
-                    "نسخ الرابط مجددًا"
+                    rust_i18n::t!("mkb_act.copy_link_again")
                 } else {
-                    "نسخ الرابط"
+                    rust_i18n::t!("mkb_act.copy_link_btn")
                 };
                 self.show_notice_with_action(
                     text.clone(),
@@ -161,7 +164,11 @@ impl Workspace {
                 );
             }
             ShareResult::Stopped => {
-                self.show_notice("أُوقفت المشاركة".to_owned(), false, cx);
+                self.show_notice(
+                    rust_i18n::t!("mkb_act.share_stopped").to_string(),
+                    false,
+                    cx,
+                );
             }
             ShareResult::Failed(err) => self.show_notice(err, true, cx),
         }
@@ -175,18 +182,18 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         let Some(url) = current_share_url() else {
-            self.show_notice(
-                "لا توجد مشاركة مفعّلة الآن — شغّل مشاركة المجلد أولًا".to_owned(),
-                true,
-                cx,
-            );
+            self.show_notice(rust_i18n::t!("mkb_act.no_share").to_string(), true, cx);
             return;
         };
         if copy_text(cx, &url) {
-            self.show_notice(format!("نُسخ رابط المشاركة: {url}"), false, cx);
+            self.show_notice(
+                rust_i18n::t!("mkb_act.copy_link", url = url).to_string(),
+                false,
+                cx,
+            );
         } else {
             self.show_notice(
-                format!("تعذّر النسخ (الحافظة مشغولة مؤقتًا) — الرابط: {url}"),
+                rust_i18n::t!("mkb_act.copy_link_failed", url = url).to_string(),
                 true,
                 cx,
             );
@@ -242,7 +249,7 @@ impl Workspace {
             if result.is_ok()
                 && let Err(err) = store.save()
             {
-                return Err(format!("أُرجع الملف لكن تعذّر تحديث سجل القواعد: {err}"));
+                return Err(rust_i18n::t!("mkb_act.undo_failed", err = err).to_string());
             }
             result
         });
@@ -442,7 +449,7 @@ fn write_key_file(path: &Path, key: &str) -> Result<(), String> {
     #[cfg(windows)]
     {
         let Some(enc) = key_protect::protect(key) else {
-            return Err("رفض Windows تشفير المفتاح (DPAPI)".to_owned());
+            return Err(rust_i18n::t!("mkb_act.dpapi_failed").to_string());
         };
         let mut file = Vec::with_capacity(key_protect::MAGIC.len() + enc.len());
         file.extend_from_slice(key_protect::MAGIC);
@@ -460,10 +467,10 @@ fn write_key_file(path: &Path, key: &str) -> Result<(), String> {
 pub(crate) fn set_ai_key(key: &str) -> Result<(), String> {
     let key = key.trim();
     if key.is_empty() {
-        return Err("المفتاح فارغ — الصق المفتاح أولًا ثم اضغط حفظ".to_owned());
+        return Err(rust_i18n::t!("mkb_act.ai_test.key_empty").to_string());
     }
     if key.contains(['\n', '\r']) {
-        return Err("المفتاح يجب أن يكون سطرًا واحدًا".to_owned());
+        return Err(rust_i18n::t!("mkb_act.ai_test.key_multiline").to_string());
     }
     write_key_file(&arke_mkb::data_dir().join("ai_key.txt"), key)?;
     log::info!("MK-B: AI key saved");
@@ -503,9 +510,7 @@ pub(crate) fn fetch_ai_models() -> Result<Vec<String>, String> {
     let cfg = arke_mkb::ai::AiConfig::load();
     let endpoint = cfg.models_endpoint();
     if !arke_mkb::ai::AiConfig::url_is_allowed(&endpoint) {
-        return Err(format!(
-            "العنوان غير مسموح: {endpoint} — يجب https:// (أو http للمحلي فقط)"
-        ));
+        return Err(rust_i18n::t!("mkb_act.endpoint_disallowed", endpoint = endpoint).to_string());
     }
     let key = ai_key();
     let session_id = arke_mkb::ai::claimed_session_id();
@@ -520,15 +525,15 @@ pub(crate) fn fetch_ai_models() -> Result<Vec<String>, String> {
     let refs: Vec<&str> = lines.iter().map(String::as_str).collect();
     let text = crate::platform::http::get_text(&endpoint, &refs).map_err(|err| match err {
         crate::platform::http::HttpError::Status(code) => {
-            format!("رد المزود HTTP {code} — تحقق من العنوان الأساسي والمفتاح")
+            rust_i18n::t!("mkb_act.provider_models_http", code = code).to_string()
         }
         other => other.to_string(),
     })?;
-    let json: serde_json::Value =
-        serde_json::from_str(&text).map_err(|_| "رد غير متوقع من قائمة النماذج".to_owned())?;
+    let json: serde_json::Value = serde_json::from_str(&text)
+        .map_err(|_| rust_i18n::t!("mkb_act.unexpected_models").to_string())?;
     let ids = arke_mkb::ai::parse_model_ids(&json);
     if ids.is_empty() {
-        return Err("رد المزود لا يحتوي نماذج".to_owned());
+        return Err(rust_i18n::t!("mkb_act.no_models").to_string());
     }
     Ok(ids)
 }
@@ -539,49 +544,42 @@ pub(crate) fn fetch_ai_models() -> Result<Vec<String>, String> {
 pub(crate) fn ai_test_detailed() -> Result<String, String> {
     let cfg = arke_mkb::ai::AiConfig::load();
     if !cfg.enabled {
-        return Err("الخطوة 1: الذكاء مطفأ — فعّل «تفعيل أوامر الذكاء» ثم أعد الاختبار".to_owned());
+        return Err(rust_i18n::t!("mkb_act.ai_test.step1_disabled").to_string());
     }
     if cfg.model.trim().is_empty() {
-        return Err(
-            "الخطوة 1: النموذج فارغ — اكتب اسمه واضغط Enter، أو اجلب النماذج واختر منها".to_owned(),
-        );
+        return Err(rust_i18n::t!("mkb_act.ai_test.step1_empty_model").to_string());
     }
     if !arke_mkb::ai::AiConfig::url_is_allowed(&cfg.chat_endpoint()) {
-        return Err(format!(
-            "الخطوة 1: العنوان غير مسموح ({}) — يجب https:// (أو http للمحلي فقط)",
-            cfg.effective_base_url()
-        ));
+        return Err(rust_i18n::t!(
+            "mkb_act.endpoint_disallowed2",
+            endpoint = cfg.effective_base_url()
+        )
+        .to_string());
     }
     if ai_key().is_empty() {
-        return Err(
-            "الخطوة 2: لا يوجد مفتاح محفوظ — الصق المفتاح في الحقل واضغط «حفظ المفتاح»".to_owned(),
-        );
+        return Err(rust_i18n::t!("mkb_act.ai_test.step2_no_key").to_string());
     }
     let note = match fetch_ai_models() {
         Ok(ids) => {
-            let mut note = format!("الخطوة 3 نجحت: المزود رد بقائمة من {} نموذجًا. ", ids.len());
+            let mut note = rust_i18n::t!("mkb_act.ai_step3_ok", count = ids.len()).to_string();
             if !ids.iter().any(|id| id == cfg.model.trim()) {
-                note += &format!(
-                    "تنبيه: النموذج «{}» غير موجود في القائمة — اختر نموذجًا منها بدل كتابته. ",
-                    cfg.model.trim()
-                );
+                note += &rust_i18n::t!("mkb_act.model_not_in_list", model = cfg.model.trim())
+                    .to_string();
             }
             note
         }
         Err(err) => {
-            return Err(format!(
-                "الخطوة 3 (جلب النماذج والتحقق من العنوان والمفتاح) فشلت: {err}"
-            ));
+            return Err(rust_i18n::t!("mkb_act.step3_failed", err = err).to_string());
         }
     };
-    match ai_chat("أنت مساعد ذكي يعمل بالعربية. أجب بكلمة ok فقط.", "ok")
-    {
+    let prompt = rust_i18n::t!("mkb_act.ai_system_prompt").to_string();
+    match ai_chat(&prompt, "ok") {
         Ok(answer) => {
             let short: String = answer.split_whitespace().collect::<Vec<_>>().join(" ");
             let short: String = short.chars().take(80).collect();
-            Ok(format!("{note}الخطوة 4 نجحت: رد النموذج: {short}"))
+            Ok(rust_i18n::t!("mkb_act.ai_step4_ok", note = note, short = short).to_string())
         }
-        Err(err) => Err(format!("{note}الخطوة 4 (طلب الدردشة) فشلت: {err}")),
+        Err(err) => Err(rust_i18n::t!("mkb_act.ai_step4_fail", note = note, err = err).to_string()),
     }
 }
 
@@ -597,23 +595,14 @@ pub(crate) fn ai_chat(system: &str, user: &str) -> Result<String, String> {
 pub(crate) fn ai_chat_parts(system: &str, content: serde_json::Value) -> Result<String, String> {
     let cfg = arke_mkb::ai::AiConfig::load();
     if !cfg.is_ready() {
-        return Err(
-            "إعدادات الذكاء غير جاهزة: فعّل الذكاء واملأ النموذج من Settings ← About and updates ← MK-B AI"
-                .to_owned(),
-        );
+        return Err(rust_i18n::t!("mkb_act.ai_not_ready").to_string());
     }
     if !arke_mkb::ai::AiConfig::url_is_allowed(&cfg.chat_endpoint()) {
-        return Err(
-            "عنوان مزود الذكاء يجب أن يبدأ بـ https:// (يُسمح بـ http للعنوان المحلي فقط)"
-                .to_owned(),
-        );
+        return Err(rust_i18n::t!("mkb_act.ai_endpoint_must_https").to_string());
     }
     let key = ai_key();
     if key.is_empty() {
-        return Err(
-            "مفتاح الذكاء غير موجود: أضفه من Settings ← About and updates ← MK-B AI (يُحفظ مشفّرًا)"
-                .to_owned(),
-        );
+        return Err(rust_i18n::t!("mkb_act.ai_key_missing").to_string());
     }
     let body = arke_mkb::ai::chat_request_parts(&cfg.model, system, content).to_string();
     let session_id = arke_mkb::ai::claimed_session_id();
@@ -624,13 +613,22 @@ pub(crate) fn ai_chat_parts(system: &str, content: serde_json::Value) -> Result<
         Some(&session_id),
     );
     let (status, text) = http_post_json(&cfg.chat_endpoint(), &headers, &body)?;
-    let json: serde_json::Value = serde_json::from_str(&text)
-        .map_err(|_| format!("رد غير متوقع (HTTP {status}): {}", clip(&text)))?;
+    let json: serde_json::Value = serde_json::from_str(&text).map_err(|_| {
+        rust_i18n::t!(
+            "mkb_act.unexpected_http",
+            status = status,
+            clip = clip(&text)
+        )
+        .to_string()
+    })?;
     if !(200..300).contains(&status) {
         let detail = arke_mkb::ai::extract_error(&json).unwrap_or_else(|| clip(&text));
-        return Err(format!("خطأ من المزود (HTTP {status}): {detail}"));
+        return Err(
+            rust_i18n::t!("mkb_act.provider_http", status = status, detail = detail).to_string(),
+        );
     }
-    arke_mkb::ai::extract_text(&json).ok_or_else(|| "رد فارغ من المزود".to_owned())
+    arke_mkb::ai::extract_text(&json)
+        .ok_or_else(|| rust_i18n::t!("mkb_act.empty_response").to_string())
 }
 
 /// First 300 characters of `text`, for error notices.
@@ -661,8 +659,7 @@ fn http_post_json(
                     continue;
                 }
                 return Err(if is_timeout_text(&text) {
-                    "انتهت مهلة انتظار رد النموذج (12002) — الشبكة بطيئة أو النموذج مشغول، أعد المحاولة"
-                        .to_owned()
+                    rust_i18n::t!("mkb_act.timeout_12002").to_string()
                 } else {
                     text
                 });
@@ -741,19 +738,22 @@ pub(crate) fn prepare_chat_parts(
                             "image_url": {"url": format!("data:{sent_mime};base64,{}", arke_mkb::ai::base64_encode(&data))},
                         }));
                     }
-                    Ok(_) => parts.push(note(format!(
-                        "--- مرفق صورة: {name} (كبيرة جدًا، لم تُرسل) ---"
-                    ))),
-                    Err(_) => parts.push(note(format!("--- مرفق: {name} (تعذّرت قراءته) ---"))),
+                    Ok(_) => parts.push(note(
+                        rust_i18n::t!("mkb_act.attach_large", name = name).to_string(),
+                    )),
+                    Err(_) => parts.push(note(
+                        rust_i18n::t!("mkb_act.attach_unreadable", name = name).to_string(),
+                    )),
                 }
             }
             "pdf" => {
                 let text = extract_pdf_text(path);
                 parts.push(note(if text.trim().is_empty() {
-                    format!("--- مرفق PDF: {name} (لم يُستخرج منه نص) ---")
+                    rust_i18n::t!("mkb_act.attach_pdf", name = name).to_string()
                 } else {
                     format!(
-                        "--- ملف PDF: {name} ---\n{}",
+                        "{}\n{}",
+                        rust_i18n::t!("mkb_act.attach_pdf", name = name),
                         truncate_chars(&text, MAX_ATTACH_CHARS)
                     )
                 }));
@@ -761,10 +761,11 @@ pub(crate) fn prepare_chat_parts(
             "docx" => {
                 let text = extract_docx_text(path);
                 parts.push(note(if text.trim().is_empty() {
-                    format!("--- مرفق Word: {name} (لم يُستخرج منه نص) ---")
+                    rust_i18n::t!("mkb_act.attach_docx", name = name).to_string()
                 } else {
                     format!(
-                        "--- ملف Word: {name} ---\n{}",
+                        "{}\n{}",
+                        rust_i18n::t!("mkb_act.attach_docx", name = name),
                         truncate_chars(&text, MAX_ATTACH_CHARS)
                     )
                 }));
@@ -772,10 +773,11 @@ pub(crate) fn prepare_chat_parts(
             "xlsx" => {
                 let text = extract_xlsx_text(path);
                 parts.push(note(if text.trim().is_empty() {
-                    format!("--- مرفق Excel: {name} (لم يُستخرج منه نص) ---")
+                    rust_i18n::t!("mkb_act.attach_excel", name = name).to_string()
                 } else {
                     format!(
-                        "--- ملف Excel: {name} ---\n{}",
+                        "{}\n{}",
+                        rust_i18n::t!("mkb_act.attach_excel", name = name),
                         truncate_chars(&text, MAX_ATTACH_CHARS)
                     )
                 }));
@@ -783,10 +785,11 @@ pub(crate) fn prepare_chat_parts(
             "pptx" => {
                 let text = extract_pptx_text(path);
                 parts.push(note(if text.trim().is_empty() {
-                    format!("--- مرفق PowerPoint: {name} (لم يُستخرج منه نص) ---")
+                    rust_i18n::t!("mkb_act.attach_pptx", name = name).to_string()
                 } else {
                     format!(
-                        "--- ملف PowerPoint: {name} ---\n{}",
+                        "{}\n{}",
+                        rust_i18n::t!("mkb_act.attach_pptx", name = name),
                         truncate_chars(&text, MAX_ATTACH_CHARS)
                     )
                 }));
@@ -800,15 +803,19 @@ pub(crate) fn prepare_chat_parts(
                     {
                         let text = String::from_utf8_lossy(&bytes).into_owned();
                         parts.push(note(format!(
-                            "--- ملف: {name} ---\n{}",
+                            "{}\n{}",
+                            rust_i18n::t!("mkb_act.attach_text", name = name),
                             truncate_chars(&text, MAX_ATTACH_CHARS)
                         )));
                     }
                     Ok(bytes) => parts.push(note(format!(
-                        "--- مرفق: {name} ({} بايت، لم يُقرأ محتواه) ---",
+                        "{} ({} bytes, not read)",
+                        rust_i18n::t!("mkb_act.attach_unreadable", name = name),
                         bytes.len()
                     ))),
-                    Err(_) => parts.push(note(format!("--- مرفق: {name} (تعذّرت قراءته) ---"))),
+                    Err(_) => parts.push(note(
+                        rust_i18n::t!("mkb_act.attach_unreadable", name = name).to_string(),
+                    )),
                 }
             }
         }
@@ -930,7 +937,7 @@ fn extract_xlsx_text(path: &Path) -> String {
     };
     let mut out = String::new();
     if let Some(name) = book.names.get(book.index) {
-        out.push_str(&format!("الورقة: {name}\n"));
+        out.push_str(&rust_i18n::t!("mkb_act.sheet", name = name).to_string());
     }
     for row in book.sheet.rows.iter().take(60) {
         let cells: Vec<String> = row
@@ -957,7 +964,9 @@ fn extract_pptx_text(path: &Path) -> String {
     };
     let mut out = String::new();
     for (ix, slide) in deck.slides.iter().enumerate() {
-        out.push_str(&format!("شريحة {}: {}\n", ix + 1, slide.title));
+        out.push_str(
+            &rust_i18n::t!("mkb_act.slide", index = ix + 1, title = slide.title).to_string(),
+        );
         for (_, line) in &slide.lines {
             out.push_str(line.trim());
             out.push('\n');
@@ -979,32 +988,36 @@ pub(crate) fn execute_ai_action(
     match action {
         AiAction::Mkdir { path } => {
             let dest = confined_join(folder, path)?;
-            std::fs::create_dir_all(&dest)
-                .map_err(|err| format!("تعذّر إنشاء المجلد {path}: {err}"))?;
-            Ok(format!("أُنشئ المجلد {path}"))
+            std::fs::create_dir_all(&dest).map_err(|err| {
+                rust_i18n::t!("mkb_act.mkdir_failed", path = path, err = err).to_string()
+            })?;
+            Ok(rust_i18n::t!("mkb_act.mkdir_ok", path = path).to_string())
         }
         AiAction::Move { from, to } | AiAction::Rename { from, to } => {
             let source = confined_join(folder, from)?;
             let dest = confined_join(folder, to)?;
             if !source.exists() {
-                return Err(format!("ملف المصدر غير موجود: {from}"));
+                return Err(rust_i18n::t!("mkb_act.src_missing", from = from).to_string());
             }
             if dest.exists() {
-                return Err(format!("الهدف موجود مسبقًا: {to}"));
+                return Err(rust_i18n::t!("mkb_act.dest_exists", to = to).to_string());
             }
             if let Some(parent) = dest.parent() {
-                std::fs::create_dir_all(parent)
-                    .map_err(|err| format!("تعذّر إنشاء مجلد الوجهة: {err}"))?;
+                std::fs::create_dir_all(parent).map_err(|err| {
+                    rust_i18n::t!("mkb_act.dest_mkdir_failed", err = err).to_string()
+                })?;
             }
             if std::fs::rename(&source, &dest).is_ok() {
-                return Ok(format!("نُقل: {from} ← {to}"));
+                return Ok(rust_i18n::t!("mkb_act.moved", from = from, to = to).to_string());
             }
             // Another volume: copy then remove; a failed copy leaves neither behind.
             match (std::fs::copy(&source, &dest), std::fs::remove_file(&source)) {
-                (Ok(_), Ok(())) => Ok(format!("نُقل: {from} ← {to}")),
+                (Ok(_), Ok(())) => {
+                    Ok(rust_i18n::t!("mkb_act.moved", from = from, to = to).to_string())
+                }
                 _ => {
                     let _ = std::fs::remove_file(&dest);
-                    Err("تعذّر النقل (الملف مقفل أو القرص ممتلئ؟)".to_owned())
+                    Err(rust_i18n::t!("mkb_act.move_failed").to_string())
                 }
             }
         }
@@ -1025,24 +1038,24 @@ fn confined_join(folder: &Path, rel: &str) -> Result<PathBuf, String> {
             )
         })
     {
-        return Err(format!("مسار خارج المجلد مرفوض: {rel}"));
+        return Err(rust_i18n::t!("mkb_act.path_outside", rel = rel).to_string());
     }
     let joined = folder.join(rel_path);
     let base = folder
         .canonicalize()
-        .map_err(|err| format!("تعذّر قراءة المجلد الحالي: {err}"))?;
+        .map_err(|err| rust_i18n::t!("mkb_act.read_folder_failed", err = err).to_string())?;
     let mut ancestor = joined.parent().unwrap_or(&joined).to_path_buf();
     loop {
         match ancestor.canonicalize() {
             Ok(real) => {
                 if !real.starts_with(&base) {
-                    return Err(format!("مسار خارج المجلد مرفوض: {rel}"));
+                    return Err(rust_i18n::t!("mkb_act.path_outside", rel = rel).to_string());
                 }
                 break;
             }
             Err(_) => {
                 if !ancestor.pop() {
-                    return Err(format!("مسار خارج المجلد مرفوض: {rel}"));
+                    return Err(rust_i18n::t!("mkb_act.path_outside", rel = rel).to_string());
                 }
             }
         }
@@ -1224,9 +1237,9 @@ fn toggle_share(dir: &Path) -> ShareResult {
         Ok(listener) => listener,
         Err(err) => {
             log::warn!("MK-B: cannot share (port {SHARE_PORT}): {err}");
-            return ShareResult::Failed(format!(
-                "تعذّر فتح المنفذ {SHARE_PORT} للمشاركة (قد يكون مستخدمًا): {err}"
-            ));
+            return ShareResult::Failed(
+                rust_i18n::t!("mkb_act.share_port_failed", err = err).to_string(),
+            );
         }
     };
     let _ = listener.set_nonblocking(true);
@@ -1458,7 +1471,7 @@ fn watch_rules() {
                     log::warn!("MK-B: rules.json unreadable: {err}");
                     crate::api_host::post_notice(
                         true,
-                        format!("MK-B: تعذّر قراءة rules.json: {err}"),
+                        rust_i18n::t!("mkb_act.rules_read_error", err = err).to_string(),
                     );
                     warned_unreadable = Some(err);
                 }
@@ -1476,7 +1489,7 @@ fn watch_rules() {
                 );
                 crate::api_host::post_notice(
                     false,
-                    "قواعد MK-B متوقفة: أضف \"confirmed\": true في rules.json لتشغيلها".to_owned(),
+                    rust_i18n::t!("mkb_act.rules_disabled").to_string(),
                 );
             }
             continue;
@@ -1612,7 +1625,10 @@ fn carry_out(action: &RuleAction, source: &Path, target: Option<&Path>) -> &'sta
                 || source.display().to_string(),
                 |name| name.to_string_lossy().into_owned(),
             );
-            crate::api_host::post_notice(false, format!("MK-B: ملف جديد: {name}"));
+            crate::api_host::post_notice(
+                false,
+                rust_i18n::t!("mkb_act.new_file", name = name).to_string(),
+            );
             "notified"
         }
     }
@@ -1621,9 +1637,11 @@ fn carry_out(action: &RuleAction, source: &Path, target: Option<&Path>) -> &'sta
 /// Short Arabic label of an action for the run log.
 fn action_text(action: &RuleAction) -> String {
     match action {
-        RuleAction::MoveTo(dest) => format!("نقل إلى {}", dest.trim()),
-        RuleAction::Tag(tag) => format!("وسم {}", tag.trim()),
-        RuleAction::Notify => "إشعار".to_owned(),
+        RuleAction::MoveTo(dest) => {
+            rust_i18n::t!("mkb_act.rule_move", dest = dest.trim()).to_string()
+        }
+        RuleAction::Tag(tag) => rust_i18n::t!("mkb_act.rule_tag", tag = tag.trim()).to_string(),
+        RuleAction::Notify => rust_i18n::t!("mkb_act.notice").to_string(),
     }
 }
 

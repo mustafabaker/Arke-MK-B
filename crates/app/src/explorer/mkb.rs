@@ -115,8 +115,15 @@ impl Explorer {
             let (system, user) =
                 arke_mkb::ai_prompts::summarize_folder_messages(&folder_name, &names, 200);
             let event = match crate::mkb_actions::ai_chat(&system, &user) {
-                Ok(answer) => AppEvent::Notice(Ok(format!("ملخص «{folder_name}»: {answer}"))),
-                Err(err) => AppEvent::Notice(Err(format!("تعذّر الذكاء: {err}"))),
+                Ok(answer) => AppEvent::Notice(Ok(rust_i18n::t!(
+                    "mkb_act.ai_summary",
+                    folder = folder_name,
+                    answer = answer
+                )
+                .to_string())),
+                Err(err) => {
+                    AppEvent::Notice(Err(rust_i18n::t!("mkb_act.ai_error", err = err).to_string()))
+                }
             };
             let _ = tx.send(event);
         });
@@ -145,13 +152,19 @@ impl Explorer {
                 Ok(answer) => {
                     let tags = arke_mkb::ai_prompts::parse_tag_suggestions(&answer);
                     if tags.is_empty() {
-                        AppEvent::Notice(Err("لم يقترح الذكاء وسوماً مفهومة".to_owned()))
+                        AppEvent::Notice(Err(rust_i18n::t!("mkb_act.ai_tags_fail").to_string()))
                     } else {
                         let list: Vec<String> = tags.iter().map(|tag| format!("#{tag}")).collect();
-                        AppEvent::Notice(Ok(format!("وسوم مقترحة: {}", list.join("  "))))
+                        AppEvent::Notice(Ok(rust_i18n::t!(
+                            "mkb_act.ai_tags_ok",
+                            list = list.join("  ")
+                        )
+                        .to_string()))
                     }
                 }
-                Err(err) => AppEvent::Notice(Err(format!("تعذّر الذكاء: {err}"))),
+                Err(err) => {
+                    AppEvent::Notice(Err(rust_i18n::t!("mkb_act.ai_error", err = err).to_string()))
+                }
             };
             let _ = tx.send(event);
         });
@@ -176,17 +189,23 @@ impl Explorer {
                 Ok(answer) => {
                     let pairs = arke_mkb::ai_prompts::parse_rename_suggestions(&answer);
                     if pairs.is_empty() {
-                        AppEvent::Notice(Err("لم يقترح الذكاء أسماء جديدة".to_owned()))
+                        AppEvent::Notice(Err(rust_i18n::t!("mkb_act.ai_renames_fail").to_string()))
                     } else {
                         let lines: Vec<String> = pairs
                             .iter()
                             .take(6)
                             .map(|(from, to)| format!("{from} ← {to}"))
                             .collect();
-                        AppEvent::Notice(Ok(format!("أسماء مقترحة: {}", lines.join("   ·   "))))
+                        AppEvent::Notice(Ok(rust_i18n::t!(
+                            "mkb_act.ai_renames_ok",
+                            list = lines.join("   ·   ")
+                        )
+                        .to_string()))
                     }
                 }
-                Err(err) => AppEvent::Notice(Err(format!("تعذّر الذكاء: {err}"))),
+                Err(err) => {
+                    AppEvent::Notice(Err(rust_i18n::t!("mkb_act.ai_error", err = err).to_string()))
+                }
             };
             let _ = tx.send(event);
         });
@@ -198,9 +217,10 @@ impl Explorer {
     pub(crate) fn copy_file_names(&self, without_extension: bool) {
         let rows = self.listing_name_rows();
         if rows.is_empty() {
-            let _ = self.events_tx.send(AppEvent::Notice(Err(
-                "لا توجد ملفات لنسخ أسمائها في هذا المجلد".to_owned(),
-            )));
+            let _ = self.events_tx.send(AppEvent::Notice(Err(rust_i18n::t!(
+                "mkb_act.copy_names_empty"
+            )
+            .to_string())));
             return;
         }
         let text = if without_extension {
@@ -210,9 +230,9 @@ impl Explorer {
         };
         let count = rows.len();
         let notice = if count == 1 {
-            "نُسخ اسم ملف واحد".to_owned()
+            rust_i18n::t!("mkb_act.copy_names_one").to_string()
         } else {
-            format!("نُسخت أسماء {count} ملفًا")
+            rust_i18n::t!("mkb_act.copy_names_many", count = count).to_string()
         };
         self.copy_listing_text(text, notice);
     }
@@ -223,17 +243,18 @@ impl Explorer {
     pub(crate) fn copy_file_table(&self) {
         let rows = self.listing_name_rows();
         if rows.is_empty() {
-            let _ = self.events_tx.send(AppEvent::Notice(Err(
-                "لا توجد ملفات لنسخ قائمتها في هذا المجلد".to_owned(),
-            )));
+            let _ = self.events_tx.send(AppEvent::Notice(Err(rust_i18n::t!(
+                "mkb_act.copy_table_empty"
+            )
+            .to_string())));
             return;
         }
         let text = arke_mkb::names::table_tsv(&rows);
         let count = rows.len();
         let notice = if count == 1 {
-            "نُسخ جدول ملف واحد".to_owned()
+            rust_i18n::t!("mkb_act.copy_table_one").to_string()
         } else {
-            format!("نُسخ جدول {count} ملفًا")
+            rust_i18n::t!("mkb_act.copy_table_many", count = count).to_string()
         };
         self.copy_listing_text(text, notice);
     }

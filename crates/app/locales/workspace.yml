@@ -4482,3 +4482,323 @@ mkb_speed.slow:
 mkb_ls.ip_placeholder:
   en: "Device IP (optional)"
   ar: "عنوان الجهاز IP (اختياري)"
+
+mkb_act.share_stopped:
+  en: "أُوقفت المشاركة"
+  ar: "أُوقفت المشاركة"
+
+mkb_act.notice:
+  en: "إشعار"
+  ar: "إشعار"
+
+mkb_act.ai_test.step1_disabled:
+  en: "الخطوة 1: الذكاء مطفأ — فعّل «تفعيل أوامر الذكاء» ثم أعد الاختبار"
+  ar: "الخطوة 1: الذكاء مطفأ — فعّل «تفعيل أوامر الذكاء» ثم أعد الاختبار"
+
+mkb_act.ai_test.step1_empty_model:
+  en: "الخطوة 1: النموذج فارغ — اكتب اسمه واضغط Enter، أو اجلب النماذج واختر "
+  ar: "الخطوة 1: النموذج فارغ — اكتب اسمه واضغط Enter، أو اجلب النماذج واختر "
+
+mkb_act.ai_test.step2_no_key:
+  en: "الخطوة 2: لا يوجد مفتاح محفوظ — الصق المفتاح في الحقل واضغط «حفظ المفت"
+  ar: "الخطوة 2: لا يوجد مفتاح محفوظ — الصق المفتاح في الحقل واضغط «حفظ المفت"
+
+mkb_act.ai_test.key_empty:
+  en: "المفتاح فارغ — الصق المفتاح أولًا ثم اضغط حفظ"
+  ar: "المفتاح فارغ — الصق المفتاح أولًا ثم اضغط حفظ"
+
+mkb_act.ai_test.key_multiline:
+  en: "المفتاح يجب أن يكون سطرًا واحدًا"
+  ar: "المفتاح يجب أن يكون سطرًا واحدًا"
+
+mkb_act.move_failed:
+  en: "تعذّر النقل (الملف مقفل أو القرص ممتلئ؟)"
+  ar: "تعذّر النقل (الملف مقفل أو القرص ممتلئ؟)"
+
+mkb_act.no_models:
+  en: "رد المزود لا يحتوي نماذج"
+  ar: "رد المزود لا يحتوي نماذج"
+
+mkb_act.unexpected_models:
+  en: "رد غير متوقع من قائمة النماذج"
+  ar: "رد غير متوقع من قائمة النماذج"
+
+mkb_act.empty_response:
+  en: "رد فارغ من المزود"
+  ar: "رد فارغ من المزود"
+
+mkb_act.dpapi_failed:
+  en: "رفض Windows تشفير المفتاح (DPAPI)"
+  ar: "رفض Windows تشفير المفتاح (DPAPI)"
+
+mkb_act.no_share:
+  en: "لا توجد مشاركة مفعّلة الآن — شغّل مشاركة المجلد أولًا"
+  ar: "لا توجد مشاركة مفعّلة الآن — شغّل مشاركة المجلد أولًا"
+
+mkb_act.data_read_error:
+  en: "MK-B: تعذّر قراءة ملف البيانات: %{message}"
+  ar: "MK-B: تعذّر قراءة ملف البيانات: %{message}"
+
+mkb_act.share_enabled_link:
+  en: "المشاركة مفعّلة (نُسخ الرابط): %{url}"
+  ar: "المشاركة مفعّلة (نُسخ الرابط): %{url}"
+
+mkb_act.share_enabled:
+  en: "المشاركة مفعّلة: %{url}"
+  ar: "المشاركة مفعّلة: %{url}"
+
+mkb_act.copy_link:
+  en: "نُسخ رابط المشاركة: %{url}"
+  ar: "نُسخ رابط المشاركة: %{url}"
+
+mkb_act.copy_link_failed:
+  en: "تعذّر النسخ (الحافظة مشغولة مؤقتًا) — الرابط: %{url}"
+  ar: "تعذّر النسخ (الحافظة مشغولة مؤقتًا) — الرابط: %{url}"
+
+mkb_act.undo_failed:
+  en: "أُرجع الملف لكن تعذّر تحديث سجل القواعد: %{err}"
+  ar: "أُرجع الملف لكن تعذّر تحديث سجل القواعد: %{err}"
+
+mkb_act.ai_step3_ok:
+  en: "الخطوة 3 نجحت: المزود رد بقائمة من %{count} نموذجًا. "
+  ar: "الخطوة 3 نجحت: المزود رد بقائمة من %{count} نموذجًا. "
+
+mkb_act.ai_step4_ok:
+  en: "%{note}الخطوة 4 نجحت: رد النموذج: %{short}"
+  ar: "%{note}الخطوة 4 نجحت: رد النموذج: %{short}"
+
+mkb_act.ai_step4_fail:
+  en: "%{note}الخطوة 4 (طلب الدردشة) فشلت: %{err}"
+  ar: "%{note}الخطوة 4 (طلب الدردشة) فشلت: %{err}"
+
+mkb_act.unexpected_http:
+  en: "رد غير متوقع (HTTP %{status}): %{clip}"
+  ar: "رد غير متوقع (HTTP %{status}): %{clip}"
+
+mkb_act.provider_http:
+  en: "خطأ من المزود (HTTP %{status}): %{detail}"
+  ar: "خطأ من المزود (HTTP %{status}): %{detail}"
+
+mkb_act.provider_models_http:
+  en: "رد المزود HTTP %{code} — تحقق من العنوان الأساسي والمفتاح"
+  ar: "رد المزود HTTP %{code} — تحقق من العنوان الأساسي والمفتاح"
+
+mkb_act.attach_excel:
+  en: "--- مرفق Excel: %{name} (لم يُستخرج منه نص) ---"
+  ar: "--- مرفق Excel: %{name} (لم يُستخرج منه نص) ---"
+
+mkb_act.attach_pdf:
+  en: "--- مرفق PDF: %{name} (لم يُستخرج منه نص) ---"
+  ar: "--- مرفق PDF: %{name} (لم يُستخرج منه نص) ---"
+
+mkb_act.attach_pptx:
+  en: "--- مرفق PowerPoint: %{name} (لم يُستخرج منه نص) ---"
+  ar: "--- مرفق PowerPoint: %{name} (لم يُستخرج منه نص) ---"
+
+mkb_act.attach_docx:
+  en: "--- مرفق Word: %{name} (لم يُستخرج منه نص) ---"
+  ar: "--- مرفق Word: %{name} (لم يُستخرج منه نص) ---"
+
+mkb_act.attach_unreadable:
+  en: "--- مرفق: %{name} (تعذّرت قراءته) ---"
+  ar: "--- مرفق: %{name} (تعذّرت قراءته) ---"
+
+mkb_act.sheet:
+  en: "الورقة: %{name}\n"
+  ar: "الورقة: %{name}\n"
+
+mkb_act.slide:
+  en: "شريحة %{index}: %{title}\n"
+  ar: "شريحة %{index}: %{title}\n"
+
+mkb_act.mkdir_failed:
+  en: "تعذّر إنشاء المجلد %{path}: %{err}"
+  ar: "تعذّر إنشاء المجلد %{path}: %{err}"
+
+mkb_act.mkdir_ok:
+  en: "أُنشئ المجلد %{path}"
+  ar: "أُنشئ المجلد %{path}"
+
+mkb_act.src_missing:
+  en: "ملف المصدر غير موجود: %{from}"
+  ar: "ملف المصدر غير موجود: %{from}"
+
+mkb_act.dest_exists:
+  en: "الهدف موجود مسبقًا: %{to}"
+  ar: "الهدف موجود مسبقًا: %{to}"
+
+mkb_act.dest_mkdir_failed:
+  en: "تعذّر إنشاء مجلد الوجهة: %{err}"
+  ar: "تعذّر إنشاء مجلد الوجهة: %{err}"
+
+mkb_act.moved:
+  en: "نُقل: %{from} ← %{to}"
+  ar: "نُقل: %{from} ← %{to}"
+
+mkb_act.path_outside:
+  en: "مسار خارج المجلد مرفوض: %{rel}"
+  ar: "مسار خارج المجلد مرفوض: %{rel}"
+
+mkb_act.read_folder_failed:
+  en: "تعذّر قراءة المجلد الحالي: %{err}"
+  ar: "تعذّر قراءة المجلد الحالي: %{err}"
+
+mkb_act.rules_read_error:
+  en: "MK-B: تعذّر قراءة rules.json: %{err}"
+  ar: "MK-B: تعذّر قراءة rules.json: %{err}"
+
+mkb_act.new_file:
+  en: "MK-B: ملف جديد: %{name}"
+  ar: "MK-B: ملف جديد: %{name}"
+
+mkb_act.rule_move:
+  en: "نقل إلى %{dest}"
+  ar: "نقل إلى %{dest}"
+
+mkb_act.rule_tag:
+  en: "وسم %{tag}"
+  ar: "وسم %{tag}"
+
+mkb_act.rules_disabled:
+  en: "MK-B rules are off: add \"confirmed\": true to rules.json to enable them"
+  ar: "قواعد MK-B متوقفة: أضف \"confirmed\": true في rules.json لتشغيلها"
+
+mkb_act.copy_link_again:
+  en: "نسخ الرابط مجددًا"
+  ar: "نسخ الرابط مجددًا"
+
+mkb_act.copy_link_btn:
+  en: "نسخ الرابط"
+  ar: "نسخ الرابط"
+
+mkb_act.endpoint_disallowed:
+  en: "العنوان غير مسموح: {endpoint} — يجب https:// (أو http للمحلي فقط)"
+  ar: "العنوان غير مسموح: {endpoint} — يجب https:// (أو http للمحلي فقط)"
+
+mkb_act.endpoint_disallowed2:
+  en: "الخطوة 1: العنوان غير مسموح ({}) — يجب https:// (أو http للمحلي فقط)"
+  ar: "الخطوة 1: العنوان غير مسموح ({}) — يجب https:// (أو http للمحلي فقط)"
+
+mkb_act.model_not_in_list:
+  en: "تنبيه: النموذج «%{model}» غير موجود في القائمة — اختر نموذجًا منها بدل كتابته. "
+  ar: "تنبيه: النموذج «%{model}» غير موجود في القائمة — اختر نموذجًا منها بدل كتابته. "
+
+mkb_act.step3_failed:
+  en: "الخطوة 3 (جلب النماذج والتحقق من العنوان والمفتاح) فشلت: {err}"
+  ar: "الخطوة 3 (جلب النماذج وال verifying العنوان والمفتاح) فشلت: {err}"
+
+mkb_act.ai_system_prompt:
+  en: "أنت مساعد ذكي يعمل بالعربية. أجب بكلمة ok فقط."
+  ar: "أنت مساعد ذكي يعمل بالعربية. أجب بكلمة ok فقط."
+
+mkb_act.ai_not_ready:
+  en: "إعدادات الذكاء غير جاهزة: فعّل الذكاء واملأ النموذج من Settings ← About and updates ← MK-B AI"
+  ar: "إعدادات الذكاء غير جاهزة: فعّل الذكاء واملأ النموذج من Settings ← About and updates ← MK-B AI"
+
+mkb_act.ai_endpoint_must_https:
+  en: "عنوان مزود الذكاء يجب أن يبدأ بـ https:// (يُسمح بـ http للعنوان المحلي فقط)"
+  ar: "عنوان مزود الذكاء يجب أن يبدأ بـ https:// (يُسمح بـ http للعنوان المحلي فقط)"
+
+mkb_act.ai_key_missing:
+  en: "مفتاح الذكاء غير موجود: أضفه من Settings ← About and updates ← MK-B AI (يُحفظ مشفّرًا)"
+  ar: "مفتاح الذكاء غير موجود: أضفه من Settings ← About and updates ← MK-B AI (يُحفظ مشفّرًا)"
+
+mkb_act.timeout_12002:
+  en: "انتهت مهلة انتظار رد النموذج (12002) — الشبكة بطيئة أو النموذج مشغول، أعد المحاولة"
+  ar: "انتهت مهلة انتظار رد النموذج (12002) — الشبكة بطيئة أو النموذج مشغول، أعد المحاولة"
+
+mkb_act.attach_large:
+  en: "--- مرفق صورة: {name} (كبيرة جدًا، لم تُرسل) ---"
+  ar: "--- مرفق صورة: {name} (كبيرة جدًا، لم تُرسل) ---"
+
+mkb_act.attach_pdf_no_text:
+  en: "--- ملف PDF: {name} ---\n{}"
+  ar: "--- ملف PDF: {name} ---\n{}"
+
+mkb_act.attach_word_no_text:
+  en: "--- ملف Word: {name} ---\n{}"
+  ar: "--- ملف Word: {name} ---\n{}"
+
+mkb_act.attach_excel_no_text:
+  en: "--- ملف Excel: {name} ---\n{}"
+  ar: "--- ملف Excel: {name} ---\n{}"
+
+mkb_act.attach_pptx_no_text:
+  en: "--- ملف PowerPoint: {name} ---\n{}"
+  ar: "--- ملف PowerPoint: {name} ---\n{}"
+
+mkb_act.attach_text:
+  en: "--- ملف: {name} ---\n{}"
+  ar: "--- ملف: {name} ---\n{}"
+
+mkb_act.attach_size:
+  en: "--- مرفق: {name} ({} بايت، لم يُقرأ محتواه) ---"
+  ar: "--- مرفق: {name} ({} بايت، لم يُقرأ محتواه) ---"
+
+mkb_act.share_port_failed:
+  en: "تعذّر فتح المنفذ {SHARE_PORT} للمشاركة (قد يكون مستخدمًا): {err}"
+  ar: "تعذّر فتح المنفذ {SHARE_PORT} للمشاركة (قد يكون مستخدمًا): {err}"
+
+mkb_act.new_file_notice:
+  en: "MK-B: ملف جديد: {name}"
+  ar: "MK-B: ملف جديد: {name}"
+
+mkb_act.models_fetched:
+  en: "جُلب %{count} نموذجًا — اختر نموذجًا من قائمة النموذج"
+  ar: "جُلب %{count} نموذجًا — اختر نموذجًا من قائمة النموذج"
+
+mkb_act.ai_summary:
+  en: "ملخص «%{folder}»: %{answer}"
+  ar: "ملخص «%{folder}»: %{answer}"
+
+mkb_act.ai_error:
+  en: "تعذّر الذكاء: %{err}"
+  ar: "تعذّر الذكاء: %{err}"
+
+mkb_act.ai_tags_fail:
+  en: "لم يقترح الذكاء وسوماً مفهومة"
+  ar: "لم يقترح الذكاء وسوماً مفهومة"
+
+mkb_act.ai_tags_ok:
+  en: "وسوم مقترحة: %{list}"
+  ar: "وسوم مقترحة: %{list}"
+
+mkb_act.ai_renames_fail:
+  en: "لم يقترح الذكاء أسماء جديدة"
+  ar: "لم ي proposé الذكاء أسماء جديدة"
+
+mkb_act.ai_renames_ok:
+  en: "أسماء مقترحة: %{list}"
+  ar: "أسماء مقترحة: %{list}"
+
+mkb_act.copy_names_empty:
+  en: "لا توجد ملفات لنسخ أسمائها في هذا المجلد"
+  ar: "لا توجد ملفات لنسخ أسمائها في هذا المجلد"
+
+mkb_act.copy_names_one:
+  en: "نُسخ اسم ملف واحد"
+  ar: "نُسخ اسم ملف واحد"
+
+mkb_act.copy_names_many:
+  en: "نُسخت أسماء %{count} ملفًا"
+  ar: "نُسخت أسماء %{count} ملفًا"
+
+mkb_act.copy_table_empty:
+  en: "لا توجد ملفات لنسخ قائمتها في هذا المجلد"
+  ar: "لا توجد ملفات لنسخ قائمتها في هذا المجلد"
+
+mkb_act.copy_table_one:
+  en: "نُسخ جدول ملف واحد"
+  ar: "نُسخ جدول ملف واحد"
+
+mkb_act.copy_table_many:
+  en: "نُسخ جدول %{count} ملفًا"
+  ar: "نُسخ جدول %{count} ملفًا"
+
+mkb_act.fetch_models_failed:
+  en: "تعذّر جلب النماذج: %{err}"
+  ar: "تعذّر جلب النماذج: %{err}"
+
+mkb_docnano.search_placeholder:
+  en: "Search the extracted text"
+  ar: "بحث في النص المستخرج"
